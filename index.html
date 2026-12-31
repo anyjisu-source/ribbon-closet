@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>리본 옷장 · 2.9</title><link rel='stylesheet' href='art/cover.css'><link rel='stylesheet' href='art/portrait.css'>
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>리본 옷장 · 3.0</title><link rel='stylesheet' href='art/cover.css'><link rel='stylesheet' href='art/portrait.css'>
 <link rel="manifest" href="closet.webmanifest"><link rel="icon" href="ribbon.svg"><meta name="theme-color" content="#fff1eb"><style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;height:100vh;height:100dvh;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at top,#fff7ef,transparent 85%),repeating-linear-gradient(45deg,#ffffff26 0 15px,transparent 15px 30px),repeating-linear-gradient(-45deg,#ffffff26 0 15px,#efd1d7 15px 30px);color:#64434e;font:600 clamp(14px,1.78vmin,21px)/1.35 "Apple SD Gothic Neo","Malgun Gothic",sans-serif;--ink:#ba3b5a;--light:#ffe5e8;--pop:color-mix(in srgb,var(--ink),#ffadbc 43%);--gap:clamp(7px,1.15vmin,16px);--pad:clamp(14px,2.4vmin,36px)}
 button,a{color:inherit;font:inherit;touch-action:manipulation;user-select:none;cursor:pointer;text-decoration:none}
@@ -100,7 +100,7 @@ dialog p{font-weight:500;line-height:1.7}.pop button,#save,#sub button{min-heigh
 #stage.clean #zoomtools button:first-child{display:none}
 #stage.clean #zoomtools{opacity:.75}
 #weatherLayer{mask-image:radial-gradient(ellipse 28% 27% at 50% 38%,#0002 26%,black 98%)}#lobby h1{letter-spacing:-.06em}#weatherLayer .fx5{left:4%}#weatherLayer .fx5:nth-child(even){left:90%}#tabs{grid-template-columns:repeat(7,minmax(0,1fr))}#tabs .art{max-width:90%}#sub button{padding-inline:.55em}#sub{scrollbar-width:thin;scrollbar-color:var(--light) transparent}@media(max-aspect-ratio:11/10){#tabs button{font-size:clamp(12px,1.75vmin,17px)}}@media(max-width:900px) and (min-aspect-ratio:11/10){#tabs .art{height:30px;width:30px}#tabs button{font-size:12px}} .playGrid,.badgeGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.playGrid button,.badgeGrid>*{display:flex;align-items:center;justify-content:center;flex-direction:column;background:linear-gradient(155deg,#fff,var(--light));border-radius:20px;gap:10px;min-height:110px;box-shadow:0 2px 7px #79454b15}.playGrid .art{width:4em;height:4em}.badgeGrid{grid-template-columns:repeat(4,1fr)}.badgeGrid>*{min-height:64px}.badgeGrid span{background:#efe6e7;color:#aa9497}#catwalk{max-width:100%;max-height:50dvh;border-radius:2em}#modal>.art{margin:auto;width:4em;height:4em} dialog:has(#snap){width:min(96%,900px);padding:1em}dialog:has(#snap) .line{margin:.48em auto}dialog:has(#snap) .line button{padding:.4em .9em}dialog:has(#snap) h2{margin:0 0 .45em}dialog:has(#snap) p{margin:.3em auto;font-size:.88em}dialog:has(#snap) .pop{position:absolute;right:12px;top:7px;margin:0}dialog:has(#snap) #snap{max-height:42dvh}#hairDemo,#clothCanvas{display:block;margin:auto;max-height:48dvh;max-width:95%;border-radius:20px;background:radial-gradient(#fff,#f7ebed)}#clothCanvas{cursor:crosshair;touch-action:none}select{font:inherit;background:white;border:1px solid #ecd0d7;border-radius:20px;min-height:44px;color:var(--ink);padding:0 12px}input[type=color]{border:0;width:64px;height:46px}#tip{accent-color:var(--ink);height:36px;vertical-align:middle}.utility{padding-inline:.65em}#colors{gap:2px}#colors .utility{white-space:nowrap}@media(max-width:1090px){#colors .utility{font-size:12px;padding:.42em .6em}#save{padding:.55em .8em}} #design{touch-action:none;max-width:100%;max-height:47dvh;border-radius:16px}dialog:has(#design){padding:12px}dialog:has(#design) h2{margin-bottom:.3em}dialog:has(#design) .pop{position:absolute;top:0;right:8px}#designHint{margin:.2em 0;font-size:.85em}.propRow{display:flex;gap:.5em;overflow-x:auto;scroll-snap-type:x proximity;padding:.4em}.propRow button{background:white;min-width:77px;border:1px solid #ecccd4;border-radius:14px;scroll-snap-align:start}.propRow img{width:72px;height:72px;object-fit:contain} sup{font-size:.72em;color:#da3766}#sub .active sup{color:white}.shelf button{font-size:.9em}dialog:has(.shelf){max-height:91dvh}dialog:has(.shelf) .line:first-of-type{position:sticky;top:-1.4em;padding:.6em 0;background:#fff9f6;z-index:1}</style>
-<main><section id="lobby"><div id="brand"><div id="bow"></div><h1>리본 옷장</h1><small>RIBBON CLOSET</small></div><button id="enter" disabled onclick="play()">옷장 준비 중…</button><div id="homeActions" hidden></div><div id="homeTools" hidden><button aria-label="도움말" onclick="help()">?</button><button aria-label="설정" onclick="settings()">⚙</button></div><button id="version" onclick="updates()">v2.9</button></section><div id="stage"><canvas aria-label="리본 옷장 캐릭터" id="scene"></canvas><div id="weatherLayer"></div><div id="burst"></div><header><button id="home" onclick="homeScreen()" aria-label="홈">←</button><button id="title" onclick="themes()"></button><button id="photo" onclick="photo()" aria-label="사진 찍기"><svg width="1.2em" height="1em" viewBox="0 0 32 26" fill="none" stroke="currentColor" stroke-width="3"><path d="M2 6H9L12 2H20L23 6H30V24H2Z" stroke-linejoin="round"/><circle cx="16" cy="14" r="6"/></svg></button></header><div class="side left"><button class="pill" id="roomShortcut" onclick="go('room')"></button></div><div class="side"><button class="pill" id="back" onclick="undo()" aria-label="되돌리기"><svg viewBox="0 0 36 32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M13 4L5 11L13 18M5 11H22Q36 12 28 23Q24 28 13 26"/></svg>이전</button><button class="pill" id="albumShortcut" onclick="album()"></button><button class="pill" onclick="toolsMenu()"><b style="font-size:1.55em">•••</b>도구</button><button class="pill" id="resetShortcut" onclick="askReset()"></button></div><div id="zoomtools"><button aria-label="확대 보기" onclick="viewOptions()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="M15 15L22 22M10 6V14M6 10H14"/></svg></button><button id="hideUi" aria-label="메뉴 숨기기" onclick="clean()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg></button></div><div id="toast" hidden></div></div><div id="panel"><div id="bar"><span id="barIcon"></span><strong id="category"></strong><span id="count"></span><button id="favorites" onclick="toggleLikes()"></button></div><div id="tabs"></div><div id="sub"></div><div id="grid"></div><footer><div id="colors"></div><button id="save" onclick="saveLook()">코디 저장</button></footer></div></main><dialog id="modal"></dialog><script src="art/closet-15.js"></script><script>
+<main><section id="lobby"><div id="brand"><div id="bow"></div><h1>리본 옷장</h1><small>RIBBON CLOSET</small></div><button id="enter" disabled onclick="play()">옷장 준비 중…</button><div id="homeActions" hidden></div><div id="homeTools" hidden><button aria-label="도움말" onclick="help()">?</button><button aria-label="설정" onclick="settings()">⚙</button></div><button id="version" onclick="updates()">v3.0</button></section><div id="stage"><canvas aria-label="리본 옷장 캐릭터" id="scene"></canvas><div id="weatherLayer"></div><div id="burst"></div><header><button id="home" onclick="homeScreen()" aria-label="홈">←</button><button id="title" onclick="themes()"></button><button id="photo" onclick="photo()" aria-label="사진 찍기"><svg width="1.2em" height="1em" viewBox="0 0 32 26" fill="none" stroke="currentColor" stroke-width="3"><path d="M2 6H9L12 2H20L23 6H30V24H2Z" stroke-linejoin="round"/><circle cx="16" cy="14" r="6"/></svg></button></header><div class="side left"><button class="pill" id="roomShortcut" onclick="go('room')"></button></div><div class="side"><button class="pill" id="back" onclick="undo()" aria-label="되돌리기"><svg viewBox="0 0 36 32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M13 4L5 11L13 18M5 11H22Q36 12 28 23Q24 28 13 26"/></svg>이전</button><button class="pill" id="albumShortcut" onclick="album()"></button><button class="pill" onclick="toolsMenu()"><b style="font-size:1.55em">•••</b>도구</button><button class="pill" id="resetShortcut" onclick="askReset()"></button></div><div id="zoomtools"><button aria-label="확대 보기" onclick="viewOptions()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="M15 15L22 22M10 6V14M6 10H14"/></svg></button><button id="hideUi" aria-label="메뉴 숨기기" onclick="clean()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg></button></div><div id="toast" hidden></div></div><div id="panel"><div id="bar"><span id="barIcon"></span><strong id="category"></strong><span id="count"></span><button id="favorites" onclick="toggleLikes()"></button></div><div id="tabs"></div><div id="sub"></div><div id="grid"></div><footer><div id="colors"></div><button id="save" onclick="saveLook()">코디 저장</button></footer></div></main><dialog id="modal"></dialog><script src="art/closet-15.js"></script><script>
 const $=id=>document.getElementById(id), scene=$('scene'),modal=$('modal'),names=['딸기 옷장','달빛 드레스룸','아이돌 스테이지'],inks=['#b73957','#804690','#ad284d']
 
 
@@ -204,9 +204,10 @@ else v[p+3]=0
 }
 }
 let light=(v[p]+v[p+1]+v[p+2])/3
+let grain=(treatment?.grain||0)*.1*Math.cos(x*1.67+5*Math.sin(y*.064)+y*x*.005),shine=(treatment?.glow||0)*.67*clamp(1-Math.abs(y+83-.004*u*u-3*Math.sin(.48*x))/16)*clamp((light-46)/100)
 let amount=0
 if(treatment)amount=treatment.mix/100*[clamp((y+52)/86),clamp(1-Math.abs(u-(68+11*Math.sin(y*.029)))/21),x<0?clamp(1-Math.abs(u-70-10*Math.sin(y*.025))/24):0,clamp((-y-12)/40)*clamp((70-u)/21),clamp((x+5)/10)][treatment.mode]
-for(let j=0;j<3;j++){let original=v[p+j]*t[j];v[p+j]=original*(1-amount)+(rgb?rgb[j]*light/110:0)*amount}
+for(let j=0;j<3;j++){let original=v[p+j]*t[j];v[p+j]=original*(1-amount)+(rgb?rgb[j]*light/110:0)*amount+grain+shine*(1-j*.12)}
 }
 g.putImageData(data,0,0)
 })
@@ -307,7 +308,7 @@ function pin(o){
 let k=o.hats;if(k<0)return
 let i=o.heads,tiara=[1,6,9].includes(k),high=[2,9,16].includes(i),side=[5,7,8,13].includes(i)?-1:1
 let w=tiara?104:[0,2,8,10,12,14,15,16,17,19].includes(k)?39:54
-let x=tiara?0:side*(high?58:69),y=tiara?(high?-120:-116):high?-94:-76
+let x=tiara?0:side*(high?58:69)*(o.hairPaint?.[i]?.vol||100)/100,y=tiara?(high?-120:-116):high?-94:-76
 let a=img.hats[k],h=w*a.height/a.width
 at(x+(o.maskX||0),y+(o.maskY||0),(tiara?0:side*.38)+(o.maskAngle||0)*.01745,()=>{ctx.scale((o.maskSize||100)/100,(o.maskSize||100)/100);
 soft(0,3,w*.62,h*.52,'#3b140c',.49)
@@ -361,7 +362,7 @@ ctx.restore()
 if(o.tear===2||o.tear===1&&d===1||[5,8,17].includes(e))teardrop(42,16+(o.eyeYOffset||0))
 },d,1)
 noseOf(o.nose);lips(o);ctx.restore()
-ctx.save();ctx.shadowColor='#632c2040';ctx.shadowBlur=5;ctx.shadowOffsetY=3;at(0,0,0,()=>ctx.drawImage(strands(o,true),-160,-160),hv,1);ctx.restore()
+ctx.save();ctx.shadowColor='#632c2040';ctx.shadowBlur=5;ctx.shadowOffsetY=3;at(0,0,0,()=>ctx.drawImage(fringe(o),-160,-160),hv,1);ctx.restore()
 at(0,o.glassY||0,0,()=>glasses(o.glass,o.shape),(o.glassScale||100)/100,(o.glassScale||100)/100);pin(o)
 accessory(o,'shades',0,0);accessory(o,'crown',0,-111);for(let d of [-1,1])accessory(o,'earring',d*71,25);accessory(o,'mic',-32,39);if(o.suit==='idol'&&!o.noMic&&!(o.mic>=0)){path('M-81 8Q-79 41 -33 39',null,'#50313a',3);oval(-32,39,7.4,4.8,grad(-34,37,9,'#996e79','#372633'),'#563844',.65);soft(-34,37,3,1.3,'#ffe3d6',.69)}
 }
@@ -444,7 +445,7 @@ try{prefs=JSON.parse(localStorage[previewMode?'ribbonDevPrefs':'ribbonPrefs']||'
 function preference(key){prefs[key]=!prefs[key];try{localStorage[previewMode?'ribbonDevPrefs':'ribbonPrefs']=JSON.stringify(prefs)}catch{}document.body.classList.toggle('quiet',!!prefs.quiet);settings();redraw()}
 function play(){modal.close();$('stage').inert=false;$('panel').inert=false;$('lobby').hidden=true;redraw()}
 function homeScreen(){modal.close();$('stage').inert=true;$('panel').inert=true;$('lobby').hidden=false}
-function updates(){pop('리본 옷장 2.9','<p>장식에서 가방, 장갑, 인형, 마법봉을 골라 보세요. 손에 맞춰 장갑 길이와 색을 바꿀 수 있어요.</p><div class="line"><button onclick="help()">사용법 보기</button></div>')}
+function updates(){pop('리본 옷장 3.0','<p>헤어에서 머리 모양을 고르고 미용실을 열어 보세요. 앞머리와 옆머리, 결, 윤기를 따로 바꿀 수 있어요.</p><div class="line"><button onclick="help()">사용법 보기</button></div>')}
 function readyHome(){homeScreen();if(previewMode)$('version').textContent+=' · 시험판';
 document.body.classList.toggle('quiet',!!prefs.quiet)
 $('bow').innerHTML=art(12)
@@ -638,7 +639,7 @@ let a=$('colors'),link=(fn,title)=>'<button class="utility" onclick="'+fn+'()">'
 if(legwear.includes(cat)){a.innerHTML=link('palette','색상표')+link('unequip','벗기');return}if(cat==='glove'){a.innerHTML=link('unequip','벗기');return}if(jewels[cat]){a.innerHTML=link('adjustJewel','위치 · 크기')+link('unequip','벗기');return}
 if(faceKeys.includes(cat)||cat==='hats'){a.innerHTML=link('featureOptions','세부 조정')+(['hats','glass'].includes(cat)?link('unequip','벗기'):link('myCloset','옷장'))+(cat==='hats'?link('palette','색상'):'');return}
 if(cat==='room'){a.innerHTML=link('roomDesign','방 꾸미기')+link('roomOptions','배경 효과');return}
-let v=hueColor(s,cat);a.innerHTML='<button class="utility moretone" onclick="palette()"><i style="background:'+v+'"></i>색상표</button>'+link('originalColor','원래 색')+(cat==='heads'?link('hairLab','투톤'):link('studio','꾸미기'))+(cat==='coats'?link('unequip','벗기'):'')}
+let v=hueColor(s,cat);a.innerHTML='<button class="utility moretone" onclick="palette()"><i style="background:'+v+'"></i>색상표</button>'+link('originalColor','원래 색')+(cat==='heads'?link('hairLab','미용실'):link('studio','꾸미기'))+(cat==='coats'?link('unequip','벗기'):'')}
 function originalColor(){if(!equipped(s,cat))return note('아이템을 먼저 입어 주세요');tint(0);if(s.paint)delete s.paint[cat+':'+s[cat]];if(cat==='heads'&&s.hairPaint)delete s.hairPaint[s.heads];store();refresh()}
 
 function pop(title,body){modal.innerHTML='<h2>'+title+'</h2>'+body+'<div class="pop"><button onclick="modal.close()">닫기</button></div>';if(!modal.open)modal.showModal()}
@@ -981,11 +982,34 @@ cv.onpointerup=cv.onpointercancel=()=>pid=null;paintCloth()}
 function paintCloth(){let cv=$('clothCanvas'),i=s[cat],g=cv.getContext('2d');g.clearRect(0,0,cv.width,cv.height);g.drawImage(styleFabric(painting,cat,i,img[cat][i]),0,0,cv.width,cv.height)}
 function undoStroke(all=false){let a=paintArea(painting,cat);if(all)a.length=0;else a.pop();paintCloth()}
 function finishStudio(){snapshot();s.paint=painting.paint;painting=null;modal.close();store();refresh()}
+function fringe(o){
+let mode=o.hairPaint?.[o.heads],i=mode?.bangs,part=mode?.sides
+let main=strands(o,true)
+if(!(i>=0||part>=0))return main
+let key=JSON.stringify([o.heads,colorOf(o,'heads'),mode])
+return texture('fringe'+key,320,324,g=>{
+g.drawImage(main,0,0)
+let data=g.getImageData(0,0,320,324),v=data.data
+for(let side of [false,true]){
+let id=side?part:i;if(!(id>=0)||id===o.heads)continue
+let alt={...o,heads:id,hairPaint:{[id]:mode},tint:{['heads:'+id]:colorOf(o,'heads')}}
+let src=strands(alt,true).getContext('2d').getImageData(0,0,320,324).data
+for(let y=-103;y<11;y++)for(let x=-88;x<=88;x++){
+let u=Math.abs(x),w=clamp((y+103)/28)*(side?clamp((u-41)/14)*clamp((84-u)/15):clamp((61-u)/16))
+if(w<=0)continue
+let p=4*((y+160)*320+x+160),a=v[p+3]*(1-w),b=src[p+3]*w
+if(a+b>0)for(let j=0;j<3;j++)v[p+j]=(v[p+j]*a+src[p+j]*b)/(a+b)
+v[p+3]=a+b
+}}
+g.putImageData(data,0,0)})}
+function hairChoice(key,label,chosen){
+let names=['양갈래 땋기','둥근 단발','만두머리','긴 웨이브','물결 단발','높은 포니테일','숏컷','한쪽 땋기','낮은 포니테일','두 갈래 올림','일자 앞머리','트윈테일','칼단발','옆 가르마','굵은 두 갈래','꽃송이 컬','리본 올림','옆 웨이브','땋은 왕관','시스루 단발']
+return '<label>'+label+' <select id="'+key+'" onchange="showHair()"><option value="-1">원래 모양</option>'+names.map((v,i)=>'<option value="'+i+'" '+(i===chosen?'selected':'')+'>'+(i+1)+' '+v+'</option>').join('')+'</select></label>'}
 function hairLab(){
 let old=s.hairPaint?.[s.heads]||{},tone=old.color||'#ff91b2'
-pop('헤어 컬러','<canvas id="hairDemo" width="480" height="410"></canvas><div class="line"><select id="colorMode" onchange="showHair()"><option>끝부분 투톤</option><option>양옆 브릿지</option><option>왼쪽 브릿지</option><option>앞머리 포인트</option><option>반반 염색</option></select><input id="hairInk" type="color" value="'+tone+'" oninput="showHair()" aria-label="부분 염색 색상"></div><label class="tone">농도<input id="toneMix" type="range" value="'+(old.mix??70)+'" min="0" max="100" oninput="showHair()"></label><label class="tone">볼륨<input id="volume" type="range" value="'+(old.vol??100)+'" min="96" max="109" oninput="showHair()"></label><div class="line"><button onclick="setHair(true)">기본값</button><button onclick="setHair(false)">적용</button></div>')
+pop('리본 미용실','<canvas id="hairDemo" width="480" height="410"></canvas><div class="line">'+hairChoice('bangs','앞머리',old.bangs)+hairChoice('sides','옆머리',old.sides)+'</div><div class="line"><select id="colorMode" onchange="showHair()"><option>끝부분 투톤</option><option>양옆 브릿지</option><option>왼쪽 브릿지</option><option>앞머리 포인트</option><option>반반 염색</option></select><input id="hairInk" type="color" value="'+tone+'" oninput="showHair()" aria-label="부분 염색 색상"></div><label class="tone">농도<input id="toneMix" type="range" value="'+(old.mix??70)+'" min="0" max="100" oninput="showHair()"></label><label class="tone">머릿결<input id="grain" type="range" min="0" max="100" value="'+(old.grain??0)+'" oninput="showHair()"></label><label class="tone">윤기<input id="glow" type="range" min="0" max="100" value="'+(old.glow??0)+'" oninput="showHair()"></label><label class="tone">볼륨<input id="volume" type="range" value="'+(old.vol??100)+'" min="96" max="109" oninput="showHair()"></label><div class="line"><button onclick="setHair(true)">기본값</button><button onclick="setHair(false)">적용</button></div>')
 $('colorMode').selectedIndex=old.mode||0;showHair()}
-function hairInput(){return {mode:$('colorMode').selectedIndex,color:$('hairInk').value,mix:+$('toneMix').value,vol:+$('volume').value}}
+function hairInput(){return {bangs:+$('bangs').value,sides:+$('sides').value,grain:+$('grain').value,glow:+$('glow').value,mode:$('colorMode').selectedIndex,color:$('hairInk').value,mix:+$('toneMix').value,vol:+$('volume').value}}
 function showHair(){let o=clone(s);o.hairPaint??={};o.hairPaint[o.heads]=hairInput();let cv=$('hairDemo');ctx=cv.getContext('2d');ctx.clearRect(0,0,480,410);at(240,217,0,()=>portrait(o),1.49,1.49)}
 function setHair(reset){snapshot();s.hairPaint??={};if(reset)delete s.hairPaint[s.heads];else s.hairPaint[s.heads]=hairInput();store();modal.close();refresh()}
 function safePaint(o,a){
@@ -993,7 +1017,7 @@ a.paint={};a.hairPaint={}
 for(let [k,work]of Object.entries(o.paint||{})){
 let [kind,id]=k.split(':');if(!wear.includes(kind)||!/^\d{1,2}$/.test(id)||+id>=20||!Array.isArray(work))continue
 a.paint[k]=work.slice(0,150).filter(t=>Array.isArray(t)&&t.length===5&&[0,1,2,3,4,5].includes(t[0])&&t.slice(1,4).every(v=>Number.isFinite(v)&&v>=0&&v<=1)&&t[3]>.001&&validHex(t[4]))}
-for(let [k,v] of Object.entries(o.hairPaint||{}))if(/^\d{1,2}$/.test(k)&&+k<20&&v&&validHex(v.color)&&[0,1,2,3,4].includes(v.mode)&&Number.isInteger(v.mix)&&v.mix>=0&&v.mix<=100&&Number.isInteger(v.vol)&&v.vol>=96&&v.vol<=109)a.hairPaint[k]=v
+for(let [k,v] of Object.entries(o.hairPaint||{}))if(/^\d{1,2}$/.test(k)&&+k<20&&v&&validHex(v.color)&&[0,1,2,3,4].includes(v.mode)&&Number.isInteger(v.mix)&&v.mix>=0&&v.mix<=100&&Number.isInteger(v.vol)&&v.vol>=96&&v.vol<=109){a.hairPaint[k]={mode:v.mode,mix:v.mix,color:v.color,vol:v.vol};for(let f of ['bangs','sides','grain','glow'])if(Number.isInteger(v[f])&&(['bangs','sides'].includes(f)?v[f]>=-1&&v[f]<20:v[f]>=0&&v[f]<=100))a.hairPaint[k][f]=v[f]}
 }
 let furnishings=[],draftRoom=null,focusObj=-1
 const furnitureNames=['딸기 의자','리본 화장대','보랏빛 옷장','찻상','레이스 조명','드레스 마네킹','금빛 촛대','재봉틀','곰 인형','장미 화병','선물 상자','보물 가방','마이크','스피커','별 풍선','흔들목마','꽃바구니','오르골','전신 거울','반려동물 침대']
