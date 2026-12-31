@@ -1,6 +1,6 @@
 // 프로그램 파일은 새 버전을 먼저 확인하고, 그림은 받아 둔 것을 바로 씁니다.
 // 업데이트할 때 SHELL 이름의 버전과 index.html의 ?v= 숫자를 함께 올려 주세요.
-const V='4.3',SHELL='ribbon-shell-'+V,ART='ribbon-art-v4',root=self.registration.scope,home=new URL('index.html',root).href
+const V='4.4',SHELL='ribbon-shell-'+V,ART='ribbon-art-v4',root=self.registration.scope,home=new URL('index.html',root).href
 const files=['css/app.css?v='+V,'js/loader.js?v='+V,'js/sound.js?v='+V,'js/game.js?v='+V,'fonts/NanumSquareRoundB.woff2','fonts/NanumSquareRoundEB.woff2','art/v4/cover.webp','art/v4/portrait.webp','art/icon-192.png','art/apple-icon.png','closet.webmanifest','ribbon.svg'].map(p=>new URL(p,root).href)
 self.addEventListener('install',e=>e.waitUntil((async()=>{let c=await caches.open(SHELL);await c.addAll([home,...files].map(url=>new Request(url,{cache:'reload'})));await self.skipWaiting()})()))
 self.addEventListener('activate',e=>e.waitUntil((async()=>{for(let k of await caches.keys())if(k.startsWith('ribbon-')&&k!==SHELL&&k!==ART)await caches.delete(k);await self.clients.claim()})()))

@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id), scene=$('scene'),modal=$('modal'),names
 
 const labels={eyeform:'눈 모양',shadow:'섀도',glitter:'펄',tops:'상의',skirts:'치마',day:'원피스',pants:'바지',coats:'겉옷',hats:'장식',shoes:'신발',gown:'공주복',idol:'무대복',heads:'머리',expr:'표정',make:'화장',iris:'눈동자',brow:'눈썹',nose:'코',lip:'입모양',blush:'볼터치',skin:'얼굴색',shape:'얼굴형',glass:'안경',room:'배경',face:'얼굴',more:'더보기'}
 let faceKeys='expr make iris brow nose lip blush skin shape glass eyeform shadow glitter'.split(' '),wear='tops skirts day pants coats hats shoes gown idol'.split(' '),dresses=['day','gown','idol']
-const skin='#ffdeca #ffe8d8 #fff0de #ffdfd6 #ffd5bd #f9ccae #ffd6a4 #efc394 #edb794 #deaa87 #e1a58c #d39670 #c88767 #b77d61 #a76b4a #955a42 #854c32 #734832 #633722 #512d23'.split(' ')
+const skin='#ffdfcd #ffe9dc #fff0e1 #ffe3dc #ffd9c4 #fcd0b6 #fbd5b0 #f2c5a2 #ecb898 #e2ae8c #dfa58d #d19c7a #c58a6b #b67f62 #a87053 #965f47 #86523c #764737 #683d2e #5a342a'.split(' ')
 const iris='#673523 #462b22 #251c23 #885734 #c07b35 #ce9445 #6e8338 #416843 #318477 #2d778b #508fcb #344b88 #384071 #8e63ab #58367d #ba6882 #ab4655 #743442 #74737a #505058'.split(' ')
 const pink='#ff947e #f17475 #ffa9ad #f58267 #e77696 #ec6855 #fa779c #d54959 #fc996a #d27888 #e582ac #df8694 #d592c1 #ec7b5d #da5262 #ffabb9 #ff829b #c58282 #bd586b #ef775b'.split(' ')
 let theme=0,cat='tops',s,historyList=[],book=[],mode=0,tm
@@ -74,6 +74,11 @@ ctx.restore()
 }
 const rgbOf=hex=>hex.slice(1).match(/../g).map(x=>parseInt(x,16))
 const blend=(hex,v,t)=>'#'+rgbOf(hex).map((x,i)=>Math.round(x*(1-t)+rgbOf(v)[i]*t).toString(16).padStart(2,'0')).join('')
+// 피부색마다 어울리는 그늘색과 윤기색을 그 색에서 직접 뽑습니다. 고정된 색을 얹으면 어두운 피부가 잿빛으로 떠 보입니다
+const lightOf=c=>{let [r,g,b]=rgbOf(c);return clamp(((r*.3+g*.59+b*.11)-55)/170)}
+const deepOf=c=>'#'+rgbOf(c).map((x,i)=>Math.round(x*[.87,.68,.62][i]).toString(16).padStart(2,'0')).join('')
+const glowOf=c=>blend(c,blend('#ee9a66','#ffe9d6',lightOf(c)),.2+.42*lightOf(c))
+const edgeOf=c=>blend(deepOf(c),'#5e2a1f',.5)
 const clamp=x=>Math.min(1,Math.max(0,x))
 // 머리의 밝은 윤기를 이마 피부로 잘못 알고 구멍 내지 않도록, 넓게 이어진 피부 영역만 골라냅니다
 // 머리 그림판의 세로 크기. 허리까지 오는 긴 머리도 잘리지 않습니다
@@ -96,6 +101,10 @@ pass(m,t,3,0,true);pass(t,m,3,0,false);pass(m,t,5,1,true);pass(t,m,5,1,false)
 let f=Float32Array.from(m),b=new Float32Array(w*h)
 for(let step of [1,w,1,w]){for(let n=2*step;n<w*h-2*step;n++)b[n]=(f[n-2*step]+f[n-step]+f[n]+f[n+step]+f[n+2*step])/5;[f,b]=[b,f]}
 return (x,y)=>{let i=Math.max(0,Math.min(w-2,x-.5|0)),j=Math.max(0,Math.min(h-2,y-.5|0)),u=clamp(x-.5-i),k=clamp(y-.5-j),n=j*w+i;return clamp(((f[n]*(1-u)+f[n+1]*u)*(1-k)+(f[n+w]*(1-u)+f[n+w+1]*u)*k)*2)}}
+// 귀 옆에서 묶은 머리와 짧은 머리는 턱 옆이 이미 비어 있습니다
+const keepsInside=i=>[22,26,28,29].includes(i)
+// 턱 옆으로 내려오는 단발과 긴 머리. 얼굴과 떨어져 사이로 배경이 보입니다
+const airy=i=>[1,3,4,10,12,13,15,17,19,20,21,23,24,25,27].includes(i)
 function strands(o,front){
 let i=o.heads,layered=i>=20,im=layered&&!front?img.headback[i-20]:img.heads[i],h=colorOf(o,'heads')
 let treatment=o.hairPaint?.[i],rgb=treatment&&rgbOf(treatment.color),S=detail(),W=320*S,H=HAIR_H*S;return texture('hair'+[i,h,front,S,JSON.stringify(treatment)],W,H,g=>{
@@ -121,12 +130,16 @@ if(u>28)bangs*=1-fade*(1-taper)
 if(y>-31)bangs*=clamp((-y-22)/9)
 }
 v[p+3]*=(1-a)*Math.max(side,bangs)*clamp((10-y)/9)
-}else if(y> -95&&u<90){
-let jaw=55*Math.sqrt(Math.max(0,1-(u/73)**2))
-if(y<jaw+6&&u<69||y<35&&u<85&&a>.04){
-if(y<22||[1,4,10,12,13,15,17,19].includes(i)&&y<53||[3,5].includes(i)&&u>48){let k=y<jaw+6&&u<69?1:clamp((a-.04)*4);v[p]+=(94-v[p])*k;v[p+1]+=(48-v[p+1])*k;v[p+2]+=(33-v[p+2])*k}
-else v[p+3]=0
+}else if(y> -95&&y<3&&u<85){
+// 얼굴 뒤에 완전히 가려지는 높이만 머리색으로 메웁니다
+let k=u<69?1:clamp((a-.04)*4);v[p]+=(94-v[p])*k;v[p+1]+=(48-v[p+1])*k;v[p+2]+=(33-v[p+2])*k
 }
+// 볼과 머리카락 사이는 비워서 뒤 배경이 보이게 합니다. 경계는 매끈하게, 원화의 귀와 목 피부도 함께 지웁니다
+if(!front&&y>=3&&y<96&&u<90&&!keepsInside(i)){
+let jaw=y<61?73*Math.sqrt(Math.max(0,1-((y-6)/55)**2)):0
+if(layered)jaw=Math.max(jaw,i<22?63:0)
+v[p+3]*=clamp((u-Math.min(69,y<6?69:jaw))*1.2+.5)
+if(!layered&&y<58)v[p+3]*=1-clamp((a-.04)*4)
 }
 let light=(v[p]+v[p+1]+v[p+2])/3
 let grain=(treatment?.grain||0)*.1*Math.cos(x*1.67+5*Math.sin(y*.064)+y*x*.005),shine=(treatment?.glow||0)*.67*clamp(1-Math.abs(y+83-.004*u*u-3*Math.sin(.48*x))/16)*clamp((light-46)/100)
@@ -137,6 +150,32 @@ for(let j=0;j<3;j++){let original=v[p+j]*t[j];v[p+j]=original*(1-amount)+(rgb?rg
 g.putImageData(data,0,0)
 })
 }
+// 얼굴 윤곽의 오른쪽 폭을 높이별로 잽니다. faceLine과 같은 곡선을 씁니다
+function jawWidths(o){
+let [w,a,b,j,k,p]=shapes[o.shape];a+=o.cheekWidth||0;j=j+3+(o.chinWidth||0)*.81;k+=o.chinLength||0
+let v=k-p*4,line=[]
+for(let n=0;n<=60;n++){let t=n/60,u=1-t;line.push([u*u*u*w+3*u*u*t*a+3*u*t*t*j,u*u*u*5+3*u*u*t*b+3*u*t*t*v+t*t*t*k])}
+return y=>{if(y<=5)return w;for(let n=1;n<line.length;n++)if(line[n][1]>=y){let [x0,y0]=line[n-1],[x1,y1]=line[n];return x0+(x1-x0)*(y-y0)/(y1-y0||1)}return 0}}
+// 땋은 머리와 옆으로 흘러내린 잔머리는 갸름한 얼굴에서 허공에 떠 보이므로 턱선까지 당겨 붙입니다
+function tuckedHair(o){
+let base=strands(o,false),jaw=jawWidths(o),pull=[]
+if(keepsInside(o.heads)||airy(o.heads))return base
+let gap=y=>{let was=y<6?69:Math.min(69,73*Math.sqrt(Math.max(0,1-((y-6)/55)**2)));return was-Math.max(17,Math.min(was,jaw(y)-4))}
+for(let y=-6;y<120;y++)pull[y+6]=y<0?0:y<42?gap(y)*clamp(y/10):gap(42)*(1-clamp((y-42)/70)**2*(3-2*clamp((y-42)/70)))
+if(Math.max(...pull)<1)return base
+let W=base.width,H=base.height,S=W/320,vol=JSON.stringify(o.hairPaint?.[o.heads]||0)
+return texture('tuck'+[o.heads,colorOf(o,'heads'),S,vol,pull.map(x=>x.toFixed(1))],W,H,g=>{
+g.drawImage(base,0,0)
+let top=Math.round(154*S),rows=Math.min(H,Math.round(278*S))-top
+let from=base.getContext('2d').getImageData(0,top,W,rows),to=g.createImageData(W,rows),a=from.data,b=to.data
+for(let r=0;r<rows;r++){
+let y=(r+top)/S-160,q=y+6,n=Math.max(0,Math.min(pull.length-2,Math.floor(q))),d=pull[n]+(pull[n+1]-pull[n])*(q-n)
+let was=y<6?69:Math.min(69,73*Math.sqrt(Math.max(0,1-((Math.min(y,42)-6)/55)**2))),edge=was-d
+for(let x=0;x<W;x++){
+let u=(x+.5)/S-160,m=Math.abs(u),t=clamp((m-edge)/(98-edge)),src=m+d*(1-t)*(m<edge?m/edge:1)
+let px=Math.max(0,Math.min(W-1.001,(Math.sign(u)*src+160)*S-.5)),i=px|0,f=px-i,A=4*(r*W+i),B=A+4,P=4*(r*W+x),wa=a[A+3]*(1-f),wb=a[B+3]*f,sum=wa+wb
+if(sum){for(let c=0;c<3;c++)b[P+c]=(a[A+c]*wa+a[B+c]*wb)/sum;b[P+3]=sum}}}
+g.putImageData(to,0,top)})}
 // 원화에서 눈동자만 오려 씁니다. 원화 속눈썹까지 쓰면 아래에서 그리는 속눈썹과 겹쳐 두 겹이 됩니다
 function irisTexture(o){
 let S=detail(),W=32*S,H=32*S;return texture('iris'+[o.iris,S],W,H,g=>{
@@ -184,15 +223,15 @@ let g=ctx.createLinearGradient(-14,0,14,0);g.addColorStop(0,color+'70');g.addCol
 path('M-13 1Q-14 0 -11 -1C-3 '+(-arch)+' 5 '+(-arch-1)+' 15 1C5 '+(-arch+thick)+' -3 '+(-arch+thick*1.25)+' -13 1',g)
 })
 }
-function cheeks(o){
+function cheeks(o,lit=1){
 let b=o.blush,c=['#fa826e','#ec725d','#ec86a2','#f59d81','#ee615f','#f6a167','#e68891','#ed91ab','#fc8496','#f37952','#d97169','#e58cac','#e97274','#fa9584','#df717c','#fa9480','#e57383','#f89b64','#e38496','#f48983'][b]
 let [x,y,w,h]=[[45,21,24,15],[43,22,28,13],[43,21,21,18],[46,18,23,12],[39,20,31,11]][b%5]
 ctx.save();ctx.globalCompositeOperation='multiply';soft(x,y,w,h,c,[.38,.37,.56,.46][b/5|0]);ctx.restore()
-soft(x-3,y-2,w*.8,h*.63,'#ffbdac',.22)
+soft(x-3,y-2,w*.8,h*.63,lit>.5?'#ffbdac':'#e8765c',.1+.12*lit)
 if(b>=15)for(let j=-1;j<2;j++)path('M'+(x+j*4)+' '+(y-2)+'l1.6 4',null,'#db605056',1.05)
 if(b>=5&&b<10)for(let j=0;j<5;j++)oval(x-8+j*4,y+(j%2)*3-2,.8,.65,'#ae583880')
 }
-function noseOf(n){
+function noseOf(n,lit=1){
 let x=0,y=10+(n%3-1)*.85,w=[2.6,3.2,3.9,4.6,5.1][n%5],style=n/5|0
 ctx.save();ctx.globalCompositeOperation='multiply'
 soft(x,y+1,w*1.65,style===2?4:2.9,'#d96c4d',.36)
@@ -200,7 +239,7 @@ soft(1,y-1,w*.9,4,'#cd7b5e',.16)
 if(style===1)path('M-1 '+(y-2)+'q-2 3 2 3',null,'#b6654d99',.9)
 if(style===2)path('M-2 '+(y+1)+'q2 1.8 4 0',null,'#a45d4899',.9)
 if(style===3)for(let d of [-1,1])soft(d*w*.56,y+1,1.5,1,'#a4513e',.56)
-ctx.restore();soft(-.6,y-1,w*.8,1.7,'#fff8e8',.9)
+ctx.restore();soft(-.6,y-1,w*.8,1.7,'#fff8e8',.2+.7*lit)
 }
 
 const mouths=[
@@ -286,18 +325,18 @@ return 'M-'+fore+' -26C-'+fore+' -107 '+fore+' -107 '+fore+' -26Q'+(w+3)+' -8 '+
 function portrait(o){
 let c=complexion(o),e=o.expr,b=o.blush,m=o.make,mood=moods[e]
 let hv=(o.hairPaint?.[o.heads]?.vol||100)/100;fittedCap(o,true);if(!(longHair(o)&&hairBehind))underCap(o,false,hv)
-for(let d of [-1,1])at(d*(68+(o.earX||0)),12,-d*.24,()=>{oval(0,0,12,16,c,'#9d5642',1.15);soft(0,1,10,14,'#d7735c',.42);path('M4 -7Q10 -3 5 6Q7 -1 2 0Q6 -2 4 -7','#b560474f');soft(5,9,4,3,'#fff8dd',.51)},d*(o.earSize||100)/100,(o.earSize||100)/100)
-let outline=faceLine(o),skinTone=grad(0,9,77,blend(c,'#fff9ed',.2),blend(c,'#c16d54',.32))
-skinTone.addColorStop(.62,c);path(outline,skinTone,'#914f37',1.42)
+for(let d of [-1,1])at(d*(68+(o.earX||0)),12,-d*.24,()=>{oval(0,0,12,16,c,edgeOf(c),1.15);soft(0,1,10,14,blend(deepOf(c),'#e0705c',.3),.5);path('M4 -7Q10 -3 5 6Q7 -1 2 0Q6 -2 4 -7',edgeOf(c)+'55');soft(5,9,4,3,glowOf(c),.5)},d*(o.earSize||100)/100,(o.earSize||100)/100)
+let outline=faceLine(o),deep=deepOf(c),glow=glowOf(c),lit=lightOf(c),skinTone=grad(0,4,92,blend(c,glow,.4),blend(c,deep,.42))
+skinTone.addColorStop(.66,c);path(outline,skinTone,edgeOf(c),1.42)
 ctx.save();ctx.clip(new Path2D(outline))
-skinPaper(-80,-90,160,175);soft(0,-38,84,42,'#a85a39',.22);soft(55,15,30,55,'#a34f41',.072);soft(-31,16,25,16,'#fff4da',.16);soft(-15,-32,39,31,'#fff0cc',.22);soft(1,33,29,7,'#cf664f',.09);soft(0,37,30,16,'#fff6dc',.11)
+skinPaper(-80,-90,160,175);soft(0,-74,92,40,deep,.5);soft(60,18,26,50,deep,.16);soft(0,-22,46,24,glow,.3);soft(0,40,28,10,glow,.22)
 for(let d of [-1,1])at(0,0,0,()=>{
-ctx.save();ctx.globalAlpha=Math.min(1,(o.blushPower??70)/70);cheeks(o);ctx.restore();decorateCheek(o,d)
+ctx.save();ctx.globalAlpha=Math.min(1,(o.blushPower??70)/70);cheeks(o,lit);ctx.restore();decorateCheek(o,d)
 let closed=o.closedEyes===1||(visibleBlink&&ctx.canvas===scene)||[2,5,9,14,17].includes(e)||(d===1?[1,7,11,15]:[4,12,19]).includes(e)
 at(31,-26+mood[0]+(o.browHeight||0),mood[1],()=>{ctx.translate(-31,26);brows(o,d)})
 let sc=(o.eyeSize||100)/100,[ew,eh,et]=eyeForms[o.eyeform||0]
 ctx.save();ctx.translate(35+(o.eyeXoff||0),o.eyeYOffset||0);ctx.rotate(et+mood[3]-(o.eyeTilt||0)*.01745);ctx.scale(sc*ew,eh*sc*mood[2]*(!closed&&[3,8,16].includes(e)?.88:1)*(o.eyeRound||100)/100);ctx.translate(-35,0)
-soft(36,-10,26,13,'#bd613f',.15);soft(39,13,19,6,'#cd6043',.13);soft(45,19,4,1.8,'#fff6da',.78)
+soft(36,-10,26,13,deep,.34);soft(39,13,19,6,deep,.26);soft(45,19,4,1.8,'#fff6da',.12+.6*lit)
 let sh=o.shadow??m;let shade=['#c96b48','#c15f5b','#ca8869','#cb7c91','#9e5970','#b37853','#d1665b','#c98b66','#ba7c73','#ab6393','#a77555','#c15862','#bc8069','#a488a6','#dc805c','#bf7993','#d76e4e','#895e67','#9d6755','#ae5361'][sh]
 if(sh){ctx.save();ctx.globalAlpha*=(o.shadowAlpha??70)/100;ctx.globalCompositeOperation='multiply';soft(35,-12,24,10,shade,.34+.1*(sh%4));soft(47,-7,11,9,shade,.25);soft(38,16,15,3,shade,.25);ctx.restore()}
 if(closed){
@@ -311,7 +350,7 @@ if(!closed&&o.spark)ctx.drawImage(stampImgs[o.spark-1],31-4*d,-9,8,8)
 ctx.restore()
 if(o.tear===2||o.tear===1&&d===1||[5,8,17].includes(e))teardrop(42,16+(o.eyeYOffset||0))
 },d,1)
-noseOf(o.nose);lips(o);ctx.restore()
+noseOf(o.nose,lit);lips(o);ctx.restore()
 ctx.save();ctx.shadowColor='#632c2040';ctx.shadowBlur=5;ctx.shadowOffsetY=3;underCap(o,true,hv);ctx.restore()
 at(0,o.glassY||0,0,()=>glasses(o.glass,o.shape),(o.glassScale||100)/100,(o.glassScale||100)/100);pin(o);headExtras(o)
 accessory(o,'shades',0,0);accessory(o,'crown',0,-111);for(let d of [-1,1])accessory(o,'earring',d*(71+(o.earX||0)),12+13*(o.earSize||100)/100);accessory(o,'mic',-32,39);if(o.suit==='idol'&&!o.noMic&&!(o.mic>=0)){path('M-81 8Q-79 41 -33 39',null,'#50313a',3);oval(-32,39,7.4,4.8,grad(-34,37,9,'#996e79','#372633'),'#563844',.65);soft(-34,37,3,1.3,'#ffe3d6',.69)}
@@ -342,7 +381,7 @@ let img=g.createImageData(96,96),p=img.data,n=701
 for(let i=0;i<p.length;i+=4){
 n=(n*1664525+1013904223)>>>0
 let v=n>>>24;let q=v>127
-p[i]=q?255:129;p[i+1]=q?247:62;p[i+2]=q?217:36;p[i+3]=Math.abs(v-128)*.075}
+p[i]=q?255:129;p[i+1]=q?247:62;p[i+2]=q?217:36;p[i+3]=Math.abs(v-128)*.035}
 g.putImageData(img,0,0)})
 ctx.save();ctx.fillStyle=ctx.createPattern(paper,'repeat');ctx.fillRect(x,y,w,h);ctx.restore()}
 function fitTop(o){
@@ -374,9 +413,9 @@ at(0,0,0,()=>{
 ctx.save();if(o.boots>=0){ctx.beginPath();ctx.rect(0,360,80,bootTop(o.boots)-340);ctx.clip()}if(o.suit||o.bottom!=='pants'||[2,7,11,13,18].includes(o.pants)){
 let contour='M14 387 C14 423 16 456 19 476 C20 487 17 494 21 510 Q24 524 28 533 L50 533 C53 511 56 505 54 490 Q53 481 55 470 Q59 426 61 387Z'
 let g=ctx.createLinearGradient(14,0,58,0)
-g.addColorStop(0,blend(c,'#a75136',.23));g.addColorStop(.48,blend(c,'#fff6df',.08));g.addColorStop(.86,c);g.addColorStop(1,blend(c,'#c57159',.22))
-path(contour,g,blend(c,'#692918',.61),1.12);hose(o,d,contour)
-ctx.save();ctx.clip(new Path2D(contour));if(!(o.tights>=0))skinPaper(10,384,54,156);soft(35,480,22,17,'#de6a4b',.16);soft(38,488,14,4,'#a35940',.075);soft(31,457,10,26,'#fffad9',.11);soft(32,477,13,7,'#fff4d7',.15);soft(38,410,49,55,'#914228',.18);soft(41,527,28,8,'#ba5132',.17);ctx.restore()
+g.addColorStop(0,blend(c,deepOf(c),.55));g.addColorStop(.48,blend(c,glowOf(c),.3));g.addColorStop(.86,c);g.addColorStop(1,blend(c,deepOf(c),.4))
+path(contour,g,edgeOf(c),1.12);hose(o,d,contour)
+ctx.save();ctx.clip(new Path2D(contour));if(!(o.tights>=0))skinPaper(10,384,54,156);soft(35,480,20,15,blend(deepOf(c),'#e0705c',.25),.24);soft(38,488,14,4,deepOf(c),.15);soft(31,457,10,26,glowOf(c),.25);soft(32,477,12,6,glowOf(c),.35);soft(38,406,49,50,deepOf(c),.5);soft(41,527,28,8,deepOf(c),.3);ctx.restore()
 }
 ctx.restore();if(o.boots>=0){if(o.suit||o.bottom!=='pants'||[2,7,11,13,18].includes(o.pants))bootsOn(o)}else{ankleTrim(o);shoeAndSock(o)}
 },d,1)}
@@ -402,16 +441,16 @@ let outline='M'+(X-14)+' 247 Q'+(X+7)+' 303 82 335 C91 350 111 364 122 374 C127 
 let grip=d===1?o.wand>=0:o.bag>=0||o.plush>=0
 if(grip)outline=outline.replace(/C127 379.*?Q151 366 138 365/,'Q125 384 133 386Q142 393 146 388Q151 389 152 384Q157 382 154 376Q153 371 146 370Q146 365 138 365')
 let g=ctx.createLinearGradient(79,336,107,314)
-g.addColorStop(0,blend(c,'#a55540',.19));g.addColorStop(.33,c);g.addColorStop(.75,blend(c,'#fff6db',.1));g.addColorStop(1,c)
-path(outline,g,blend(c,'#6a2b20',.62),1.15)
-ctx.save();ctx.clip(new Path2D(outline));skinPaper(18,241,156,162);soft(97,331,23,16,'#d56752',.19);path('M88 334Q93 334 97 331',null,'#b265461f',.89);soft(141,379,28,19,'#ec6951',.2);soft(138,371,13,6,'#fff9ed',.21);soft(67,281,39,37,'#9c4425',.21);soft(124,365,14,8,'#bb5421',.14);soft(94,325,10,12,'#fff2ce',.21);soft(143,375,14,6,'#fff2ce',.21);ctx.restore();mitten(o,outline);if(grip){path('M145 370Q138 369 135 375Q135 378 142 376M146 388L148 383M152 384L152 380',null,'#7c372968',1.12);soft(139,373,5,3,'#fff7e4',.4)}
+g.addColorStop(0,blend(c,deepOf(c),.5));g.addColorStop(.33,c);g.addColorStop(.75,blend(c,glowOf(c),.35));g.addColorStop(1,c)
+path(outline,g,edgeOf(c),1.15)
+ctx.save();ctx.clip(new Path2D(outline));skinPaper(18,241,156,162);soft(97,331,20,14,blend(deepOf(c),'#e0705c',.25),.24);soft(143,381,24,16,blend(deepOf(c),'#e0705c',.35),.3);soft(138,371,13,6,glowOf(c),.4);soft(67,281,39,37,deepOf(c),.5);soft(94,325,10,12,glowOf(c),.35);ctx.restore();mitten(o,outline);if(grip){path('M145 370Q138 369 135 375Q135 378 142 376M146 388L148 383M152 384L152 380',null,'#7c372968',1.12);soft(139,373,5,3,'#fff7e4',.4)}
 },d,1)}
 let hairBehind=false
 function doll(o){
 let c=complexion(o),q=stance,su=o.suit,b=su==='gown',r=su==='idol',wide=b?78:su?74:61
 accessory(o,'wings',0,296,0,1.47);if(longHair(o))at(0,173,0,()=>underCap(o,false,(o.hairPaint?.[o.heads]?.vol||100)/100),.98,.98);soft(0,607,109,13,'#692e17',.23);for(let d of [-1,1]){soft(d*39,606,39,7,'#622e22',.29);soft(d*39,606,29,3.5,'#51261b',.28)}
 for(let d of [-1,1])leg(o,d,feet,c,b)
-ctx.save();ctx.translate(0,365);ctx.rotate((feet[3]-feet[1])*.00092+q[3]*.15);ctx.translate(0,-365);let neck=ctx.createLinearGradient(0,213,0,250);neck.addColorStop(0,blend(c,'#783320',.37));neck.addColorStop(.8,c);neck.addColorStop(1,blend(c,'#ffe9cd',.2));path('M-15 183L-15 225Q-15 235 -31 238L-22 253L22 253L31 238Q15 235 15 225L15 183Z',neck,blend(c,'#853721',.6),1)
+ctx.save();ctx.translate(0,365);ctx.rotate((feet[3]-feet[1])*.00092+q[3]*.15);ctx.translate(0,-365);let neck=ctx.createLinearGradient(0,213,0,250);neck.addColorStop(0,blend(c,deepOf(c),.95));neck.addColorStop(.8,blend(c,deepOf(c),.2));neck.addColorStop(1,c);path('M-15 183L-15 225Q-15 235 -31 238L-22 253L22 253L31 238Q15 235 15 225L15 183Z',neck,edgeOf(c),1)
 accessory(o,'wand',144,378,.5);accessory(o,'bag',-142,379,.08);accessory(o,'plush',-142,375,.04);limb(-1,c,b,su,o);limb(1,c,b,su,o)
 if(su)dressPart(o,su,0,218,b?317:r?237:254,b?327:r?234:274)
 else{
@@ -433,7 +472,7 @@ at(w/2,zoom?h*.20:h*.134,0,()=>doll(o),scale,scale);sceneProps(o,w,h,true)
 }
 let undoForward=[],prefs={},lens='auto',zoomK=1,panX=0,panY=0,hold=new Map(),gesture=null,lockSet=new Set()
 try{prefs=JSON.parse(localStorage[previewMode?'ribbonDevPrefs':'ribbonPrefs']||'{}')||{}}catch{}
-const VERSION='4.3'
+const VERSION='4.4'
 function savePrefs(){try{localStorage[previewMode?'ribbonDevPrefs':'ribbonPrefs']=JSON.stringify(prefs)}catch{}}
 function preference(key){prefs[key]=!prefs[key];if(key==='light'){layers.clear();layers.bytes=0;dyed.clear();dyed.bytes=0}savePrefs();document.body.classList.toggle('quiet',!!prefs.quiet||!!prefs.light);settings();redraw()}
 function play(){
@@ -442,7 +481,7 @@ let ghost=$('lobby').cloneNode(true);ghost.removeAttribute('id');ghost.classList
 document.querySelector('main').append(ghost);ghost.animate([{opacity:1,transform:'none'},{opacity:0,transform:'scale(1.06)'}],{duration:380,easing:'ease-in-out'}).onfinish=()=>ghost.remove()}
 modal.close();$('stage').inert=false;$('panel').inert=false;$('lobby').hidden=true;redraw();playSong()}
 function homeScreen(){if($('lobby').hidden&&!calm())$('lobby').animate([{opacity:0,transform:'scale(1.04)'},{opacity:1,transform:'none'}],{duration:320,easing:'ease-out'});profileIcon();modal.close();$('stage').inert=true;$('panel').inert=true;$('lobby').hidden=false;$('enter').textContent=existed||historyList.length?'이어서 꾸미기  ›':'시작하기  ›';playSong()}
-function updates(){pop('리본 옷장 '+VERSION,'<ul class="news"><li><b>목걸이가 자연스러워졌어요</b>목을 감싸고 늘어져서 끝이 잘려 보이지 않아요.</li><li><b>속눈썹이 또렷해졌어요</b>두 겹으로 겹쳐 보이던 속눈썹을 한 겹으로 새로 그렸어요. 표정 20가지에 모두 적용돼요.</li></ul><div class="line"><button onclick="help()">사용법 보기</button></div>')}
+function updates(){pop('리본 옷장 '+VERSION,'<ul class="news"><li><b>볼 옆이 맑아졌어요</b>볼과 머리카락 사이가 까맣지 않고 뒤 배경이 보여요.</li><li><b>피부색이 맑아졌어요</b>피부색 20가지의 그늘과 윤기를 새로 칠했어요.</li><li><b>종료하기 전에 물어봐요</b>뒤로 가기를 눌러도 바로 꺼지지 않아요.</li></ul><div class="line"><button onclick="help()">사용법 보기</button></div>')}
 function profileCard(){
 let list=[...(s.suit?[s.suit]:['tops',s.bottom]),'coats','heads','hats','glass',s.boots>=0?'boots':'shoes','socks','tights',...jewelKeys].filter(k=>s[k]>=0)
 pop('내 캐릭터','<div class="profileCard"><canvas id="myImage" width="500" height="720"></canvas><div><strong>'+names[theme]+'</strong><p>착용한 아이템 '+list.length+'개</p><div class="profileList">'+list.map(k=>'<button data-part="'+k+'"><canvas></canvas><span>'+itemTitle(k,s[k])+'</span></button>').join('')+'</div></div></div><div class="line"><button onclick="play()">이어서 꾸미기</button><button onclick="play();photo()">사진 찍기</button><button onclick="play();saveLook()">코디 저장</button></div>')
@@ -767,6 +806,29 @@ if(cat==='room'){a.innerHTML=link('roomDesign','방 꾸미기')+link('roomOption
 let v=hueColor(s,cat);a.innerHTML='<button class="utility moretone" onclick="palette()"><i style="background:'+v+'"></i>색상표</button>'+link('originalColor','원래 색')+(cat==='heads'?link('hairLab','미용실'):link('studio','꾸미기'))+(cat==='coats'?link('unequip','벗기'):'')}
 function originalColor(){if(!equipped(s,cat))return note('아이템을 먼저 입어 주세요');tint(0);if(s.paint)delete s.paint[cat+':'+s[cat]];if(cat==='heads'&&s.hairPaint)delete s.hairPaint[s.heads];store();refresh()}
 
+// 뒤로 가기: 열린 창이 있으면 그 창만 닫고, 없으면 종료할지 묻습니다
+// 최신 안드로이드는 CloseWatcher(방문 기록을 건드리지 않아 바로 종료 가능), 그 밖에는 방문 기록 한 칸으로 붙잡습니다
+let leaving=false,backWatch=null
+const watcherBack='CloseWatcher' in window&&matchMedia('(any-pointer:coarse)').matches
+function guardBack(){
+if(leaving||modal.open)return
+if(watcherBack){if(!backWatch)try{backWatch=new CloseWatcher();backWatch.onclose=()=>{backWatch=null;backPressed()}}catch{backWatch=null}}
+else if(!history.state?.closet)history.pushState({closet:true},'')}
+function backPressed(){
+if(modal.open){modal.close();return}
+if($('edits')&&dyeing){finishDye();guardBack();return}
+askExit()}
+function askExit(){pop('종료하시겠습니까?','<p>지금 코디는 저장되어 있어서, 다음에 이어서 꾸밀 수 있어요.</p><div class="line exitLine"><button onclick="modal.close()">계속하기</button><button class="selected" onclick="exitGame()">종료</button></div>')}
+function exitGame(){
+store();leaving=true;modal.close();window.close()
+setTimeout(()=>{
+if(history.length>(watcherBack?1:2))history.go(watcherBack?-1:-2);else if(!watcherBack)history.back()
+setTimeout(()=>{if(document.visibilityState==='visible')note('뒤로 가기를 한 번 더 누르면 종료돼요')},500)},150)
+setTimeout(()=>addEventListener('pointerdown',()=>{leaving=false},{once:true,capture:true}),700)}
+addEventListener('popstate',()=>{if(leaving||watcherBack||history.state?.closet)return;history.pushState({closet:true},'');backPressed()})
+addEventListener('click',guardBack,true)
+modal.addEventListener('close',()=>setTimeout(guardBack))
+guardBack()
 function pop(title,body){modal.scrollTop=0;modal.innerHTML='<h2>'+title+'</h2>'+body+'<div class="pop"><button aria-label="닫기" onclick="modal.close()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6L18 18M18 6L6 18"/></svg></button></div>';if(!modal.open){modal.tabIndex=-1;modal.showModal();modal.focus({preventScroll:true})}modal.setAttribute('aria-label',title);modal.scrollTop=0}
 function resetLook(){editing=-1;favoritesOnly=false;snapshot();cat=dresses[theme];swap(fresh(theme));modal.close()}
 function themes(){
@@ -1068,7 +1130,7 @@ if(edge&&!back)path(edge,null,'#5f351c51',2.1)
 ctx.restore()
 }))}
 function underCap(o,front,vol){
-let im=front?fringe(o):strands(o,false)
+let im=front?fringe(o):tuckedHair(o)
 ctx.save()
 if(o.bonnet>=0){
 let {width,height,hem}=capFit(o),[x,y,angle,m]=o.adjust?.bonnet||[0,0,0,100],w=Math.min(110,width*.467)*vol
