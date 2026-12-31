@@ -4,13 +4,16 @@ const ART='art/v4/',ART_SCALE=3
 const artUrl=path=>ART+path+'.webp'
 const allArt=[]
 // 새로 그린 그림은 다른 이름으로 넣어, 이미 설치한 기기에서도 새 그림이 보이게 합니다
-const redrawn=new Set(['day/0','gown/0','idol/0','room/0','room/10','room/20','roomthumb/0','roomthumb/10','roomthumb/20'])
-function lazyArt(path){if(redrawn.has(path))path+='b';let im=new Image();im.path=path;im.ok=false;allArt.push(im);return im}
+// 아래 폴더는 전부 새 그림(번호 뒤에 b)입니다. 한 장만 다시 바꿀 때는 이 목록 대신 파일 이름 규칙을 따로 두세요
+const redrawn=new Set(['day','gown','idol','tops','skirts','pants','coats','room','roomthumb'])
+function lazyArt(path){if(redrawn.has(path.split('/')[0]))path+='b';let im=new Image();im.path=path;im.ok=false;allArt.push(im);return im}
 const artSet=(folder,n)=>Array.from({length:n},(_,i)=>lazyArt(folder+'/'+i))
 const img={room:artSet('room',30),roomThumb:artSet('roomthumb',30)}
 for(let k of ['heads','day','gown','idol','tops','skirts','pants','coats','hats','shoes','frames'])img[k]=artSet(k,k==='heads'||k==='frames'?30:20)
 img.headback=Array.from({length:10},(_,i)=>lazyArt('headback/'+(i+20)))
 const bootImages=artSet('boots',20),bonnets=artSet('hat',30),pets=artSet('pet',20),purses=artSet('purse',30),furnishings=artSet('prop',20),wingImages=artSet('wing',20)
+// 팔: 편 손, 가방을 쥔 손, 마법봉을 쥔 손 (모두 화면 오른쪽 팔 방향)
+const armArt={open:lazyArt('arm/open'),bag:lazyArt('arm/bag'),wand:lazyArt('arm/wand')}
 const pictures=Array.from({length:16},(_,i)=>artUrl('icon/'+i))
 // 머리 원화가 원래 판에서 놓여 있던 자리(눈 위치를 맞추는 기준점)
 const headSpot=[[36,38],[295,42],[556,44],[823,38],[31,325],[307,309],[578,316],[857,326],[34,592],[290,596],[556,595],[819,593],[34,866],[293,861],[575,863],[834,864],[24,1140],[286,1126],[575,1139],[836,1135]]
@@ -35,9 +38,10 @@ function withArt(list,fn){
 let miss=list.filter(im=>im&&!im.ok);if(!miss.length){fn();return true}
 Promise.all(miss.map(fetchArt)).then(fn);return false}
 function artOf(k){return {bag:purses,bonnet:bonnets,glass:img.frames,shades:img.frames,boots:bootImages,plush:pets,pet:pets,animal:pets,wings:wingImages}[k]||img[k]||[]}
+const armKind=(o,d)=>d===1?o.wand>=0?'wand':'open':o.bag>=0||o.plush>=0?'bag':'open'
 // 코디 하나를 그리는 데 필요한 그림 목록
 function needs(o,scene=true){
-let a=[img.heads[0],img.heads[o.heads]],mix=o.hairPaint?.[o.heads],add=(k,i)=>{if(i>=0&&artOf(k)[i])a.push(artOf(k)[i]);if(k==='heads'&&i>=20)a.push(img.headback[i-20])}
+let a=[img.heads[0],img.heads[o.heads],armArt[armKind(o,1)],armArt[armKind(o,-1)]],mix=o.hairPaint?.[o.heads],add=(k,i)=>{if(i>=0&&artOf(k)[i])a.push(artOf(k)[i]);if(k==='heads'&&i>=20)a.push(img.headback[i-20])}
 add('heads',o.heads);add('heads',mix?.bangs);add('heads',mix?.sides)
 if(scene){a.push(img.room[o.room]);for(let p of o.objects||[])a.push(furnishings[p.i])}
 if(o.suit)add(o.suit,o[o.suit]);else{add('tops',o.tops);add(o.bottom,o[o.bottom])}
