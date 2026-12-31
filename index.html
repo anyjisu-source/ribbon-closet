@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>리본 옷장</title>
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>리본 옷장 · 1.2</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;height:100vh;height:100dvh;display:grid;place-items:center;background:repeating-linear-gradient(90deg,#fff4 0 15px,transparent 15px 30px),repeating-linear-gradient(#fff4 0 15px,#f3d6c9 15px 30px);font: bold clamp(13px,1.8vmin,22px) "Malgun Gothic",sans-serif;color:var(--ink);--ink:#ae263a;--light:#ffe1ce;--paper:#fff6e6;overflow:hidden}
 button{border:0;color:inherit;background:none;cursor:pointer;font:inherit;touch-action:manipulation;padding:0;user-select:none}button:hover{filter:brightness(1.045)}button:active{transform:scale(.96)}button:focus-visible{outline:3px solid #467fa9}
@@ -178,30 +178,76 @@ let xx=j<0?0:j%3*418,yy=j<0?[0,658,1324][g]:Math.floor(j/3)*418,sw=j<0?793:418,s
 let crop=Math.min(sw,sh*w/h*1.2)
 ctx.drawImage(im,xx+(sw-crop)/2+4,yy+4,crop-8,sh-8,0,0,w,h)
 }
-const poses=[[0,1,0,-.06],[0,0,1,.04],[0,2,0,-.09],[2,0,0,.08],[2,2,1,0],[3,3,2,0],[1,0,1,-.11],[4,0,2,.1],[0,4,0,-.1],[4,4,1,0],[1,1,0,.04],[3,2,1,-.09],[2,3,0,.09],[3,0,2,.05],[0,3,0,-.05],[4,2,1,-.1],[2,4,0,.08],[1,3,2,.09],[3,1,0,-.12],[0,0,2,.12]]
-function doll(o){
-let c=skin[o.skin],q=poses[o.pose],su=o.suit,b=su==='gown',r=su==='idol',wide=b?82:su?75:63
-oval(0,604,110,13,'#76362134')
-for(let d of [-1,1])at(0,0,0,()=>{
-let x=o.bottom==='pants'&&!su?39:q[2]===1?52:q[2]===2?32:39
-let sock=ctx.createLinearGradient(x-18,0,x+18,0);sock.addColorStop(0,'#edd2b9');sock.addColorStop(.46,'#fffef2');sock.addColorStop(1,'#f6e6d2');path('M23 392Q'+(x-18)+' 511 '+(x-14)+' 569h28Q'+(x+17)+' 506 62 392Z',c,'#ad674b',1.4)
-at(x,525,.02,()=>{path('M-18 0Q0 6 18 0L17 51L-16 51Z',sock,'#b68067',1.25);for(let j=-15;j<18;j+=5)path('M'+j+' 5v28',null,'#d9b39f6b',1.2);path('M-18 0Q-12 5 -9 1Q-5 6 0 2Q4 6 9 1Q13 5 18 0L20 9Q13 14 9 10Q4 15 0 11Q-4 15 -9 10Q-13 14 -20 9Z','#fff7e8','#d3a58b',1.1)})
-at(x+4,0,0,()=>sprite(o,'shoes',0,551,76,60),-1,1)
-},d,1)
-path('M-16 178L-18 231L-50 247L-47 339H47L50 247L18 231L16 178Z',c,'#b26c4b')
-function arm(d,front){
-let z=q[d<0?0:1];if(front&&z!==1&&z!==2&&z!==4)return
+const poses=[
+[0,1,0,-.07],[6,6,1,.05],[0,2,2,-.1],[5,0,3,.08],[2,2,4,0],
+[3,3,5,.03],[1,0,6,-.11],[4,0,7,.11],[0,4,8,-.1],[4,4,9,0],
+[7,7,10,.05],[3,5,11,-.09],[2,3,12,.09],[3,0,13,.05],[0,3,14,-.05],
+[4,2,15,-.1],[5,4,16,.08],[1,3,17,.09],[3,1,18,-.12],[8,8,19,.12]]
+const steps=[
+[43,0,33,1],[45,0,64,6],[43,0,98,39],[93,31,44,0],[68,4,69,4],
+[110,54,43,0],[63,6,35,0],[43,0,82,13],[86,15,40,0],[58,2,58,2],
+[32,1,38,0],[45,0,118,62],[116,59,44,0],[78,9,36,0],[33,0,78,9],
+[35,0,106,49],[98,44,37,0],[70,5,47,0],[48,0,71,8],[39,0,46,4]]
+function shaded(c,w){let g=ctx.createLinearGradient(-w,0,w,0);g.addColorStop(0,'#b869484c');g.addColorStop(.44,'#fff3dc12');g.addColorStop(1,'#b6694030');return g}
+function leg(o,d,step,c,b){
+let fixed=!o.suit&&o.bottom==='pants'&&![2,7,11,13,18].includes(o.pants),half=d<0?0:2
+let x=fixed?39:step[half],lift=fixed?0:step[half+1]
+if(b){lift*=.39;x=42+(x-42)*.66}
+let k=fixed?40:34+(x-42)*.23,ky=480-lift*.42,angle=-Math.atan2(x-k,572-lift-ky),a=angle*.8
 at(0,0,0,()=>{
-let [x,y,u,v]=[[126,383,94,327],[43,308,114,355],[157,203,137,309],[165,300,111,290],[68,371,129,333]][z]
-let line='M'+(wide-27)+' 254L'+wide+' 272L'+u+' '+v+'L'+x+' '+y
-if(front)line='M'+u+' '+v+'L'+x+' '+y
-if(front){path(line,null,'#b67051',25);path(line,null,c,22);path('M'+u+' '+v+'L'+(u+(wide-u)*.28)+' '+(v+(272-v)*.28),null,c,21);path(line,null,'#fff8de38',11)}else{path(line,null,'#b67051',25);path(line,null,c,22);path(line,null,'#fff5dc42',10)}
-if(!front&&[1,2,4].includes(z))return;at(x,y,Math.atan2(y-v,x-u)-1.57,()=>{
-path('M-10 -3Q-20 5 -16 13Q-14 16 -10 10L-9 21Q-7 26 -4 21L-3 25Q0 29 3 22Q7 28 8 20Q12 21 11 12L10 -3',c,'#b67051',1.5)
-if(z===2)path('M-7 16L-8 32Q-5 38 -2 32L1 20L8 30Q14 32 13 26L9 12',c,'#aa6347',1.5)
+let thigh='M18 387 Q'+(k-23)+' '+(ky-34)+' '+(k-17)+' '+ky+' Q'+(k-17)+' '+(ky+13)+' '+(k-8)+' '+(ky+18)+' L'+(k+12)+' '+(ky+14)+' Q'+(k+18)+' '+(ky+8)+' '+(k+18)+' '+(ky-1)+' L65 387Z'
+path(thigh,c,'#ac6149',1.3)
+at(k,ky,angle,()=>{
+let len=Math.hypot(x-k,572-lift-ky)
+at(0,0,0,()=>{
+let calf='M-16 -6C-17 12 -21 18 -17 44Q-13 65 -13 94L13 95C13 53 25 32 17 -6'
+path(calf,c,'#ac6149',1.35);path(calf,shaded(c,20))
+oval(-1,2,16,12,grad(0,3,16,'#eb855d55','#eb855d00'))
+let sock=ctx.createLinearGradient(-17,0,17,0);sock.addColorStop(0,'#ecd3ba');sock.addColorStop(.45,'#fffef5');sock.addColorStop(1,'#efdcc9')
+path('M-17 44 Q0 49 17 44L15 99H-15Z',sock,'#b68067',1.15)
+for(let j=-14;j<18;j+=5)path('M'+j+' 49v28',null,'#d9b39f6b',1.2)
+path('M-18 43Q-12 48 -9 44Q-5 49 0 45Q4 49 9 44Q13 48 18 43L20 52Q13 57 9 53Q4 58 0 54Q-4 58 -9 53Q-13 57 -20 52Z','#fff7e8','#d3a58b',1.1)
+},1,len/92)
 })
+at(x+5,574-lift,lift>20?.52:lift>8?.19:-.04,()=>sprite(o,'shoes',0,-24,75,59),-1,1)
 },d,1)
 }
+function hand(c,kind){
+let outline=kind===2?'M-8 -3 Q-17 3 -15 13Q-12 18 -9 14L-11 31Q-10 36 -6 34L0 16L7 31Q12 33 12 28L8 13Q15 12 13 6L9 -3':
+kind===5?'M-8 -3Q-22 12 -17 14Q-15 16 -10 10L-11 26Q-9 31 -6 28L-4 15L-3 31Q0 35 2 31L3 15L6 28Q9 31 11 26L9 13L14 22Q18 24 18 20L9 -3':
+kind===1||kind===7?'M-8 -3Q-14 3 -12 10Q-16 19 -10 20Q-8 25 -3 23Q1 26 5 22Q12 22 12 12Q14 5 8 -3':
+'M-8 -4 Q-10 2 -15 9Q-18 15 -14 15L-8 10Q-7 17 -10 25Q-10 30 -6 29L-2 17L-4 30Q-2 34 1 31L4 17L4 28Q6 31 9 27L10 15L11 22Q14 25 15 21Q15 11 8 -4'
+path(outline,c,'#ab634a',1.35);path(outline,shaded(c,18))
+if(kind===1||kind===7)path('M-11 9Q-6 4 2 11M-7 15L-8 20M-1 16L-2 22M5 15L5 21',null,'#aa5d456e',1.25)
+if(kind===2)path('M-11 9Q-2 3 2 10M10 7L4 11',null,'#aa5d45a0',1.5)
+}
+function doll(o){
+let c=skin[o.skin],q=poses[o.pose],su=o.suit,b=su==='gown',r=su==='idol',wide=b?78:su?74:61
+oval(0,607,124,13,grad(0,605,124,'#692e1759','#692e1700'))
+for(let d of [-1,1])leg(o,d,steps[o.pose],c,b)
+ctx.save();ctx.translate(0,365);ctx.rotate((steps[o.pose][3]-steps[o.pose][1])*.00092+q[3]*.15);ctx.translate(0,-365);path('M-16 178L-18 231L-50 247L-47 339H47L50 247L18 231L16 178Z',c,'#b26c4b')
+function arm(d,front){
+let z=q[d<0?0:1],over=[1,4,7,8].includes(z)
+if(front&&!over)return
+at(0,0,0,()=>{
+let [x,y,u,v,turn]=[[132,376,97,331,-.2],[49,282,101,337,.23],[141,221,137,304,-.11],[199,288,132,306,.35],[68,347,122,320,-.4],[149,209,132,302,.25],[b?148:118,375,b?117:92,326,.14],[22,313,94,340,-.27],[18,365,91,330,-.28]][z]
+let startX=wide-25,startY=253
+function segment(px,py,tx,ty,r0,r1,bend,tip){
+let len=Math.hypot(tx-px,ty-py),rot=Math.atan2(ty-py,tx-px)-Math.PI/2
+at(px,py,rot,()=>{
+let contour='M-'+r0+' 0C'+(-r0+bend-2)+' '+len*.3+' '+(-r1+bend)+' '+len*.68+' -'+r1+' '+len+'Q0 '+(len+r1*1.8)+' '+r1+' '+len+' C'+(r1+bend)+' '+len*.66+' '+(r0+bend+2)+' '+len*.27+' '+r0+' 0'
+path(contour,c,'#ab674c',1.3);path(contour,shaded(c,r0))
+if(tip)at(0,len,turn,()=>hand(c,z))
+})
+}
+if(!front){segment(startX,startY,u,v,15,12,3,false);if(over)return}
+oval(u,v,12.2,12.2,c);let th=Math.atan2(v-startY,u-startX),turn2=Math.atan2(y-v,x-u),delta=Math.atan2(Math.sin(turn2-th),Math.cos(turn2-th)),a=th-Math.sign(delta)*Math.PI/2;ctx.beginPath();ctx.arc(u,v,12.1,a,a+delta,delta<0);paint(null,'#ad6547',1.1)
+segment(u,v,x,y,12,8.4,z===0?-4:3,true)
+oval(u,v,11.85,11.85,c);oval(u,v,11.5,11.5,grad(u,v,11,'#ed986537','#ed986500'))
+},d,1)
+}
+
+
 arm(-1,false);arm(1,false)
 if(su)sprite(o,su,0,218,b?317:r?237:254,b?327:r?234:274)
 else{
@@ -211,7 +257,7 @@ sprite(o,'tops',0,219,184,139)
 }
 if(o.coats>=0)sprite(o,'coats',0,219,210,150)
 arm(-1,true);arm(1,true)
-at(0,173,q[3],()=>face(o),.98,.98)
+at(0,173,q[3],()=>face(o),.98,.98);ctx.restore()
 }
 function render(canvas,o,zoom=false){
 ctx=canvas.getContext('2d');ctx.lineCap=ctx.lineJoin='round'
@@ -234,7 +280,7 @@ function choose(i){snapshot();if(['hats','glass','coats'].includes(cat)&&s[cat]=
 function preview(cv,k,i){
 let o=clone(s);setItem(o,k,i);cv.width=216;cv.height=164;ctx=cv.getContext('2d');ctx.lineCap=ctx.lineJoin='round'
 if(k==='room')return background(i,216,164)
-if(k==='shoes'){for(let d of [-1,1])at(108,80,d*.1,()=>sprite(o,k,49,-40,98,82),-d,1);return}if(k==='pose')return at(108,4,0,()=>doll(o),.25,.25)
+if(k==='shoes'){for(let d of [-1,1])at(108,80,d*.1,()=>sprite(o,k,49,-40,98,82),-d,1);return}if(k==='pose'){cv.width=158;cv.height=202;ctx.lineCap=ctx.lineJoin='round';return at(79,1,0,()=>doll(o),.32,.32)}
 if(faceKeys.includes(k)){
 if(k!=='glass')o.glass=-1
 if(k!=='expr')o.expr=0;if(k==='skin'||k==='shape')o.heads=10
