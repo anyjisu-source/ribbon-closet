@@ -205,3 +205,15 @@ input[type=color]::-webkit-color-swatch-wrapper{padding:0}input[type=color]::-we
 .playGrid button{background:#fff;box-shadow:var(--card)}
 #sub button canvas{object-fit:cover;border-radius:9px}
 #hideUi .slash{display:none}#hideUi.shut .slash{display:inline}
+
+/* ---------- 4.2 색상표: 옷 목록 자리에 열려 캐릭터를 가리지 않습니다 ---------- */
+#edits.dyeBox{padding:0 1.1em 1em;scrollbar-width:thin}
+#edits.dyeBox .line{margin:.45em 0;gap:.45em}
+#edits.dyeBox .line:first-child{top:0;margin:0 -1.1em;padding:.7em 1.1em;background:linear-gradient(#fffaf5 80%,#fffaf500);z-index:2}
+#edits.dyeBox .line:first-child strong{font-size:1.2em;font-weight:800}
+#edits.dyeBox .line button{padding:.45em .85em}
+#edits.dyeBox .swatches{gap:6px;justify-items:center}
+#edits.dyeBox .swatches button{width:min(100%,50px);min-width:0;min-height:0}
+#edits.dyeBox label.tone{grid-template-columns:3em 1fr;min-height:46px;text-align:left}
+#hex{min-width:5em;text-align:center}
+#edits.dyeBox #chosen{width:56px}
