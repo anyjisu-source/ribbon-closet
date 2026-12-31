@@ -170,3 +170,38 @@ dialog:is(:has(#swatches),:has(#design))>.pop:last-child button{margin:-3.4em 4p
 dialog:has(.shelf) .line:first-of-type{position:static;background:none}
 /* 세로 화면 홈: 그림을 화면 끝까지 */
 @media(max-aspect-ratio:11/10){#lobby:before{height:78%;background:linear-gradient(transparent 62%,#fff1ebc0 82%,#fff1eb 99%),var(--portrait) center top/cover no-repeat}#homeActions button{background:#fffdfb}}
+
+/* ---------- 4.1 ---------- */
+.lastScene{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.lobbyGhost{position:absolute;inset:0;z-index:7;pointer-events:none;overflow:hidden;background:#fce3e2 var(--cover) center/cover no-repeat}
+@media(max-aspect-ratio:11/10){.lobbyGhost{background:linear-gradient(transparent 48%,#fff1ebc0 64%,#fff1eb 77%),var(--portrait) center top/auto 78% no-repeat #fff1eb}}
+.lobbyGhost>*{display:none!important}
+#grid{animation:none!important;will-change:transform}
+/* 팝업은 살짝 떠오르고, 닫을 때도 서서히 사라집니다 */
+dialog{animation:none!important;opacity:0;transform:translateY(16px) scale(.98);pointer-events:none;transition:opacity .2s ease-out,transform .2s ease-out,overlay .2s allow-discrete,display .2s allow-discrete}
+dialog::backdrop{opacity:0;transition:opacity .2s ease-out,overlay .2s allow-discrete,display .2s allow-discrete}
+dialog[open]{opacity:1;transform:none;pointer-events:auto}dialog[open]::backdrop{opacity:1}
+@starting-style{dialog[open]{opacity:0;transform:translateY(16px) scale(.98)}dialog[open]::backdrop{opacity:0}}
+body.quiet dialog{transition:none!important}
+/* 조절 막대, 선택 상자, 색상 칸을 한 모양으로 */
+input[type=range]{appearance:none;-webkit-appearance:none;background:none;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:8px;background:linear-gradient(90deg,var(--pop),var(--light))}
+input[type=range]::-moz-range-track{height:8px;border-radius:8px;background:linear-gradient(90deg,var(--pop),var(--light))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-9px;border-radius:50%;background:#fff;border:6px solid var(--ink);box-shadow:0 2px 6px #5b21354d}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#fff;border:6px solid var(--ink);box-shadow:0 2px 6px #5b21354d}
+#hue::-webkit-slider-runnable-track{background:linear-gradient(90deg,#ff6b6b,#ffd96b,#7be08a,#6bd9ff,#7a7bff,#ff7be0,#ff6b6b)}
+#hue::-moz-range-track{background:linear-gradient(90deg,#ff6b6b,#ffd96b,#7be08a,#6bd9ff,#7a7bff,#ff7be0,#ff6b6b)}
+select{appearance:none;-webkit-appearance:none;border:0;box-shadow:var(--card);padding:0 2.3em 0 1.1em;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23b73957' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.500 4.500L6 8L9.500 4.500'/%3E%3C/svg%3E") right .85em center/12px no-repeat}
+input[type=color],#chosen{appearance:none;-webkit-appearance:none;width:56px;height:44px;padding:0;border:3px solid #fff;border-radius:16px;background:none;box-shadow:var(--card),0 0 0 1px #ecd0d7;overflow:hidden;cursor:pointer}
+input[type=color]::-webkit-color-swatch-wrapper{padding:0}input[type=color]::-webkit-color-swatch{border:0}
+#findName,#lookName{border:0;box-shadow:var(--card),inset 0 0 0 1px #f1dbe0;background:#fff}
+/* 도구 모음 */
+.toolGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.toolGrid button{display:grid;justify-items:center;align-content:center;gap:.45em;min-height:96px;background:#fff;border-radius:20px;box-shadow:var(--card);color:#6d3c4c;font-size:.95em;padding:.6em .3em}
+.toolGrid .glyph{width:44px;height:44px;padding:9px;border-radius:50%;background:var(--light);color:var(--ink)}
+.toolGrid .on{box-shadow:inset 0 0 0 3px var(--pop),var(--card)}.toolGrid .on .glyph{background:var(--ink);color:#fff}
+@media(max-width:600px){.toolGrid{grid-template-columns:repeat(3,1fr)}}
+@media(hover:hover){.toolGrid button:hover,.playGrid button:hover{box-shadow:var(--float)}}
+.playGrid button{background:#fff;box-shadow:var(--card)}
+#sub button canvas{object-fit:cover;border-radius:9px}
+#hideUi .slash{display:none}#hideUi.shut .slash{display:inline}
