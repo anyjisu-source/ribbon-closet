@@ -217,3 +217,6 @@ input[type=color]::-webkit-color-swatch-wrapper{padding:0}input[type=color]::-we
 #edits.dyeBox label.tone{grid-template-columns:3em 1fr;min-height:46px;text-align:left}
 #hex{min-width:5em;text-align:center}
 #edits.dyeBox #chosen{width:56px}
+/* 4.5 초기화 */
+.setRow.danger span{color:#b3263f}
+.dangerBtn{background:#b3263f!important;color:#fff!important}
