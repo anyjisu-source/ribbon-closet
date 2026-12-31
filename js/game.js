@@ -440,7 +440,7 @@ at(0,0,0,()=>{
 let X=b?50:su?46:39;if(o.coats>=0&&!([2,4,6,11,13,18].includes(o.coats)))X=43
 let outline='M'+(X-14)+' 247 Q'+(X+7)+' 303 82 335 C91 350 111 364 122 374 C127 379 125 385 130 391 Q133 394 134 391 L134 385 Q140 388 145 396 C148 400 152 397 150 393 L144 384 L156 394 C160 396 162 392 159 389 L149 379 L161 386 C165 387 166 383 163 381 L152 373 L161 376 C165 377 166 373 162 371 Q151 366 138 365 C128 363 113 339 106 325 Q90 292 '+(X+14)+' 243Z'
 let grip=d===1?o.wand>=0:o.bag>=0||o.plush>=0
-if(grip)outline=outline.replace(/C127 379.*?Q151 366 138 365/,d===1?'Q125 384 132 387Q138 391 143 388Q152 384 152 377Q153 369 146 367Q142 365 138 365':'Q124 380 130 380L152 379Q157 377 156 372Q151 365 138 365')
+if(grip)outline=outline.replace(/C127 379.*?Q151 366 138 365/,d===1?'Q125 384 132 386L140 386L148 375L147.300 362.700Q143 365 138 365':'Q124 380 130 380L149 378L154.700 371.500Q150 365 138 365')
 let g=ctx.createLinearGradient(79,336,107,314)
 g.addColorStop(0,blend(c,deepOf(c),.5));g.addColorStop(.33,c);g.addColorStop(.75,blend(c,glowOf(c),.35));g.addColorStop(1,c)
 path(outline,g,edgeOf(c),1.15)
@@ -465,23 +465,25 @@ path('M-15 183L-15 224Q-15 233 -36 238L-36 270L36 270L36 238Q15 233 15 224L15 18
 path(area[1],null,deepOf(c)+'90',3.2);path(area[1],null,edgeOf(c)+'50',1)
 ctx.restore()}
 // 손잡이를 감아쥔 손가락. 손바닥 → 물건 → 손가락 순서로 그려야 쥔 것처럼 보입니다
-function finger(x,y,turn,from,to,w,c){at(x,y,turn,()=>{
-let g=ctx.createLinearGradient(-w,0,w,0);g.addColorStop(0,blend(c,deepOf(c),.28));g.addColorStop(.45,blend(c,glowOf(c),.35));g.addColorStop(1,blend(c,deepOf(c),.12))
-path('M'+-w+' '+(from+w)+'L'+-w+' '+(to-w)+'Q'+-w+' '+to+' 0 '+to+'Q'+w+' '+to+' '+w+' '+(to-w)+'L'+w+' '+(from+w)+'Q'+w+' '+from+' 0 '+from+'Q'+-w+' '+from+' '+-w+' '+(from+w)+'Z',g,edgeOf(c),1)
-soft(0,to-w*.9,w*.75,w*.6,blend(deepOf(c),'#e0705c',.35),.3)})}
+// 손등과 이어진 한 덩어리로 칠하고, 외곽선은 손가락 끝과 옆에만 그어 손등과 끊기지 않게 합니다
+function fist(c){
+let line=edgeOf(c),tips='M-12 -6.500C-13 -3 -13 1.500 -12 4C-11.200 7.200 -7 7.600 -5.900 4.700C-5.200 8.800 -.6 9 .3 5.400C1.200 9 5.500 8.500 6.200 4.900C7.200 7.700 11.300 6.800 12 3.300C12.900 .2 13.200 -3 12.300 -6.500'
+let g=ctx.createLinearGradient(0,-9,0,8);g.addColorStop(0,c+'00');g.addColorStop(.26,c);g.addColorStop(.6,blend(c,glowOf(c),.25));g.addColorStop(1,blend(c,deepOf(c),.3))
+path(tips+'Q8 -9 0 -9Q-8 -9 -12 -6.500Z',g)
+ctx.save();ctx.clip(new Path2D(tips+'Z'))
+for(let [x,y] of [[-9,4],[-2.700,5.300],[3.400,5],[9.300,3.200]])soft(x,y,3,2.600,blend(deepOf(c),'#e0705c',.45),.3)
+for(let x of [-9,-2.900,3.200,9])soft(x,-1.800,2,3,glowOf(c),.4)
+ctx.restore()
+for(let d of ['M-5.900 4.700Q-6.700 1.500 -6.200 -1.800','M.3 5.400Q-.2 1.800 .1 -2','M6.200 4.900Q6.400 1.500 6 -1.600']){path(d,null,line+'c0',1)}
+path(tips.replace('M-12 -6.500C-13 -3 -13 1.500 -12 4','M-12.500 1.500L-12 4'),null,line,1.150)
+// 검지 옆을 감싸는 엄지
+path('M-16.500 -5.500C-17.200 -1 -15.500 4.200 -11.800 5.300C-8.600 6 -7.700 3 -9.300 .8C-10.800 -1.200 -11.200 -3.500 -10.800 -6.500',c,null)
+path('M-16.500 -5C-17.200 -1 -15.500 4.200 -11.800 5.300C-8.600 6 -7.700 3 -9.300 .8C-10.500 -.8 -11 -2 -11 -3.500',null,line,1.100)
+soft(-11.500,3,2.400,2,blend(deepOf(c),'#e0705c',.45),.28)}
 function gripHand(o,d,c){
 let wand=d===1&&o.wand>=0;if(!wand&&!(d===-1&&(o.bag>=0||o.plush>=0)))return
 if(o.glove>=0)c=gloveTone(o.glove)
-at(0,0,0,()=>{
-if(wand)at(144,378,.5,()=>{
-soft(1,0,8,15,'#4a2018',.22)
-for(let j=3;j>=0;j--)finger(0,-7.6+j*5.7,Math.PI/2-.06*(j-1.5),-8.4+(j===3?1.2:0),4.6-(j===3?1.4:0),3.05,c)
-finger(-2.6,-12.4,-1.95,-8,8,3.1,c)})
-else at(142,378,.06,()=>{
-soft(0,2,15,8,'#4a2018',.22)
-finger(-12.4,-1.5,-.42,-8,6.6,3.1,c)
-for(let j=3;j>=0;j--)finger(-7.6+j*5.9,Math.abs(j-1.3)*.7-.4,(1.4-j)*.09,-8.6,6.6-(j===3?1.2:0),3.2,c)})
-},d,1)}
+at(0,0,0,()=>{if(wand)at(144,378,-1.070,()=>fist(c),-.92,.92);else at(143,377.500,.05,()=>fist(c),.96,.96)},d,1)}
 const gloveTone=i=>['#fff5e6','#f4b4c7','#d8b9ed','#a6c1ed','#fff3c2','#93ced1','#d55b76','#b65832','#675275','#424054'][i%10]
 let hairBehind=false
 function doll(o){
@@ -516,7 +518,7 @@ at(w/2,zoom?h*.20:h*.134,0,()=>doll(o),scale,scale);sceneProps(o,w,h,true)
 }
 let undoForward=[],prefs={},lens='auto',zoomK=1,panX=0,panY=0,hold=new Map(),gesture=null,lockSet=new Set()
 try{prefs=JSON.parse(localStorage[previewMode?'ribbonDevPrefs':'ribbonPrefs']||'{}')||{}}catch{}
-const VERSION='4.5'
+const VERSION='4.6'
 function savePrefs(){if(!wiping)try{localStorage[previewMode?'ribbonDevPrefs':'ribbonPrefs']=JSON.stringify(prefs)}catch{}}
 function preference(key){prefs[key]=!prefs[key];if(key==='light'){layers.clear();layers.bytes=0;dyed.clear();dyed.bytes=0}savePrefs();document.body.classList.toggle('quiet',!!prefs.quiet||!!prefs.light);settings();redraw()}
 function play(){
@@ -525,7 +527,7 @@ let ghost=$('lobby').cloneNode(true);ghost.removeAttribute('id');ghost.classList
 document.querySelector('main').append(ghost);ghost.animate([{opacity:1,transform:'none'},{opacity:0,transform:'scale(1.06)'}],{duration:380,easing:'ease-in-out'}).onfinish=()=>ghost.remove()}
 modal.close();$('stage').inert=false;$('panel').inert=false;$('lobby').hidden=true;redraw();playSong()}
 function homeScreen(){if($('lobby').hidden&&!calm())$('lobby').animate([{opacity:0,transform:'scale(1.04)'},{opacity:1,transform:'none'}],{duration:320,easing:'ease-out'});profileIcon();modal.close();$('stage').inert=true;$('panel').inert=true;$('lobby').hidden=false;$('enter').textContent=existed||historyList.length?'이어서 꾸미기  ›':'시작하기  ›';playSong()}
-function updates(){pop('리본 옷장 '+VERSION,'<ul class="news"><li><b>목이 옷깃 앞으로 나왔어요</b>옷 안감에 가려지던 목이 자연스럽게 보여요.</li><li><b>손에 꼭 쥐어요</b>가방, 인형, 마법봉을 손가락으로 감아쥐어요.</li><li><b>초기화가 생겼어요</b>설정에서 지금 코디만, 또는 전체를 처음으로 되돌릴 수 있어요.</li></ul><div class="line"><button onclick="help()">사용법 보기</button></div>')}
+function updates(){pop('리본 옷장 '+VERSION,'<ul class="news"><li><b>목이 옷깃 앞으로 나왔어요</b>옷 안감에 가려지던 목이 자연스럽게 보여요.</li><li><b>손에 꼭 쥐어요</b>가방, 인형, 마법봉을 쥐는 손을 새로 그렸어요.</li><li><b>초기화가 생겼어요</b>설정에서 지금 코디만, 또는 전체를 처음으로 되돌릴 수 있어요.</li></ul><div class="line"><button onclick="help()">사용법 보기</button></div>')}
 function profileCard(){
 let list=[...(s.suit?[s.suit]:['tops',s.bottom]),'coats','heads','hats','glass',s.boots>=0?'boots':'shoes','socks','tights',...jewelKeys].filter(k=>s[k]>=0)
 pop('내 캐릭터','<div class="profileCard"><canvas id="myImage" width="500" height="720"></canvas><div><strong>'+names[theme]+'</strong><p>착용한 아이템 '+list.length+'개</p><div class="profileList">'+list.map(k=>'<button data-part="'+k+'"><canvas></canvas><span>'+itemTitle(k,s[k])+'</span></button>').join('')+'</div></div></div><div class="line"><button onclick="play()">이어서 꾸미기</button><button onclick="play();photo()">사진 찍기</button><button onclick="play();saveLook()">코디 저장</button></div>')
