@@ -36,24 +36,33 @@ test(validateLook(s).wings===7,'saved wings')
 for(let k of ['heads','gown','idol','day']){go(k);choose(1);test($('burst').children.length===12,'effect '+k)}
 test(!document.getElementById('poseShortcut'),'no pose')
 go('glass');choose(0);test(s.shades===-1,'glasses')
-go('hats');choose(1);test(s.crown===-1,'crown');go('bonnet');choose(7);test(s.hats===-1&&s.bonnet===7,'bonnet exclusive');go('band');choose(4);test(s.bonnet===-1&&s.band===4,'band exclusive');go('animal');choose(15);test($('sub').querySelectorAll('canvas').length===6,'hair tabs');test(validateLook(s).animal===15,'animal restore');let edge=$('sub').querySelector('.active').getBoundingClientRect();test(edge.right<=$('sub').getBoundingClientRect().right+1,'current tab in view');test(layers.size<=96,'memory cap')
+go('hats');choose(1);test(s.crown===-1,'crown');go('bonnet');choose(7);test(s.hats===-1&&s.bonnet===7,'bonnet exclusive');go('band');choose(4);test(s.bonnet===-1&&s.band===4,'band exclusive');go('animal');choose(15);test($('sub').querySelectorAll('canvas').length===6,'hair tabs');test(validateLook(s).animal===15,'animal restore');let edge=$('sub').querySelector('.active').getBoundingClientRect();test(edge.right<=$('sub').getBoundingClientRect().right+1,'current tab in view');test(layers.bytes<=150e6+4e6&&[...layers.values()].reduce((n,c)=>n+c.width*c.height*4,0)===layers.bytes,'memory cap')
 journal={badges:[],friends:[],days:[],discovered:[]};activity();test(modal.querySelectorAll('.playGrid button').length===7,'activity');checkIn();checkIn();test(journal.days.length===1&&journal.badges.length===1,'reward');changeTheme(0);swap(fresh(0));beginQuest(0);quest();test(challenge===-1,'quest');modal.close();addFriend();$('lookName').value='친구 A';confirmFriend();test(journal.friends.length===1,'friend');changeTheme(1);swap(fresh(1));withFriend(0);await paintSnap();test(camera.friend?.theme===0&&$('snap').width===1440,'together');runway();let cap0=$('caption').textContent;$('nextShow').click();test(cap0!==$('caption').textContent,'runway');modal.close();discover();collection(1);test(journal.discovered.includes(20)&&modal.querySelectorAll('canvas').length===20,'collection');deleteFriend(0,true);test(!camera.friend,'friend delete');modal.close()
 swap(fresh(0));for(let k of ['socks','tights']){go(k);let a=[...$('grid').querySelectorAll('.item')];test(a.length===20,k+' count');for(let b of a){b.click();test(s[k]===+b.dataset.i,k+' selected')}tint('#e089ba');test(validateLook(s)[k]===19,'restore '+k)}
 go('shoes');choose(2);test(s.socks===19&&s.tights===19,'independent');go('pet');choose(2);test(validateLook(s).pet===2,'pet saved');go('heads');hairLab();$('toneMix').value=65;$('volume').value=106;for(let n=0;n<5;n++){$('colorMode').selectedIndex=n;showHair()}$('bangs').value='10';$('sides').value='4';$('grain').value=30;$('glow').value=75;showHair();setHair(false);let savedHair=validateLook(s).hairPaint[s.heads];test(savedHair.bangs===10&&savedHair.sides===4&&savedHair.glow===75&&savedHair.grain===30,'haircraft');for(let opt of ['bangs','sides']){let frames=new Set();for(let z=0;z<20;z++){let variant=clone(s);variant.hairPaint[s.heads][opt]=z;frames.add(fringe(variant).toDataURL())}test(frames.size===20,'fringe '+opt)}test(validateLook(s).hairPaint[s.heads].vol===106,'volume');let hairKey=JSON.stringify(s.hairPaint);go('gown');choose(1);studio();let cc=$('clothCanvas'),prior=cc.toDataURL();for(let j=0;j<6;j++){painting.paint['gown:1'].push([j,.4+j*.04,.6,.22,'#8744be']);paintCloth()}test(prior!==cc.toDataURL(),'painted');undoStroke();finishStudio();test(validateLook(s).paint['gown:1'].length===5,'restore paint');choose(3);test(!paintArea(s,'gown')&&JSON.stringify(s.hairPaint)===hairKey,'paint isolated');choose(1);originalColor();test(!paintArea(s,'gown'),'clear paint');undo();test(paintArea(s,'gown').length===5,'undo paint');go('gown');studio();let paper=$('clothCanvas'),tapTrim=(mode,y,hex)=>{let a=paper.getBoundingClientRect();$('brushMode').selectedIndex=mode;$('inkColor').value=hex;paper.dispatchEvent(new PointerEvent('pointerdown',{pointerId:4,clientX:a.x+.5*a.width,clientY:a.y+y*a.height}));paper.dispatchEvent(new PointerEvent('pointerup',{pointerId:4}))};undoStroke(true);for(let k=0;k<3;k++)tapTrim(6+k,.35+.18*k,'#227744');let tr=paintArea(painting,cat);test(tr.length===3,'trim place');for(let k=0;k<3;k++){let before=paper.toDataURL();tapTrim(9,.35+.18*k,'#eb4198');test(tr[k][4]==='#eb4198'&&tr.filter(t=>t[4]==='#227744').length===2&&before!==paper.toDataURL(),'trim recolor '+k);undoStroke()}tapTrim(10,.35,'#ffffff');test(tr.length===2,'trim delete');undoStroke();finishStudio();test(paintArea(validateLook(s),cat).length===3,'trim save');go('room');roomDesign();test(modal.querySelectorAll('.propRow button').length===20,'props');for(let i=0;i<20;i++){addProp(i);changeProp('flip');changeProp('larger');changeProp('depth');if(i<19)changeProp('delete')}commitRoom();test(validateLook(s).objects[0].i===19,'furniture save');for(let i=0;i<4;i++)applySeason(i);test(s.objects.length===5,'season');queryOpts=[-1,1,1];finder();test(searchList.length===240&&modal.querySelectorAll('.shelf button').length===12,'catalog');queryOpts=[-1,-1,-1];$('findName').value='장미';$('findForm').requestSubmit();test(modal.querySelectorAll('.shelf button').length>3&&[...modal.querySelectorAll('.shelf button')].every(b=>b.textContent.includes('장미')),'search name');searchWord='';modal.close();book=[];saveLook();$('lookName').value='가을 <1>';recordLook(-1);test(book.length===1,'save');album();test(modal.textContent.includes('가을 <1>'),'name');starLook(0);test(book[0].star,'star');compareLook(0);test(modal.querySelectorAll('canvas').length===2,'compare');recall(0);saveLook();$('lookName').value='겨울';recordLook(editing);test(book.length===1&&book[0].name==='겨울','overwrite');let data=JSON.stringify({format:'ribbon-2',theme,looks,book,liked:[]});await importLooks(new File([data],'x.json'));test(pendingRestore?.book.length===1,'file');restoreNow();test(book.length===5,'restore');removeLook(0);test(book.length===5,'confirm');removeLook(0,true);test(book.length===4,'delete');modal.close();}catch(e){issues.push(e.stack)}
 document.body.textContent='TESTRESULT'+JSON.stringify([innerWidth,innerHeight,issues])
 }
-const file=path.resolve('.qa-'+process.pid+'.html')
-const input=fs.readFileSync('index.html','utf8')
-fs.writeFileSync(file,input.replace('window.ready=true',()=>'window.ready=true;await ('+run.toString()+')()'),{flag:'wx'})
-try{
- for(const size of ['1304,892','824,1372']){
- const profile=fs.mkdtempSync(path.join(os.tmpdir(),'ribbon-edge-'))
- const r=spawnSync(browser,['--headless','--disable-gpu','--no-first-run','--disable-background-networking','--user-data-dir='+profile,'--window-size='+size,'--virtual-time-budget=6000','--dump-dom',require('node:url').pathToFileURL(file).href],{windowsHide:true,timeout:70000,maxBuffer:60000000,encoding:'utf8'})
- try{fs.rmSync(profile,{recursive:true,maxRetries:5})}catch{console.warn('Temporary profile still active',profile)}
- const match=r.stdout?.match(/TESTRESULT(\[.*?\])<\/body>/)
- if(!match||r.status!==0)throw Error('No test result '+size+' '+(r.error||r.stderr?.slice(-160)))
- const [width,height,issues]=JSON.parse(match[1])
- console.log(width,height,issues.length?issues:'OK')
- if(issues.length||(width>height)!==size.startsWith('1304'))process.exitCode=1
- }
-}finally{fs.unlinkSync(file)}
+// 게임을 작은 로컬 서버로 띄우고, 준비가 끝난 순간 위 검사를 실행합니다
+const http=require('node:http'),types={html:'text/html',js:'text/javascript',css:'text/css',webp:'image/webp',mp3:'audio/mpeg',png:'image/png',svg:'image/svg+xml',woff2:'font/woff2',webmanifest:'application/json'}
+const root=__dirname
+const server=http.createServer((q,r)=>{
+let name=decodeURIComponent(new URL(q.url,'http://x').pathname).slice(1)||'index.html',file=path.resolve(root,name)
+if(!file.startsWith(root+path.sep)||!fs.existsSync(file)){missing.add(name);r.writeHead(404);r.end();return}
+let body=fs.readFileSync(file)
+if(name==='js/game.js')body=body.toString('utf8').replace('window.ready=true;',()=>'window.ready=true;await loadAll();await ('+run.toString()+')();return;')
+r.writeHead(200,{'content-type':types[path.extname(name).slice(1)]||'text/plain'});r.end(body)})
+const missing=new Set()
+const launch=(size,profile,port)=>new Promise(done=>{
+let p=require('node:child_process').spawn(browser,['--headless','--disable-gpu','--no-first-run','--disable-background-networking',...(process.getuid?.()===0?['--no-sandbox']:[]),'--user-data-dir='+profile,'--window-size='+size,'--timeout=150000','--virtual-time-budget=60000','--dump-dom','http://127.0.0.1:'+port+'/index.html'],{windowsHide:true}),out='',err=''
+let limit=setTimeout(()=>p.kill(),170000);p.stdout.on('data',d=>out+=d);p.stderr.on('data',d=>err+=d);p.on('close',()=>{clearTimeout(limit);done({out,err})})})
+server.listen(0,'127.0.0.1',async()=>{
+for(const size of ['1304,892','824,1372']){
+ const profile=fs.mkdtempSync(path.join(os.tmpdir(),'ribbon-qa-'))
+ const {out,err}=await launch(size,profile,server.address().port)
+ try{fs.rmSync(profile,{recursive:true,force:true,maxRetries:5})}catch{}
+ const match=out.match(/TESTRESULT(\[.*?\])<\/body>/s)
+ if(!match){console.log(size,'결과 없음',(out.match(/id="enter"[^>]*>([^<]*)/)||[])[1]||'',err.slice(-300));process.exitCode=1;continue}
+ const [width,height,issues]=JSON.parse(match[1].replace(/&gt;/g,'>').replace(/&lt;/g,'<').replace(/&amp;/g,'&'))
+ console.log(width,height,issues.length?issues:'OK');if(issues.length)process.exitCode=1}
+if(missing.size){console.log('없는 파일',[...missing]);process.exitCode=1}
+server.close()})

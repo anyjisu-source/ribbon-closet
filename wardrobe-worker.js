@@ -1,11 +1,12 @@
-const CACHE='ribbon-offline-v31',root=self.registration.scope,home=new URL('index.html',root).href
-const resources=['art/accessories-31.js','art/closet-15.js','art/cover.css','art/portrait.css','closet.webmanifest','ribbon.svg'].map(p=>new URL(p,root).href)
-self.addEventListener('install',e=>e.waitUntil((async()=>{let c=await caches.open(CACHE);await c.addAll([home,...resources].map(url=>new Request(url,{cache:'reload'})));await self.skipWaiting()})()))
-self.addEventListener('activate',e=>e.waitUntil((async()=>{await self.clients.claim();await caches.delete('ribbon-offline-v1')})()))
+// 프로그램 파일은 새 버전을 먼저 확인하고, 그림은 받아 둔 것을 바로 씁니다.
+// 업데이트할 때 SHELL 이름의 버전과 index.html의 ?v= 숫자를 함께 올려 주세요.
+const V='4.0',SHELL='ribbon-shell-'+V,ART='ribbon-art-v4',root=self.registration.scope,home=new URL('index.html',root).href
+const files=['css/app.css?v='+V,'js/loader.js?v='+V,'js/sound.js?v='+V,'js/game.js?v='+V,'fonts/NanumSquareRoundB.woff2','fonts/NanumSquareRoundEB.woff2','art/v4/cover.webp','art/v4/portrait.webp','art/icon-192.png','art/apple-icon.png','closet.webmanifest','ribbon.svg'].map(p=>new URL(p,root).href)
+self.addEventListener('install',e=>e.waitUntil((async()=>{let c=await caches.open(SHELL);await c.addAll([home,...files].map(url=>new Request(url,{cache:'reload'})));await self.skipWaiting()})()))
+self.addEventListener('activate',e=>e.waitUntil((async()=>{for(let k of await caches.keys())if(k.startsWith('ribbon-')&&k!==SHELL&&k!==ART)await caches.delete(k);await self.clients.claim()})()))
 self.addEventListener('fetch',e=>{
 let r=e.request,url=new URL(r.url);if(r.method!=='GET'||!url.href.startsWith(root))return
-if(resources.includes(url.href)){e.respondWith((async()=>{let c=await caches.open(CACHE);let a=await c.match(r);if(a)return a;let res=await fetch(r);if(res.ok)await c.put(r,res.clone());return res})());return}
-if(r.mode==='navigate'&&[root,home].includes(url.origin+url.pathname)){
-e.respondWith((async()=>{let c=await caches.open(CACHE);try{let res=await fetch(r,{cache:'no-cache'});if(res.ok){await c.put(home,res.clone());return res}return (await c.match(home))||res}catch{return (await c.match(home))||Response.error()}})())}
+if((url.pathname.includes('/art/v4/')||url.pathname.includes('/sound/'))&&!files.includes(url.href)){e.respondWith((async()=>{let c=await caches.open(ART),plain=url.origin+url.pathname,hit=await c.match(plain);if(hit)return hit;let res=await fetch(r);if(res.status===200)try{await c.put(plain,res.clone())}catch{}return res})());return}
+if(files.includes(url.href)){e.respondWith((async()=>{let c=await caches.open(SHELL),hit=await c.match(r);if(hit)return hit;let res=await fetch(r);if(res.ok)await c.put(r,res.clone());return res})());return}
+if(r.mode==='navigate'&&[root,home].includes(url.origin+url.pathname))e.respondWith((async()=>{let c=await caches.open(SHELL);try{let res=await fetch(r,{cache:'no-cache'});if(res.ok){await c.put(home,res.clone());return res}return(await c.match(home))||res}catch{return(await c.match(home))||Response.error()}})())
 })
-

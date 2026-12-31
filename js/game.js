@@ -1,0 +1,1316 @@
+const $=id=>document.getElementById(id), scene=$('scene'),modal=$('modal'),names=['딸기 옷장','달빛 드레스룸','아이돌 스테이지'],inks=['#b73957','#804690','#ad284d']
+
+
+const labels={eyeform:'눈 모양',shadow:'섀도',glitter:'펄',tops:'상의',skirts:'치마',day:'원피스',pants:'바지',coats:'겉옷',hats:'장식',shoes:'신발',gown:'공주복',idol:'무대복',heads:'머리',expr:'표정',make:'화장',iris:'눈동자',brow:'눈썹',nose:'코',lip:'입모양',blush:'볼터치',skin:'얼굴색',shape:'얼굴형',glass:'안경',room:'배경',face:'얼굴',more:'더보기'}
+let faceKeys='expr make iris brow nose lip blush skin shape glass eyeform shadow glitter'.split(' '),wear='tops skirts day pants coats hats shoes gown idol'.split(' '),dresses=['day','gown','idol']
+const skin='#ffdeca #ffe8d8 #fff0de #ffdfd6 #ffd5bd #f9ccae #ffd6a4 #efc394 #edb794 #deaa87 #e1a58c #d39670 #c88767 #b77d61 #a76b4a #955a42 #854c32 #734832 #633722 #512d23'.split(' ')
+const iris='#673523 #462b22 #251c23 #885734 #c07b35 #ce9445 #6e8338 #416843 #318477 #2d778b #508fcb #344b88 #384071 #8e63ab #58367d #ba6882 #ab4655 #743442 #74737a #505058'.split(' ')
+const pink='#ff947e #f17475 #ffa9ad #f58267 #e77696 #ec6855 #fa779c #d54959 #fc996a #d27888 #e582ac #df8694 #d592c1 #ec7b5d #da5262 #ffabb9 #ff829b #c58282 #bd586b #ef775b'.split(' ')
+let theme=0,cat='tops',s,historyList=[],book=[],mode=0,tm
+function fresh(t){return {theme:t,room:t*10,heads:0,hats:t,shoes:t,top:0,tops:0,skirts:0,pants:0,coats:-1,day:0,gown:0,idol:0,suit:dresses[t],bottom:'skirts',expr:0,make:0,iris:0,brow:0,nose:0,lip:-1,blush:0,skin:0,shape:0,eyeform:0,glass:-1,tint:{}}}
+const previewMode=location.pathname.endsWith('tablet-preview.html');let existed=false;let looks=[0,1,2].map(fresh)
+const slot=previewMode?'ribbonDev3':'ribbonWardrobe3'
+function readSlot(raw){try{let o=JSON.parse(raw);if(o&&Array.isArray(o.looks)&&o.looks.length===3&&Array.isArray(o.book)&&[0,1,2].includes(o.theme))return o}catch{}return null}
+let usedBackup=false
+try{let raw=localStorage[slot],o=readSlot(raw);if(!o&&raw){o=readSlot(localStorage[slot+'Last']);usedBackup=true;try{localStorage[slot+'Broken']=raw}catch{}}if(o){existed=true;looks=o.looks;theme=o.theme;book=o.book}}catch{}
+s=looks[theme]||fresh(theme);cat=s.suit||'tops'
+function store(){try{let v=JSON.stringify({looks,theme,book});try{localStorage[slot]=v}catch{localStorage.removeItem(slot+'Last');localStorage[slot]=v}try{localStorage[slot+'Last']=v}catch{}return true}catch{note('저장할 공간이 부족해요. 앨범에서 백업해 주세요.');return false}}
+function clone(v){return JSON.parse(JSON.stringify(v))}
+function note(msg){clearTimeout(tm);$('toast').textContent=msg;$('toast').hidden=false;tm=setTimeout(()=>$('toast').hidden=true,1900)}
+const eyeX=[159,425,693,965,158,413,695,965,150,425,689,965,154,427,692,966,157,427,694,968],eyeY=[177,179,180,175,463,465,464,462,730,732,734,729,1005,1007,1004,1003,1276,1277,1277,1277]
+let ctx
+function oval(x,y,w,h,f,b,l=1.5){ctx.beginPath();ctx.ellipse(x,y,w,h,0,0,7);paint(f,b,l)}
+function paint(f,b,l){if(f){ctx.fillStyle=f;ctx.fill()}if(b){ctx.strokeStyle=b;ctx.lineWidth=l;ctx.stroke()}}
+function path(d,f,b,l=2){let p=new Path2D(d);if(f){ctx.fillStyle=f;ctx.fill(p)}if(b){ctx.lineWidth=l;ctx.strokeStyle=b;ctx.stroke(p)}}
+function at(x,y,a,fn,sx=1,sy=1){ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.scale(sx,sy);fn();ctx.restore()}
+function grad(x,y,r,a,b){let g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,a);g.addColorStop(1,b);return g}
+const dyes=['#fff1da','#f6cd73','#ff9eba','#c53640','#be96cd','#94b9db','#9db087','#75615b']
+function colorOf(o,k,i=o[k]){return o.tint[k+':'+i]||0}
+const dyed=new Map()
+function fabric(im,n,k,i){
+if(!n)return im
+let id=[k,i,n].join()
+if(dyed.has(id))return dyed.get(id)
+let c=document.createElement('canvas');c.width=im.width;c.height=im.height
+let g=c.getContext('2d');g.drawImage(im,0,0)
+let layer=g.getImageData(0,0,c.width,c.height),v=layer.data
+let rgb=(validHex(n)?n:dyes[n]).slice(1).match(/../g).map(s=>parseInt(s,16))
+for(let p=0;p<v.length;p+=4){
+if(!v[p+3])continue
+let r=v[p],b=v[p+2],a=v[p+1],lum=(r*.27+a*.61+b*.12),sat=Math.max(r,a,b)-Math.min(r,a,b)
+let alpha=(k==='shoes'&&lum>194&&sat<61?0:1)*Math.min(1,Math.max(0,(lum-18)/40))*Math.min(1,Math.max(0,(250-lum)/31))*(.66+.34*Math.min(1,sat/40))
+let shade=lum<168?lum/168:1,white=Math.max(0,(lum-168)/100)
+for(let j=0;j<3;j++){let val=rgb[j]*shade+(255-rgb[j])*white;v[p+j]+=alpha*(val-v[p+j])}
+}
+g.putImageData(layer,0,0);keepTexture(dyed,id,c,prefs.light?24e6:90e6);return c
+}
+function sprite(o,k,x,y,w,h,i=o[k]){if(i<0)return;let a=img[k][i];ctx.drawImage(styleFabric(o,k,i,a),x-w/2,y,w,h||w*a.height/a.width)}
+function equipped(o,k){if(k==='shoes'&&o.boots>=0)return false;if(dresses.includes(k))return o.suit===k;if(k==='tops')return !o.suit;if(k==='skirts'||k==='pants')return !o.suit&&o.bottom===k;return o[k]>=0}
+function tint(i){
+if(!equipped(s,cat)){note('먼저 색을 바꿀 아이템을 골라 주세요');return}
+snapshot();s.tint[cat+':'+s[cat]]=i;store()
+let selected=$('grid').querySelector('.pick canvas');if(selected)preview(selected,cat,s[cat]);redraw();colors()
+}
+
+const layers=new Map()
+function keepTexture(map,key,c,limit){
+let size=c.width*c.height*4;map.bytes=(map.bytes||0)+size
+for(let [k,v] of map){if(map.bytes<=limit)break;map.delete(k);map.bytes-=v.width*v.height*4}
+map.set(key,c)}
+// 화면에 크게 그릴 때는 3배 원화, 작은 미리보기는 1배로 그려 속도를 지킵니다
+function detail(){return ctx.canvas.width>=400?(prefs.light?1.5:3):1}
+function texture(key,w,h,draw){
+if(!layers.has(key)){
+let c=document.createElement('canvas');c.width=w;c.height=h
+let g=c.getContext('2d',{willReadFrequently:true});draw(g)
+keepTexture(layers,key,c,prefs.light?36e6:150e6);return c
+}
+return layers.get(key)
+}
+function soft(x,y,w,h,col,alpha=1){
+ctx.save();ctx.globalAlpha*=alpha
+at(x,y,0,()=>oval(0,0,w,w,grad(0,0,w,col,col+'00')),1,h/w)
+ctx.restore()
+}
+const rgbOf=hex=>hex.slice(1).match(/../g).map(x=>parseInt(x,16))
+const blend=(hex,v,t)=>'#'+rgbOf(hex).map((x,i)=>Math.round(x*(1-t)+rgbOf(v)[i]*t).toString(16).padStart(2,'0')).join('')
+const clamp=x=>Math.min(1,Math.max(0,x))
+// 머리의 밝은 윤기를 이마 피부로 잘못 알고 구멍 내지 않도록, 넓게 이어진 피부 영역만 골라냅니다
+function skinArea(v,W,S){
+let w=320,h=324,m=new Uint8Array(w*h),t=new Uint8Array(w*h)
+for(let y=0;y<h;y++)for(let x=0;x<w;x++){let p=4*(Math.floor((y+.5)*S)*W+Math.floor((x+.5)*S));m[y*w+x]=v[p+3]>90&&v[p+1]>122&&v[p]>180?1:0}
+// want=0: 주변에 빈칸이 있으면 깎기, want=1: 주변에 피부가 있으면 넓히기
+let pass=(src,dst,r,want,dx)=>{
+let step=dx?1:w
+for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+let n=y*w+x,at=dx?x:y,end=(dx?w:h)-1,found=false
+for(let j=-r;j<=r&&!found;j++)if(at+j>=0&&at+j<=end)found=src[n+j*step]===want
+dst[n]=found?want:1-want}}
+pass(m,t,3,0,true);pass(t,m,3,0,false);pass(m,t,5,1,true);pass(t,m,5,1,false)
+// 경계가 계단처럼 보이지 않게 번지게 한 뒤, 칸 사이를 이어서 읽습니다
+let f=Float32Array.from(m),b=new Float32Array(w*h)
+for(let step of [1,w,1,w]){for(let n=2*step;n<w*h-2*step;n++)b[n]=(f[n-2*step]+f[n-step]+f[n]+f[n+step]+f[n+2*step])/5;[f,b]=[b,f]}
+return (x,y)=>{let i=Math.max(0,Math.min(w-2,x-.5|0)),j=Math.max(0,Math.min(h-2,y-.5|0)),u=clamp(x-.5-i),k=clamp(y-.5-j),n=j*w+i;return clamp(((f[n]*(1-u)+f[n+1]*u)*(1-k)+(f[n+w]*(1-u)+f[n+w+1]*u)*k)*2)}}
+function strands(o,front){
+let i=o.heads,im=img.heads[i],h=colorOf(o,'heads')
+let treatment=o.hairPaint?.[i],rgb=treatment&&rgbOf(treatment.color),S=detail(),W=320*S,H=324*S;return texture('hair'+[i,h,front,S,JSON.stringify(treatment)],W,H,g=>{
+g.imageSmoothingQuality='high'
+g.drawImage(im,(160+headSpot[i][0]-eyeX[i])*S,(160+headSpot[i][1]-eyeY[i])*S,im.width*S/ART_SCALE,im.height*S/ART_SCALE)
+let data=g.getImageData(0,0,W,H),v=data.data,skinAt=front?skinArea(v,W,S):null
+let t=validHex(h)?rgbOf(h).map((v,j)=>.15+v/[148,88,64][j]):[[1,1,1],[1.48,1.62,1.29],[1.44,1,1.52],[1.19,.72,.79],[1.08,1,1.84],[.73,1.13,1.82],[.74,1.28,1.03],[.46,.57,.66]][h]
+for(let p=0;p<v.length;p+=4){
+if(!v[p+3])continue
+let x=(p/4%W)/S-160,u=Math.abs(x),y=Math.floor(p/4/W)/S-160
+let a=clamp((v[p+1]-108)/68)*clamp((v[p]-168)/55)
+if(front){
+if(y>10){v[p+3]=0;continue}
+if(y< -96)a=0;else if(a>0&&y< -60)a*=1-clamp((-60-y)/9)*(1-skinAt(x+160,y+160))
+let side=clamp((u-(74+y*.75))/7+.68)
+let bangs=clamp((-19-y)/6)
+if(i!==10&&y>-51&&u<66){
+let fade=clamp((y+51)/8)*clamp((66-u)/14)
+let zone=clamp((u-16)/6)*clamp((51-u)/9)
+let taper=clamp((u-34-(y+45)*.62)/7)
+bangs*=1-fade*zone*(1-taper)
+if(u>28)bangs*=1-fade*(1-taper)
+if(y>-31)bangs*=clamp((-y-22)/9)
+}
+v[p+3]*=(1-a)*Math.max(side,bangs)*clamp((10-y)/9)
+}else if(y> -95&&u<90){
+let jaw=55*Math.sqrt(Math.max(0,1-(u/73)**2))
+if(y<jaw+6&&u<69||y<35&&u<85&&a>.04){
+if(y<22||[1,4,10,12,13,15,17,19].includes(i)&&y<53||[3,5].includes(i)&&u>48){let k=y<jaw+6&&u<69?1:clamp((a-.04)*4);v[p]+=(94-v[p])*k;v[p+1]+=(48-v[p+1])*k;v[p+2]+=(33-v[p+2])*k}
+else v[p+3]=0
+}
+}
+let light=(v[p]+v[p+1]+v[p+2])/3
+let grain=(treatment?.grain||0)*.1*Math.cos(x*1.67+5*Math.sin(y*.064)+y*x*.005),shine=(treatment?.glow||0)*.67*clamp(1-Math.abs(y+83-.004*u*u-3*Math.sin(.48*x))/16)*clamp((light-46)/100)
+let amount=0
+if(treatment)amount=treatment.mix/100*[clamp((y+52)/86),clamp(1-Math.abs(u-(68+11*Math.sin(y*.029)))/21),x<0?clamp(1-Math.abs(u-70-10*Math.sin(y*.025))/24):0,clamp((-y-12)/40)*clamp((70-u)/21),clamp((x+5)/10)][treatment.mode]
+for(let j=0;j<3;j++){let original=v[p+j]*t[j];v[p+j]=original*(1-amount)+(rgb?rgb[j]*light/110:0)*amount+grain+shine*(1-j*.12)}
+}
+g.putImageData(data,0,0)
+})
+}
+function eyeTexture(o,d){
+let S=detail(),W=52*S,H=39*S;return texture('eye'+[o.iris,d,S],W,H,g=>{
+g.imageSmoothingQuality='high';let im=img.heads[0]
+g.drawImage(im,(26-35*d-eyeX[0]+headSpot[0][0])*S,(21-eyeY[0]+headSpot[0][1])*S,im.width*S/ART_SCALE,im.height*S/ART_SCALE)
+let a=g.getImageData(0,0,W,H),v=a.data,col=rgbOf(iris[o.iris])
+for(let p=0;p<v.length;p+=4){
+let x=(p/4%W)/S-26,y=Math.floor(p/4/W)/S-21-d*-1.6
+let radius=Math.hypot(x/21,y/17),light=v[p+1],red=v[p]
+let edge=clamp((1.07-radius)*9)
+if(y< -17||y>15)edge=0
+if(red>199&&v[p+2]<215)edge*=clamp((250-red)/60);if(x*d>16&&y>2)edge*=clamp((18-x*d)/3)
+if(radius>.88&&red>170)edge*=clamp((245-red)/65);if(x*d>18&&y>0)edge=0
+v[p+3]*=edge
+if(o.iris&&Math.hypot(x,y)<14.3&&light<184){let lum=(red+light+v[p+2])/3;for(let j=0;j<3;j++)v[p+j]=lum*(.4+col[j]/115)+col[j]*.12}
+}
+g.putImageData(a,0,0)
+})
+}
+const shapes=[
+[68,62,29,45,55,0],[72,70,32,50,53,0],[65,56,33,34,62,0],[68,59,28,24,58,1],[70,69,42,49,55,0],
+[67,63,40,30,62,0],[69,58,21,20,55,1],[73,71,34,55,50,0],[66,58,24,42,52,0],[70,66,40,56,60,0],
+[65,54,27,26,57,0],[70,64,22,22,62,1],[69,67,38,46,50,0],[67,62,37,35,58,1],[72,69,22,38,58,0],
+[66,57,34,48,57,0],[68,68,41,57,53,0],[71,61,32,25,60,1],[69,64,27,45,49,0],[67,57,28,29,63,1]]
+function jawline(h){
+let [w,a,b,j,k,p]=shapes[h],v=k-p*8
+return 'M-69 -26C-68 -107 68 -107 69 -26Q'+(w+3)+' -8 '+w+' 5C'+a+' '+b+' '+j+' '+v+' 0 '+k+'C-'+j+' '+v+' -'+a+' '+b+' -'+w+' 5Q-'+(w+3)+' -8 -69 -26Z'
+}
+function brows(o,d){
+let b=o.brow
+let [angle,arch,thick]=[[0,4,2.5],[.18,3,2],[-.25,5,2.2],[0,1,3],[.1,6,2.6],[-.12,3,4],[.24,1,2.3],[-.22,1,3.5],[.14,4,4.2],[0,6,1.9],[-.18,7,3.4],[.32,5,2.3],[-.08,1,1.6],[.1,2,3.7],[0,4,4.2],[-.31,3,2],[.04,6,3.5],[.27,2,3.4],[-.17,2,2.1],[.1,5,1.6]][b]
+let color=!o.browTone&&validHex(colorOf(o,'heads'))?blend(colorOf(o,'heads'),'#44261e',.32):['#834831','#ac733e','#9d5061','#8a3b30','#72496a','#4e5274','#4c6452','#493633'][o.browTone?o.browTone-1:colorOf(o,'heads')]
+at(31,-26+(b%3),angle,()=>{
+let g=ctx.createLinearGradient(-14,0,14,0);g.addColorStop(0,color+'70');g.addColorStop(.35,color+'df');g.addColorStop(1,color+'85')
+path('M-13 1Q-14 0 -11 -1C-3 '+(-arch)+' 5 '+(-arch-1)+' 15 1C5 '+(-arch+thick)+' -3 '+(-arch+thick*1.25)+' -13 1',g)
+})
+}
+function cheeks(o){
+let b=o.blush,c=['#fa826e','#ec725d','#ec86a2','#f59d81','#ee615f','#f6a167','#e68891','#ed91ab','#fc8496','#f37952','#d97169','#e58cac','#e97274','#fa9584','#df717c','#fa9480','#e57383','#f89b64','#e38496','#f48983'][b]
+let [x,y,w,h]=[[45,21,24,15],[43,22,28,13],[43,21,21,18],[46,18,23,12],[39,20,31,11]][b%5]
+ctx.save();ctx.globalCompositeOperation='multiply';soft(x,y,w,h,c,[.38,.37,.56,.46][b/5|0]);ctx.restore()
+soft(x-3,y-2,w*.8,h*.63,'#ffbdac',.22)
+if(b>=15)for(let j=-1;j<2;j++)path('M'+(x+j*4)+' '+(y-2)+'l1.6 4',null,'#db605056',1.05)
+if(b>=5&&b<10)for(let j=0;j<5;j++)oval(x-8+j*4,y+(j%2)*3-2,.8,.65,'#ae583880')
+}
+function noseOf(n){
+let x=0,y=10+(n%3-1)*.85,w=[2.6,3.2,3.9,4.6,5.1][n%5],style=n/5|0
+ctx.save();ctx.globalCompositeOperation='multiply'
+soft(x,y+1,w*1.65,style===2?4:2.9,'#d96c4d',.36)
+soft(1,y-1,w*.9,4,'#cd7b5e',.16)
+if(style===1)path('M-1 '+(y-2)+'q-2 3 2 3',null,'#b6654d99',.9)
+if(style===2)path('M-2 '+(y+1)+'q2 1.8 4 0',null,'#a45d4899',.9)
+if(style===3)for(let d of [-1,1])soft(d*w*.56,y+1,1.5,1,'#a4513e',.56)
+ctx.restore();soft(-.6,y-1,w*.8,1.7,'#fff8e8',.9)
+}
+
+const mouths=[
+'M-12 -6Q0 -4 12 -6C12 14 -12 14 -12 -6Z',
+'M-10 -2Q0 6 10 -2','M-13 -4Q-6 1 0 -3Q6 1 13 -4',
+'M-6 0A6 7 0 1 0 6 0A6 7 0 1 0 -6 0',
+'M-13 1Q-3 7 11 -4','M-9 3Q0 -4 9 3','M-7 0Q0 1 7 0',
+'M-4 0A4 3 0 1 0 4 0A4 3 0 1 0 -4 0',
+'M-10 2Q-6 -2 -2 1T6 0L10 2',
+'M-14 -5Q0 -2 14 -5Q0 24 -14 -5Z',
+'M-8 -3Q-4 -6 0 -2Q6 -6 8 -3Q3 5 0 4Q-5 5 -8 -3Z',
+'M-11 -4Q0 3 11 -4Q0 12 -11 -4Z',
+'M-9 -3Q0 -6 9 -3C9 5 -8 7 -9 -3Z',
+'M-10 -1Q-6 6 0 -1Q5 6 10 -1',
+'M-5 -5C-5 -10 5 -10 5 -5L5 3C5 11 -5 11 -5 3Z',
+'M-6 -3Q3 -1 -2 1Q3 3 -6 5',
+'M-8 3L-3 -1H4L8 3',
+'M-13 -5Q0 -3 13 -5Q6 9 -5 4Q-10 3 -13 -5Z',
+'M-9 0C-9 -9 9 -9 9 0C9 9 -9 9 -9 0Z',
+'M-10 1Q0 -2 10 1Q4 7 -4 5Z']
+function lips(o){
+let n=o.lip<0?o.expr:o.lip,p=mouths[n],color=o.lipColor?pink[o.lipColor-1]:o.make?pink[o.make]:'#e87865'
+at(0,29,0,()=>{
+soft(0,2,16,8,color,.14)
+if(!p.endsWith('Z')){path(p,null,o.lipColor?blend(color,'#76233b',.35):'#9e4d3e',1.7);soft(0,5,5,1.4,'#fffaf0',(o.lipGloss??65)/100);return}
+let g=ctx.createLinearGradient(0,-5,0,9);g.addColorStop(0,blend(color,'#78252c',.62));g.addColorStop(.8,color)
+path(p,g,'#a74238',1.15)
+ctx.save();ctx.clip(new Path2D(p));oval(0,7,9,6,blend(color,'#ffd6bc',.47))
+if([0,9,11,12,17,19].includes(n))path('M-10 -7Q0 -9 10 -7L8 -2Q0 0 -8 -2Z','#fffdf7')
+soft(-3,5,3,1.3,'#fff9e5',(o.lipGloss??65)/100);ctx.restore()
+})
+}
+function glasses(g,h){
+if(g<0)return
+let a=img.frames[g],w=132+(shapes[h][0]-68)*.5,H=Math.max(42,Math.min(51,w*a.height/a.width)),y=[2,6,9,12,19].includes(g)?-2:0
+ctx.save();ctx.shadowColor='#8b423872';ctx.shadowBlur=2;ctx.shadowOffsetY=1.6
+ctx.drawImage(a,-w/2,y-H/2,w,H);ctx.restore();for(let d of [-1,1]){soft(d*32-7,y-9,9,2,'#fffdee',.22);soft(d*32-11,y-6,2.1,1.6,'#ffffff',.51)}
+}
+
+function pin(o){
+let k=o.hats;if(k<0)return
+let i=o.heads,tiara=[1,6,9].includes(k),high=[2,9,16].includes(i),side=[5,7,8,13].includes(i)?-1:1
+let w=tiara?104:[0,2,8,10,12,14,15,16,17,19].includes(k)?39:54
+let x=tiara?0:side*(high?58:69)*(o.hairPaint?.[i]?.vol||100)/100,y=tiara?(high?-120:-116):high?-94:-76
+let a=img.hats[k],h=w*a.height/a.width
+at(x+(o.maskX||0),y+(o.maskY||0),(tiara?0:side*.38)+(o.maskAngle||0)*.01745,()=>{ctx.scale((o.maskSize||100)/100,(o.maskSize||100)/100);
+soft(0,3,w*.62,h*.52,'#3b140c',.49)
+ctx.save();ctx.shadowColor='#4e1a1259';ctx.shadowBlur=2;ctx.shadowOffsetY=1.4;sprite(o,'hats',0,-h*.54,w,h);ctx.restore()
+
+})
+}
+function eyeFinish(o,d,closed){
+let lash=o.lashes??2,pen=o.liner??1,shine=o.irisGlow??2,fill=o.pupil??2
+if(closed){
+if(lash>0)path('M47 0q4 0 6 -4q-1 4 -4 5Z','#57271ec0')
+return}
+let extra=pen*1.25
+if(pen)path('M19 -4 C25 -20 45 -23 52 -5 l'+extra+' '+(-pen)+'Q54 -3 50 -2 C45 '+(-18+pen)+' 27 '+(-19+pen)+' 19 -4','#502520cb')
+for(let j=0;j<lash;j++){let x=51-j*2.1,y=-4-j*2.65+.24*j*j;path('M'+x+' '+y+'q3 -1 5 -5q-1 5 -4 6Z','#51241fe8')}
+if(fill)soft(35,-1,5+fill*1.15,6+fill*1.1,'#2d1017',.13*fill)
+if(shine){
+ctx.save();ctx.globalCompositeOperation='screen'
+soft(35,8,10,5,iris[o.iris],.11*shine)
+for(let j=0;j<10;j++){let a=.56+j*.218;at(35+10*Math.cos(a),10*Math.sin(a),a,()=>oval(0,0,1.34,.43,'rgba(255,213,143,'+shine*.096+')'))}
+soft(35-5*d,-4,4.5,4.5,'#fff4de',.15*shine);oval(35-5*d,-4,1.3+shine*.3,1.4+shine*.3,'#fffff4dd');oval(35+6*d,6,1.3,1.2,'#fff0c8ba')
+ctx.restore()}
+if(o.underEye??1){soft(35,16,15,2.5,'#fff5d9',.16*(o.underEye??1));soft(36,18,13,1.6,'#b65747',.09*(o.underEye??1))}
+}
+function teardrop(x,y){
+at(x,y,0,()=>{let g=ctx.createLinearGradient(0,-3,0,6);g.addColorStop(0,'#fffaff30');g.addColorStop(.6,'#92d9ecaa');g.addColorStop(1,'#eaffffff');soft(0,4,4,3,'#9f584b',.2);path('M0 -4C1 0 5 3 2 5Q0 6 -2 5C-5 3 -1 0 0 -4',g,'#8799b390',.5);oval(-1,2,.8,1,'#fff')})
+}
+const eyeForms=[[1,1,0],[1.05,.91,.12],[.95,1.07,0],[1.09,.73,-.14],[1.04,.84,-.06],[.86,.96,.04],[.98,1.06,-.08],[1.09,.83,.16],[1,.89,-.16],[.98,.75,.08],[1.08,1,.04],[.89,1.01,-.09],[1.1,.9,-.1],[1,.78,.19],[.93,.85,-.18],[.88,.76,.1],[.88,.85,-.03],[1.05,.8,.04],[1.04,.71,-.02],[.94,1.01,.14]]
+const eyeNames='기본 맑은눈 동그란눈 도도한눈 차분한눈 소녀눈 별빛눈 강아지눈 고양이눈 아련한눈 사슴눈 반달눈 새침한눈 졸린눈 여우눈 미소눈 다람쥐눈 다정한눈 나른한눈 순한눈'.split(' ')
+function eyeDust(o,d,m){
+let n=o.glitter??(m>9?4:0);if(!n)return
+let shade=['#fff3c1','#ffd8ec','#fffaf6','#e9d6ff','#b1f7ff'][(n-1)%5]
+for(let j=0;j<1+Math.ceil(n/5);j++){
+let x=22+((n*11+j*13)%27),y=j%2?14+Math.sin(j+n)*2:-14+Math.cos(j+n)*2
+soft(x,y,3.6,2.7,shade,.6)
+at(x,y,.22*d,()=>path('M0 -2L.5 -.5L1.7 0L.5 .5L0 2L-.5 .5L-1.7 0L-.5 -.5Z',shade),j?.63:.93,j?.63:.93)
+}}
+function faceLine(o){
+let [w,a,b,j,k,p]=shapes[o.shape],v=k-p*8,fore=69+(o.forehead||0),ear=68+(o.earX||0)
+a+=o.cheekWidth||0;j=j+3+(o.chinWidth||0)*.81;k+=o.chinLength||0;v=k-p*4
+return 'M-'+fore+' -26C-'+fore+' -107 '+fore+' -107 '+fore+' -26Q'+(w+3)+' -8 '+w+' 5C'+a+' '+b+' '+j+' '+v+' 0 '+k+'C-'+j+' '+v+' -'+a+' '+b+' -'+w+' 5Q-'+(w+3)+' -8 -'+fore+' -26Z'
+}
+function portrait(o){
+let c=complexion(o),e=o.expr,b=o.blush,m=o.make,mood=moods[e]
+let hv=(o.hairPaint?.[o.heads]?.vol||100)/100;fittedCap(o,true);underCap(o,false,hv)
+for(let d of [-1,1])at(d*(68+(o.earX||0)),12,-d*.24,()=>{oval(0,0,12,16,c,'#9d5642',1.15);soft(0,1,10,14,'#d7735c',.42);path('M4 -7Q10 -3 5 6Q7 -1 2 0Q6 -2 4 -7','#b560474f');soft(5,9,4,3,'#fff8dd',.51)},d*(o.earSize||100)/100,(o.earSize||100)/100)
+let outline=faceLine(o),skinTone=grad(0,9,77,blend(c,'#fff9ed',.2),blend(c,'#c16d54',.32))
+skinTone.addColorStop(.62,c);path(outline,skinTone,'#914f37',1.42)
+ctx.save();ctx.clip(new Path2D(outline))
+skinPaper(-80,-90,160,175);soft(0,-38,84,42,'#a85a39',.22);soft(55,15,30,55,'#a34f41',.072);soft(-31,16,25,16,'#fff4da',.16);soft(-15,-32,39,31,'#fff0cc',.22);soft(1,33,29,7,'#cf664f',.09);soft(0,37,30,16,'#fff6dc',.11)
+for(let d of [-1,1])at(0,0,0,()=>{
+ctx.save();ctx.globalAlpha=Math.min(1,(o.blushPower??70)/70);cheeks(o);ctx.restore();decorateCheek(o,d)
+let closed=o.closedEyes===1||(visibleBlink&&ctx.canvas===scene)||[2,5,9,14,17].includes(e)||(d===1?[1,7,11,15]:[4,12,19]).includes(e)
+at(31,-26+mood[0]+(o.browHeight||0),mood[1],()=>{ctx.translate(-31,26);brows(o,d)})
+let sc=(o.eyeSize||100)/100,[ew,eh,et]=eyeForms[o.eyeform||0]
+ctx.save();ctx.translate(35+(o.eyeXoff||0),o.eyeYOffset||0);ctx.rotate(et+mood[3]-(o.eyeTilt||0)*.01745);ctx.scale(sc*ew,eh*sc*mood[2]*(o.eyeRound||100)/100);ctx.translate(-35,0)
+soft(36,-10,26,13,'#bd613f',.15);soft(39,13,19,6,'#cd6043',.13);soft(45,19,4,1.8,'#fff6da',.78)
+let sh=o.shadow??m;let shade=['#c96b48','#c15f5b','#ca8869','#cb7c91','#9e5970','#b37853','#d1665b','#c98b66','#ba7c73','#ab6393','#a77555','#c15862','#bc8069','#a488a6','#dc805c','#bf7993','#d76e4e','#895e67','#9d6755','#ae5361'][sh]
+if(sh){ctx.save();ctx.globalAlpha*=(o.shadowAlpha??70)/100;ctx.globalCompositeOperation='multiply';soft(35,-12,24,10,shade,.34+.1*(sh%4));soft(47,-7,11,9,shade,.25);soft(38,16,15,3,shade,.25);ctx.restore()}
+if(closed)path([5,14,17].includes(e)?'M19 -3Q35 10 51 -4Q35 3 19 -3':'M19 3Q33 -13 51 1Q48 1 53 -3Q49 5 45 2Q34 -5 19 3','#58281e','#58281e',1)
+else at(35,0,0,()=>ctx.drawImage(eyeTexture(o,d),-26,-21,52,39),d,[3,8,16].includes(e)?.82:1)
+eyeFinish(o,d,closed)
+eyeDust(o,d,m)
+if(!closed&&o.spark)ctx.drawImage(stampImgs[o.spark-1],31-4*d,-9,8,8)
+ctx.restore()
+if(o.tear===2||o.tear===1&&d===1||[5,8,17].includes(e))teardrop(42,16+(o.eyeYOffset||0))
+},d,1)
+noseOf(o.nose);lips(o);ctx.restore()
+ctx.save();ctx.shadowColor='#632c2040';ctx.shadowBlur=5;ctx.shadowOffsetY=3;underCap(o,true,hv);ctx.restore()
+at(0,o.glassY||0,0,()=>glasses(o.glass,o.shape),(o.glassScale||100)/100,(o.glassScale||100)/100);pin(o);headExtras(o)
+accessory(o,'shades',0,0);accessory(o,'crown',0,-111);for(let d of [-1,1])accessory(o,'earring',d*(71+(o.earX||0)),12+13*(o.earSize||100)/100);accessory(o,'mic',-32,39);if(o.suit==='idol'&&!o.noMic&&!(o.mic>=0)){path('M-81 8Q-79 41 -33 39',null,'#50313a',3);oval(-32,39,7.4,4.8,grad(-34,37,9,'#996e79','#372633'),'#563844',.65);soft(-34,37,3,1.3,'#ffe3d6',.69)}
+}
+function face(o){portrait(o)}
+
+
+function dressPart(o,k,x,y,w,h){
+ctx.save();ctx.imageSmoothingQuality='high';ctx.shadowColor='#77332742';ctx.shadowBlur=3;ctx.shadowOffsetY=2;underLayer(o,k,x,y,w,h);ctx.restore()
+}
+function background(i,w,h,small){
+let im=(small?img.roomThumb:img.room)[i],W=im.width,H=im.height
+let crop=Math.min(W,H*w/h),ch=Math.min(H,W*h/w)
+ctx.drawImage(im,(W-crop)/2,(H-ch)*.81,crop,ch,0,0,w,h)
+}
+const stance=[0,0,0,0],feet=[39,0,39,0]
+function shaded(c,w){let g=ctx.createLinearGradient(-w,0,w,0);g.addColorStop(0,'#b869484c');g.addColorStop(.44,'#fff3dc12');g.addColorStop(1,'#b6694030');return g}
+function complexion(o){
+let skinColor=skin[o.skin],time=o.timeOfDay||0
+return time?blend(skinColor,['','#ffe0ac','#ff9878','#8283c8'][time],[0,.065,.125,.15][time]):skinColor}
+function skinPaper(x,y,w,h){
+if(prefs.light)return
+let paper=texture('ricePaper',96,96,g=>{
+let img=g.createImageData(96,96),p=img.data,n=701
+for(let i=0;i<p.length;i+=4){
+n=(n*1664525+1013904223)>>>0
+let v=n>>>24;let q=v>127
+p[i]=q?255:129;p[i+1]=q?247:62;p[i+2]=q?217:36;p[i+3]=Math.abs(v-128)*.075}
+g.putImageData(img,0,0)})
+ctx.save();ctx.fillStyle=ctx.createPattern(paper,'repeat');ctx.fillRect(x,y,w,h);ctx.restore()}
+function fitTop(o){
+let coats=[174,167,182,152,182,150,183,156,169,160,147,182,154,184,159,148,154,152,182,147]
+return o.coats>=0?coats[o.coats]:184}
+function underLayer(o,k,x,y,w,h){
+let jacket=o.coats>=0,vest=[2,4,6,11,13,18].includes(o.coats)
+if(!jacket||vest||!['day','gown','idol','tops'].includes(k))return sprite(o,k,x,y,w,h)
+ctx.save();ctx.clip(new Path2D('M-62 212H62L67 274L52 306L57 335L171 378V568H-171V378L-57 335L-52 306L-67 274Z'))
+sprite(o,k,x,y,w,h);ctx.restore()}
+
+const bootStarts=[498,495,479,495,487,500,491,495,475,491,488,477,476,480,484,488,491,493,484,493]
+const bootWidths=[59,64,58,70,57,64,62,66,72,65,72,65,68,60,72,64,65,65,65,68]
+function bootTop(i){return bootStarts[i]||493}
+function bootsOn(o,overlay=false){
+let i=o.boots,t=bootTop(i),h=608-t,w=bootWidths[i]
+let a=fabric(bootImages[i],colorOf(o,'boots'),'boots',i)
+if(!overlay&&o.socks>=0&&[10,30,53,75][o.socks%4]>531-t+5){ctx.save();ctx.beginPath();ctx.rect(0,0,78,t+16);ctx.clip();sockTop(o,i);ctx.restore()}
+let bottom=t+h*[.101,.104,.094,.13,.096,.111,.112,.096,.1,.1,.088,.106,.095,.108,.102,.104,.102,.097,.113,.087][i]
+let left=t<490?18.3:20,right=t<490?55:54
+ctx.save();ctx.beginPath();ctx.rect(-1,t-7,80,h+13);ctx.moveTo(left,t-5);ctx.lineTo(left+1,bottom-3);ctx.quadraticCurveTo(37,bottom+2,right-1,bottom-3);ctx.lineTo(right,t-5);ctx.closePath();ctx.clip('evenodd')
+ctx.shadowColor='#4a281836';ctx.shadowOffsetY=1.6;ctx.shadowBlur=2.5;ctx.drawImage(a,39-w/2,t,w,h);ctx.restore()
+soft(37,bottom-1.6,19,3.8,'#743623',.23)
+path('M'+(left+1)+' '+(bottom-3)+'Q37 '+(bottom+2)+' '+(right-1)+' '+(bottom-3),null,'#75352070',.86)}
+function ankleTrim(o){
+if(!(o.socks>=0))soft(39,525,16,3.4,'#734031',.24)}
+function leg(o,d,step,c,b){
+at(0,0,0,()=>{
+ctx.save();if(o.boots>=0){ctx.beginPath();ctx.rect(0,360,80,bootTop(o.boots)-340);ctx.clip()}if(o.suit||o.bottom!=='pants'||[2,7,11,13,18].includes(o.pants)){
+let contour='M14 387 C14 423 16 456 19 476 C20 487 17 494 21 510 Q24 524 28 533 L50 533 C53 511 56 505 54 490 Q53 481 55 470 Q59 426 61 387Z'
+let g=ctx.createLinearGradient(14,0,58,0)
+g.addColorStop(0,blend(c,'#a75136',.23));g.addColorStop(.48,blend(c,'#fff6df',.08));g.addColorStop(.86,c);g.addColorStop(1,blend(c,'#c57159',.22))
+path(contour,g,blend(c,'#692918',.61),1.12);hose(o,d,contour)
+ctx.save();ctx.clip(new Path2D(contour));if(!(o.tights>=0))skinPaper(10,384,54,156);soft(35,480,22,17,'#de6a4b',.16);soft(38,488,14,4,'#a35940',.075);soft(31,457,10,26,'#fffad9',.11);soft(32,477,13,7,'#fff4d7',.15);soft(38,410,49,55,'#914228',.18);soft(41,527,28,8,'#ba5132',.17);ctx.restore()
+}
+ctx.restore();if(o.boots>=0){if(o.suit||o.bottom!=='pants'||[2,7,11,13,18].includes(o.pants))bootsOn(o)}else{ankleTrim(o);shoeAndSock(o)}
+},d,1)}
+function mitten(o,outline){
+let i=o.glove;if(!(i>=0))return
+let c=['#fff5e6','#f4b4c7','#d8b9ed','#a6c1ed','#fff3c2','#93ced1','#d55b76','#b65832','#675275','#424054'][i%10],x=i<10?126:105,y=i<10?365:344
+ctx.save();ctx.clip(new Path2D(outline));at(x,y,-.74,()=>{
+let g=ctx.createLinearGradient(-14,0,14,0);g.addColorStop(0,blend(c,'#512319',.3));g.addColorStop(.46,blend(c,'#fffff0',.19));g.addColorStop(1,c);ctx.fillStyle=g;ctx.fillRect(-40,0,80,90)
+for(let n=0;n<6;n++)path('M-19 '+(4+n*2)+'q15 3 42 -1',null,'#ffffff56',.85)
+soft(1,18,15,9,'#fff8e8',.39);path('M-18 1Q0 7 18 1',null,blend(c,'#a65642',.42),4)
+for(let n=-15;n<17;n+=4)pearl(n,3-n*n*.011,2,i)
+at(0,5,0,()=>gem(i,.6))
+});ctx.restore();path(outline,null,'#78402e85',1)}
+function handProps(o,k,i){
+if(k==='bag'){let a=purses[i],f=Math.min(84/a.width,89/a.height);ctx.save();ctx.shadowColor='#4e221b40';ctx.shadowBlur=3;ctx.shadowOffsetY=2;ctx.drawImage(a,-a.width*f/2,-4,a.width*f,a.height*f);ctx.restore()}
+if(k==='plush'){let a=pets[i],f=Math.min(81/a.width,87/a.height);chain('M0 0q4 8 0 13',i);ctx.drawImage(a,-a.width*f/2,10,a.width*f,a.height*f);at(0,11,0,()=>gem(i,.8))}
+if(k==='wand'){path('M0 21V-61',null,'#8c5143',6);path('M0 21V-61',null,metal(i),4.3);path('M-1 21V-61',null,'#fff6cb',1.3);at(0,-64,0,()=>{let n=4+i%5;for(let j=0;j<n;j++)at(0,0,j*6.283/n,()=>{path('M-5 0 Q-12 -11 0 -24 Q12 -11 5 0Z',stones[i%10],metal(i),1.8);pearl(0,-17,2.3,i)});gem(i,1.35);chain('M-6 12Q-20 22 -11 35',i);pearl(-11,35,3.5,i)})}
+}
+function limb(d,c,b,su,o){
+at(0,0,0,()=>{
+let X=b?50:su?46:39;if(o.coats>=0&&!([2,4,6,11,13,18].includes(o.coats)))X=43
+let outline='M'+(X-14)+' 247 Q'+(X+7)+' 303 82 335 C91 350 111 364 122 374 C127 379 125 385 130 391 Q133 394 134 391 L134 385 Q140 388 145 396 C148 400 152 397 150 393 L144 384 L156 394 C160 396 162 392 159 389 L149 379 L161 386 C165 387 166 383 163 381 L152 373 L161 376 C165 377 166 373 162 371 Q151 366 138 365 C128 363 113 339 106 325 Q90 292 '+(X+14)+' 243Z'
+let grip=d===1?o.wand>=0:o.bag>=0||o.plush>=0
+if(grip)outline=outline.replace(/C127 379.*?Q151 366 138 365/,'Q125 384 133 386Q142 393 146 388Q151 389 152 384Q157 382 154 376Q153 371 146 370Q146 365 138 365')
+let g=ctx.createLinearGradient(79,336,107,314)
+g.addColorStop(0,blend(c,'#a55540',.19));g.addColorStop(.33,c);g.addColorStop(.75,blend(c,'#fff6db',.1));g.addColorStop(1,c)
+path(outline,g,blend(c,'#6a2b20',.62),1.15)
+ctx.save();ctx.clip(new Path2D(outline));skinPaper(18,241,156,162);soft(97,331,23,16,'#d56752',.19);path('M88 334Q93 334 97 331',null,'#b265461f',.89);soft(141,379,28,19,'#ec6951',.2);soft(138,371,13,6,'#fff9ed',.21);soft(67,281,39,37,'#9c4425',.21);soft(124,365,14,8,'#bb5421',.14);soft(94,325,10,12,'#fff2ce',.21);soft(143,375,14,6,'#fff2ce',.21);ctx.restore();mitten(o,outline);if(grip){path('M145 370Q138 369 135 375Q135 378 142 376M146 388L148 383M152 384L152 380',null,'#7c372968',1.12);soft(139,373,5,3,'#fff7e4',.4)}
+},d,1)}
+function doll(o){
+let c=complexion(o),q=stance,su=o.suit,b=su==='gown',r=su==='idol',wide=b?78:su?74:61
+accessory(o,'wings',0,296,0,1.47);soft(0,607,109,13,'#692e17',.23);for(let d of [-1,1]){soft(d*39,606,39,7,'#622e22',.29);soft(d*39,606,29,3.5,'#51261b',.28)}
+for(let d of [-1,1])leg(o,d,feet,c,b)
+ctx.save();ctx.translate(0,365);ctx.rotate((feet[3]-feet[1])*.00092+q[3]*.15);ctx.translate(0,-365);let neck=ctx.createLinearGradient(0,213,0,250);neck.addColorStop(0,blend(c,'#783320',.37));neck.addColorStop(.8,c);neck.addColorStop(1,blend(c,'#ffe9cd',.2));path('M-15 183L-15 225Q-15 235 -31 238L-22 253L22 253L31 238Q15 235 15 225L15 183Z',neck,blend(c,'#853721',.6),1)
+accessory(o,'wand',144,378,.5);accessory(o,'bag',-142,379,.08);accessory(o,'plush',-142,375,.04);limb(-1,c,b,su,o);limb(1,c,b,su,o)
+if(su)dressPart(o,su,0,218,b?317:r?237:254,b?327:r?234:274)
+else{
+if(o.bottom==='pants'){let shorts=[2,7,11,13,18].includes(o.pants);dressPart(o,'pants',0,335,159,shorts?117:o.boots>=0?bootTop(o.boots)-314:239);if(!shorts&&o.boots>=0)for(let d of [-1,1])at(0,0,0,()=>bootsOn(o,true),d,1)}
+else dressPart(o,'skirts',0,331,243,159)
+dressPart(o,'tops',0,219,fitTop(o),139)
+}
+if(o.coats>=0)dressPart(o,'coats',0,219,210,150)
+
+accessory(o,'necklace',0,246);accessory(o,'watch',-126,366,.76);accessory(o,'bracelet',126,366,-.76);at(0,173,q[3],()=>face(o),.98,.98);ctx.restore();if(ctx.canvas!==scene||sceneView().z<=scene.height/730)accessory(o,'pet',130,606)
+}
+function render(canvas,o,zoom=false){withArt(needs(o),()=>paintLook(canvas,o,zoom))}
+function paintLook(canvas,o,zoom){
+ctx=canvas.getContext('2d');ctx.imageSmoothingQuality='high';ctx.lineCap=ctx.lineJoin='round'
+let w=canvas.width,h=canvas.height;scenePaint(o,w,h);sceneProps(o,w,h,false)
+let scale=Math.min(w/437,h/747)
+if(zoom)scale=Math.min(w/360,h/413)
+at(w/2,zoom?h*.20:h*.134,0,()=>doll(o),scale,scale);sceneProps(o,w,h,true)
+}
+let undoForward=[],prefs={},lens='auto',zoomK=1,panX=0,panY=0,hold=new Map(),gesture=null,lockSet=new Set()
+try{prefs=JSON.parse(localStorage[previewMode?'ribbonDevPrefs':'ribbonPrefs']||'{}')||{}}catch{}
+const VERSION='4.0'
+function savePrefs(){try{localStorage[previewMode?'ribbonDevPrefs':'ribbonPrefs']=JSON.stringify(prefs)}catch{}}
+function preference(key){prefs[key]=!prefs[key];if(key==='light'){layers.clear();layers.bytes=0;dyed.clear();dyed.bytes=0}savePrefs();document.body.classList.toggle('quiet',!!prefs.quiet||!!prefs.light);settings();redraw()}
+function play(){modal.close();$('stage').inert=false;$('panel').inert=false;$('lobby').hidden=true;redraw();playSong()}
+function homeScreen(){profileIcon();modal.close();$('stage').inert=true;$('panel').inert=true;$('lobby').hidden=false;$('enter').textContent=existed||historyList.length?'이어서 꾸미기  ›':'시작하기  ›';playSong()}
+function updates(){pop('리본 옷장 '+VERSION,'<ul class="news"><li><b>그림이 선명해졌어요</b>옷과 머리, 신발, 소품, 배경 그림을 모두 고화질로 바꿨어요.</li><li><b>음악이 생겼어요</b>홈과 세 옷장마다 다른 음악이 나와요. 소리 크기는 설정에서 바꿀 수 있어요.</li><li><b>빨리 열려요</b>지금 입은 옷부터 먼저 불러와요.</li><li><b>코디를 다른 기기로 보내요</b>앨범에서 코디 코드를 복사하거나 백업 파일을 보낼 수 있어요.</li></ul><div class="line"><button onclick="help()">사용법 보기</button></div>')}
+function profileCard(){
+let list=[...(s.suit?[s.suit]:['tops',s.bottom]),'coats','heads','hats','glass',s.boots>=0?'boots':'shoes','socks','tights',...jewelKeys].filter(k=>s[k]>=0)
+pop('내 캐릭터','<div class="profileCard"><canvas id="myImage" width="500" height="720"></canvas><div><strong>'+names[theme]+'</strong><p>착용한 아이템 '+list.length+'개</p><div class="profileList">'+list.map(k=>'<button data-part="'+k+'"><canvas></canvas><span>'+itemTitle(k,s[k])+'</span></button>').join('')+'</div></div></div><div class="line"><button onclick="play()">이어서 꾸미기</button><button onclick="play();photo()">사진 찍기</button><button onclick="play();saveLook()">코디 저장</button></div>')
+render($('myImage'),s);for(let b of modal.querySelectorAll('[data-part]')){let k=b.dataset.part;preview(b.firstChild,k,s[k]);b.onclick=()=>{play();favoritesOnly=false;go(k)}}}
+function profileIcon(){
+let icon=$('profileIcon');if(!icon)return
+withArt(needs(s,false),()=>{let keep=ctx;ctx=icon.getContext('2d');ctx.clearRect(0,0,160,160)
+at(80,106,0,()=>portrait(s),.65,.65);ctx=keep})}
+
+function tryHats(style=0){
+pop('모자 착용 미리보기','<div class="hatCheck">'+[11,7].map(i=>'<button onclick="wearSample('+i+','+style+')"><canvas width="610" height="560"></canvas>'+itemTitle('bonnet',i)+' 착용</button>').join('')+'</div><div class="line"><button onclick="tryHats(0)">땋은 머리</button><button onclick="tryHats(2)">올림머리</button><button onclick="tryHats(4)">단발</button><button onclick="tryHats(-1)">내 캐릭터</button></div>')
+modal.querySelectorAll('.hatCheck canvas').forEach((cv,n)=>{
+let o=style===-1?clone(s):{...fresh(0),heads:style,expr:4,animal:1}
+setItem(o,'bonnet',[11,7][n]);if(o.adjust)delete o.adjust.bonnet
+withArt(needs(o,false),()=>{let last=ctx;ctx=cv.getContext('2d');ctx.translate(305,407);ctx.scale(2.05,2.05);ctx.lineCap=ctx.lineJoin='round';portrait(o);ctx=last})
+})}
+function wearSample(i,style){play();snapshot();setItem(s,'bonnet',i);if(s.adjust)delete s.adjust.bonnet;store();go('bonnet')}
+
+function readyHome(){homeScreen();if(previewMode)$('version').textContent='v'+VERSION+' · 시험판';else $('version').textContent='v'+VERSION;
+document.body.classList.toggle('quiet',!!prefs.quiet||!!prefs.light)
+$('bow').innerHTML=art(12)
+$('enter').disabled=false;$('enter').textContent='이어서 꾸미기  ›'
+if(!existed)$('enter').textContent='시작하기  ›'
+soundButton();$('profileBtn').hidden=$('homeActions').hidden=$('homeTools').hidden=false
+$('homeActions').innerHTML=[['themes',0,'테마 선택'],['album',7,'코디 앨범'],['activity',13,'놀이방'],['finder',15,'내 옷장']].map(([fn,n,title])=>'<button onclick="'+fn+'()">'+art(n)+title+'</button>').join('')
+}
+function myCloset(){play();favoritesOnly=false;go(s.suit||'tops')}
+function help(){pop('이렇게 꾸며요','<p>원하는 옷을 누르면 바로 갈아입어요. 하트를 누르면 즐겨찾기에 모여요.</p><p>두 손가락으로 캐릭터를 확대하고 한 손가락으로 옮겨 보세요. 컴퓨터에서는 마우스 휠로 확대해요. 얼굴이나 신발을 톡 누르면 해당 옷장이 열려요.</p><p>안경, 겉옷, 머리 장식은 한 번 더 누르면 벗을 수 있어요. 아래의 코디 저장을 누르면 앨범에서 다시 만날 수 있어요.</p>')}
+async function full(){try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();settings()}catch{pop('전체화면','이 브라우저에서는 전체화면을 사용할 수 없어요.')}}
+let installEvent=null
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e})
+async function installApp(){
+if(matchMedia('(display-mode:standalone)').matches)return pop('홈 화면에 설치','<p>이미 앱으로 실행하고 있어요.</p>')
+if(installEvent){let e=installEvent;installEvent=null;modal.close();await e.prompt();return}
+pop('홈 화면에 설치','<p>브라우저 메뉴에서 <b>홈 화면에 추가</b> 또는 <b>앱 설치</b>를 누르면 태블릿 앱처럼 열려요.</p>')}
+function settings(){
+let level=(k,name)=>'<label class="setRow"><span>'+name+'</span><input type="range" min="0" max="100" step="5" value="'+volumeOf(k)+'" aria-label="'+name+' 크기" oninput="setVolume(\''+k+'\',this.value);this.nextElementSibling.value=this.value" onchange="'+(k==='fx'?"sfx('sparkle')":'')+'"><output>'+volumeOf(k)+'</output></label>'
+let toggle=(k,name,info)=>'<button class="setRow" role="switch" aria-checked="'+!!prefs[k]+'" onclick="preference(\''+k+'\')"><span>'+name+'<small>'+info+'</small></span><i class="switch"></i></button>'
+pop('설정','<div class="setList">'+level('music','배경음악')+level('fx','효과음')+toggle('blink','눈 깜빡임','캐릭터가 가끔 눈을 깜빡여요')+toggle('breeze','산들바람','머리와 치맛단이 살랑거려요')+toggle('quiet','움직임 줄이기','화면 효과를 멈춰요')+toggle('light','저사양 모드','느린 기기에서 켜 주세요')+'</div><div class="line"><button onclick="full()">전체화면 '+(document.fullscreenElement?'종료':'시작')+'</button><button onclick="installApp()">홈 화면에 설치</button><button onclick="updates()">업데이트 안내</button></div><p class="fine">버전 '+VERSION+' · 오프라인 실행 · '+offlineLabel+'</p>')}
+function askReset(){pop('처음부터 꾸밀까요?','<p>현재 테마의 옷과 배경만 처음 모습으로 돌아가요.<br>저장한 앨범은 그대로 남아요.</p><button class="accent" onclick="resetLook()">초기화하기</button>')}
+function redo(){if(!undoForward.length)return note('다시 실행할 작업이 없어요');historyList.push(clone(s));swap(undoForward.pop())}
+function fitLens(mode='auto'){lens=mode;zoomK=1;panX=panY=0;redraw()}
+function clean(){let is=$('stage').classList.toggle('clean');$('hideUi').setAttribute('aria-label',is?'메뉴 보기':'메뉴 숨기기');fitLens('all')}
+function viewOptions(){pop('화면 보기','<div class="line">'+[['all','전신'],['face','얼굴 확대'],['feet','신발 확대'],['auto','자동']].map(([k,n])=>'<button onclick="modal.close();fitLens(\''+k+'\')">'+n+'</button>').join('')+'<button onclick="zoomStep(1)">＋ 크게</button><button onclick="zoomStep(-1)">－ 작게</button><button onclick="settings()">설정</button></div>')}
+function sceneView(){
+let w=scene.width,h=scene.height,k=scene.width/scene.clientWidth
+let mode=lens==='auto'?(faceKeys.includes(cat)||[...hairExtras,'heads','hats','earring','mic','shades','crown'].includes(cat)?'face':['shoes','boots','socks','tights'].includes(cat)?'feet':'all'):lens
+let z=mode==='face'?Math.min(w/350,h/390):mode==='feet'?Math.min(w/326,h/310):Math.min(w/437,h/747)
+let origin=mode==='face'?h*.16:mode==='feet'?h*.62-510*z:h*.134
+return {x:w*.5+panX*k,y:(origin-h/2)*zoomK+h/2+panY*k,z:z*zoomK,k}
+}
+let drawTicket=0
+function redraw(){
+let ticket=++drawTicket,now=withArt(needs(s),()=>{if(ticket===drawTicket){$('stage').classList.remove('busy');paintScene()}})
+if(!now)$('stage').classList.add('busy')}
+function paintScene(){
+let b=$('stage').getBoundingClientRect();if(!b.width||!b.height)return
+let ratio=prefs.light?1:Math.min(2,Math.max(1.5,devicePixelRatio||1)),w=Math.round(b.width*ratio),h=Math.round(b.height*ratio)
+if(scene.width!==w||scene.height!==h){panX*=w/Math.max(1,scene.width);panY*=h/Math.max(1,scene.height);scene.width=w;scene.height=h}
+ctx=scene.getContext('2d');ctx.lineCap=ctx.lineJoin='round';ctx.imageSmoothingQuality=prefs.light?'low':'high';scenePaint(s,w,h);sceneProps(s,w,h,false);environment()
+let {x,y,z}=sceneView();at(x,y,0,()=>doll(s),z,z);sceneProps(s,w,h,true);wakeWind()
+}
+function pointerState(){let [a,b=a]=[...hold.values()];return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,dist:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))}}
+let drawPending=false
+scene.onpointerdown=e=>{if(hold.size>=2)return;if(e.isTrusted)scene.setPointerCapture(e.pointerId);hold.set(e.pointerId,{x:e.offsetX,y:e.offsetY});gesture={...pointerState(),panX,panY,z:zoomK,tap:hold.size===1}}
+scene.onpointermove=e=>{
+if(!hold.has(e.pointerId)||!gesture)return;hold.set(e.pointerId,{x:e.offsetX,y:e.offsetY});let p=pointerState(),g=gesture
+if(g.tap&&Math.hypot(p.x-g.x,p.y-g.y)<8)return;g.tap=false
+let w=scene.clientWidth,h=scene.clientHeight;zoomK=Math.min(3.8,Math.max(1,g.z*p.dist/g.dist));let m=zoomK/g.z
+let limit=(x,v)=>Math.max(-v,Math.min(v,x))
+panX=limit(p.x-w/2-(g.x-w/2-g.panX)*m,w*(zoomK-1)/2)
+panY=limit(p.y-h/2-(g.y-h/2-g.panY)*m,h*(zoomK-1)/2)
+if(!drawPending){drawPending=true;requestAnimationFrame(()=>{drawPending=false;redraw()})}}
+function pointerEnd(e){
+if(!hold.delete(e.pointerId))return
+if(hold.size){gesture={...pointerState(),panX,panY,z:zoomK,tap:false};return}
+if(gesture?.tap&&e.type==='pointerup'&&!$('stage').classList.contains('clean')){
+let v=sceneView(),x=Math.abs((e.offsetX*v.k-v.x)/v.z),y=(e.offsetY*v.k-v.y)/v.z
+if(x<112&&y>-19&&y<244)go(y<108&&s.bonnet>=0?'bonnet':y<135||x>75?'heads':'expr')
+else if(x<74&&y>520&&y<614)go(s.boots>=0?'boots':'shoes')
+else if(x>111&&x<196&&y>350&&y<476&&s.bag>=0&&e.offsetX*v.k<v.x)go('bag');else if(x<(s.suit==='gown'?145:107)&&y>245&&y<(s.suit==='gown'?540:480))go(s.suit||(y>343?s.bottom:'tops'))}
+gesture=null;wakeWind()}
+scene.onpointerup=scene.onpointercancel=scene.onlostpointercapture=pointerEnd
+function zoomAt(x,y,scale){
+let w=scene.clientWidth,h=scene.clientHeight,old=zoomK;zoomK=Math.min(3.8,Math.max(1,zoomK*scale));let m=zoomK/old,limit=(v,b)=>Math.max(-b,Math.min(b,v))
+panX=limit(x-w/2-(x-w/2-panX)*m,w*(zoomK-1)/2);panY=limit(y-h/2-(y-h/2-panY)*m,h*(zoomK-1)/2);redraw()}
+scene.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.offsetX,e.offsetY,Math.exp(-Math.max(-80,Math.min(80,e.deltaY))*.003))},{passive:false})
+function zoomStep(d){zoomAt(scene.clientWidth/2,scene.clientHeight/2,d>0?1.35:1/1.35)}
+document.addEventListener('keydown',e=>{
+if(modal.open||!$('lobby').hidden||e.target.matches?.('input,select')||!(e.ctrlKey||e.metaKey))return
+let k=e.key.toLowerCase();if(k==='z'&&!e.shiftKey){e.preventDefault();undo()}else if(k==='y'||k==='z'){e.preventDefault();redo()}})
+function shuffle(one=false,seed=null){
+let o=clone(s),rand=n=>seed===null?Math.floor(Math.random()*n):((seed=(seed*1664525+1013904223)>>>0)%n)
+for(let k of one?[cat]:[s.suit||'tops',...(!s.suit?[s.bottom]:[]),'heads','hats','shoes','iris','expr','blush','room']){
+if(lockSet.has(k))continue
+if(k==='hats'&&['bonnet','band','crown'].some(t=>o[t]>=0&&lockSet.has(t)))continue;if(k==='expr'&&lockSet.has('lip')&&o.lip<0)o.lip=o.expr;let i=k==='room'?theme*10+rand(10):rand(countFor(k))
+if(k==='shoes'&&o.boots>=0&&lockSet.has('boots'))continue;if(!one&&dresses.includes(k)){o[k]=i;continue}
+let keepLip=o.lip;setItem(o,k,i);if(k==='expr'&&lockSet.has('lip'))o.lip=keepLip}
+snapshot();swap(o);modal.close()}
+function toolsMenu(){pop('코디 도구','<div class="line"><button onclick="activity()">놀이방</button><button onclick="finder()">옷장 검색</button><button onclick="quest()">미션 확인</button><button onclick="favouriteShelf()">전체 즐겨찾기</button><button onclick="favouriteShelf(true)">최근 사용</button><button onclick="shuffle()">랜덤 코디</button><button onclick="shuffle(true)">'+labels[cat]+'만 랜덤</button><button onclick="toggleLock()">'+labels[cat]+(lockSet.has(cat)?' 잠금 해제':' 랜덤 잠금')+'</button><button onclick="modal.close();redo()">다시 실행</button><button onclick="viewOptions()">화면 보기</button><button onclick="settings()">설정</button></div><p>랜덤 잠금 중 · '+([...lockSet].map(k=>labels[k]).join(', ')||'없음')+'</p>')}
+function toggleLock(){if(lockSet.has(cat))lockSet.delete(cat);else lockSet.add(cat);toolsMenu()}
+function today(){let day=Math.floor((Date.now()+9*3600000)/86400000);pop('오늘의 코디','<p>오늘은 '+['딸기 정원 피크닉','별빛 아래 무도회','첫 콘서트'][day%3]+'!</p><button class="accent" onclick="changeTheme('+day%3+');shuffle(false,'+day+')">추천 코디 입기</button>')}
+
+function snapshot(){undoForward=[];historyList.push(clone(s));if(historyList.length>70)historyList.shift()}
+function swap(o){s=o;theme=s.theme;looks[theme]=s;store();refresh()}
+function undo(){if(!historyList.length)return note('처음 모습이에요');undoForward.push(clone(s));swap(historyList.pop())}
+function setItem(o,k,i){if(k==='shoes')o.boots=-1;if(k==='shadow'&&o.shadowAlpha===0)o.shadowAlpha=70;if(k==='blush'&&o.blushPower===0)o.blushPower=70;
+o[k]=i;if(i>=0&&['crown','band','bonnet','hats'].includes(k))for(let x of ['crown','band','bonnet','hats'])if(x!==k)o[x]=-1;if(k==='bag'&&i>=0)o.plush=-1;if(k==='plush'&&i>=0)o.bag=-1;if(k==='shades'&&i>=0)o.glass=-1;if(k==='glass'&&i>=0)o.shades=-1;if(k==='crown'&&i>=0)o.hats=-1;if(k==='hats'&&i>=0)o.crown=-1;if(k==='mic')o.noMic=i<0;
+if(dresses.includes(k)){o.suit=k;o.coats=-1}
+if(['tops','skirts','pants'].includes(k)){o.suit=null;if(k!=='tops')o.bottom=k}
+if(k==='expr'&&!o.lockLip)o.lip=-1;if(k==='lip')o.lockLip=true
+}
+function choose(i){snapshot();if(['hats','glass','coats',...jewelKeys,...legwear].includes(cat)&&s[cat]===i)i=-1;setItem(s,cat,i);rememberItem(cat,i);store();redraw();highlight();colors();sfx('cloth');if(i>=0&&[...wear,'heads',...hairExtras].includes(cat))celebrate(cat)}
+function preview(cv,k,i){
+let o={...s};setItem(o,k,i);cv.width=216;cv.height=faceKeys.includes(k)&&k!=='glass'||k==='room'?216:164
+if(!withArt(k==='room'?[img.roomThumb[i]]:needs(o,false),()=>{cv.classList.remove('wait');paintThumb(cv,k,i,o)}))cv.classList.add('wait')}
+function paintThumb(cv,k,i,o){
+ctx=cv.getContext('2d');ctx.lineCap=ctx.lineJoin='round';ctx.imageSmoothingQuality='high';if(cv.height===216&&k!=='room')ctx.translate(0,26)
+if(jewels[k])return accessoryThumb(o,k,cv);if(k==='room')return background(i,216,216,true)
+if(k==='shoes'||legwear.includes(k)){if(k==='boots')return at(108,-511,0,()=>{for(let d of [-1,1])leg({...o,suit:'day'},d,feet,complexion(o),false)},1.09,1.09);if(k==='socks')o.boots=-1;
+o.suit='day';if(k==='tights')o.socks=-1
+let z=k==='shoes'?1.28:k==='socks'?.96:.74
+return at(108,k==='shoes'?-645:k==='socks'?-425:-294,0,()=>{for(let d of [-1,1])leg(o,d,feet,complexion(o),false)},z,z)}
+if(k==='glass')return at(108,83,0,()=>glasses(i,0),1.4,1.4)
+if(faceKeys.includes(k)){
+o.shades=-1;o.bonnet=-1;o.crown=-1;o.band=-1;if(k!=='glass')o.glass=-1
+if(k!=='expr'&&k!=='lip'){o.expr=0;o.closedEyes=0};if(k==='skin'||k==='shape')o.heads=s.heads
+o.suit=null;o.hats=-1
+if(['shadow','glitter','eyeform'].includes(k))return at(24,82,0,()=>face(o),2.45,2.45);let scale=k==='nose'?4.1:k==='lip'?3.55:k==='iris'?2:k==='shape'?.94:1.04
+return at(k==='iris'?38:108,k==='lip'?18:k==='nose'?48:80,0,()=>face(o),scale,scale)
+}
+let a=img[k][i],w=Math.min(195,150*a.width/a.height);if(k==='heads')return at(108,87,0,()=>portrait({...o,hats:-1,glass:-1,suit:null}),.53,.53);sprite(o,k,108,82-w*a.height/a.width/2,w)
+}
+const icons={shoes:'M4 11Q10 16 16 7L22 14Q24 16 30 17Q35 19 32 25H4Q2 19 4 11ZM4 21Q20 23 32 21M17 15L21 11M21 18L24 15',tops:'M11 5L3 10 6 17 11 14V27H25V14L30 17 33 10 24 5Q18 12 11 5Z',skirts:'M11 5H25L32 26H4ZM15 9L12 26M21 9L24 26M10 9H26',day:'M13 4Q18 10 23 4L30 9 26 14 23 12 31 27H5L13 12 10 14 6 9ZM13 13H23',pants:'M10 4H26L29 28H21L18 13 15 28H7ZM10 9H26',coats:'M13 4L5 9 2 25 8 26 11 14 10 28H26L25 14 28 26 34 25 31 9 23 4 18 12ZM18 12V27',hats:'M18 13Q2 0 4 15Q2 26 18 17Q34 26 32 15Q34 0 18 13ZM17 17L12 27M19 17L24 27',heads:'M7 19C0 0 36 -4 29 19L32 27 24 25Q18 31 12 25L4 27ZM9 18Q16 15 17 9Q20 15 27 16',face:'M5 16A13 13 0 1 0 31 16A13 13 0 1 0 5 16M13 14V16M23 14V16M14 20Q18 25 22 20',room:'M3 5H33V28H3ZM3 24L13 14 20 21 24 17 33 26M24 10A2 2 0 1 0 28 10A2 2 0 1 0 24 10',more:'M7 15h2M17 15h2M27 15h2'}
+Object.assign(icons,{
+wardrobe:'M12 4Q18 11 24 4L29 8L25 13L23 11L24 15Q29 19 31 27Q18 31 5 27Q7 20 12 15L13 11L11 13L7 8ZM12 15H24M16 16L14 25M20 16L22 25',
+iris:'M3 16Q18 -2 33 16Q18 34 3 16ZM12 15A6 6 0 1 0 24 15A6 6 0 1 0 12 15M16 15A2 2 0 1 0 20 15A2 2 0 1 0 16 15M7 12L4 9M13 9L12 5M22 9L24 5M28 12L31 9',
+make:'M6 28L6 14H16V28ZM8 14V7Q15 -2 14 7V14M20 28L24 15L29 17L24 29ZM24 15Q22 5 29 4Q37 4 29 17Z',
+brow:'M4 19Q16 5 32 14Q16 12 4 23Z',nose:'M17 6Q18 15 13 19Q11 24 21 23M24 19Q27 21 24 23',
+lip:'M3 16Q12 7 18 12Q24 7 33 16Q18 33 3 16ZM3 16Q18 20 33 16',
+blush:'M5 20Q18 10 31 20V25Q18 32 5 25ZM7 18Q0 3 18 3Q34 3 29 18M8 22Q18 26 28 22',
+glass:'M3 15A6 6 0 1 0 15 15A6 6 0 1 0 3 15M21 15A6 6 0 1 0 33 15A6 6 0 1 0 21 15M15 14Q18 11 21 14',
+skin:'M18 3C42 3 32 20 26 18Q18 16 19 24Q20 31 10 26C-1 19 4 3 18 3ZM11 12h2M18 8h2M24 11h2M10 18h2',
+shape:'M18 3Q33 3 30 17Q27 28 18 29Q9 28 6 17Q3 3 18 3ZM13 14V16M23 14V16M15 21Q18 24 21 21',
+expr:'M5 16A13 13 0 1 0 31 16A13 13 0 1 0 5 16M10 14Q13 10 16 14M20 14Q23 10 26 14M13 19Q18 28 23 19Z',
+album:'M5 5H29V28H5ZM10 5V28M20 22C0 9 19 9 20 14C23 8 36 12 20 22Z',reset:'M9 11A11 11 0 1 1 7 20M8 4V12H16'})
+function symbol(k){if(k==='jewel')return art(13);let n=['wardrobe','shoes','heads','face','iris','make','room','album','photo','back','reset'].indexOf(k);if(n>=0)return art(n);return '<svg aria-hidden="true" viewBox="0 0 36 32" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="'+(icons[k]||icons.wardrobe)+'"/></svg>'}
+function tabs(){
+let groups=[['wardrobe','의상',[dresses[theme],'tops','skirts','pants','coats']],['shoes','신발',['shoes','boots','socks','tights']],['heads','헤어',['heads','hats',...hairExtras]],['face','얼굴',['expr','shape','skin','nose']],['iris','눈매',['iris','eyeform','brow','glass']],['make','화장',['make','lip','blush','shadow','glitter']],['jewel','장식',jewelKeys.filter(k=>!hairExtras.includes(k))]]
+let row=groups.find(g=>g[2].includes(cat))||(dresses.includes(cat)?groups[0]:null)
+let tab=(k,title,link,selected)=>'<button type="button" aria-pressed="'+selected+'" class="'+(selected?'active':'')+'" onclick="go(\''+link+'\')">'+symbol(k)+'<span>'+title+(isNew(k)?'<sup> N</sup>':'')+'</span></button>'
+$('tabs').innerHTML=groups.map(g=>tab(g[0],g[1],g[2][0],row===g)).join('')
+let sub=$('sub')
+sub.innerHTML=''
+if(row&&row[2].length>1){
+let ks=row[2]
+if(row===groups[0])ks=[...ks,...dresses.filter(k=>!ks.includes(k))]
+sub.innerHTML=ks.map(k=>tab(k,labels[k],k,cat===k)).join('')
+for(let [i,b] of Array.from(sub.children).entries()){
+let k=ks[i];if(['shadow','glitter','eyeform'].includes(k)||jewels[k]||wear.includes(k)||legwear.includes(k)||k==='heads'){
+let cv=document.createElement('canvas');preview(cv,k,k==='glitter'?19:k==='shadow'?9:0);b.firstElementChild.replaceWith(cv)
+}}
+let active=sub.querySelector('.active');if(active){let x=active.offsetLeft,w=active.offsetWidth;if(x<sub.scrollLeft||x+w>sub.scrollLeft+sub.clientWidth)sub.scrollLeft=x-(sub.clientWidth-w)/2}
+}else sub.innerHTML='<span>✦　'+labels[cat]+'　·　'+(cat==='room'?'30':'20')+'종　✦</span>'
+for(let k of ['room','album','reset']){let el=$(k+'Shortcut');el.innerHTML=symbol(k)+({room:'배경',album:'앨범',reset:'초기화'})[k];el.classList.toggle('active',cat===k)}
+}
+
+
+function go(k){clearNew(k);zoomK=1;panX=panY=0;lens='auto';if(k==='room')favoritesOnly=false;modal.close();cat=k;refresh()}
+function art(n){return '<img class="art" alt="" draggable="false" src="'+pictures[n]+'">'}
+const heart='<svg class="heart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 21C10 19 2 14 2 8A5.5 5.5 0 0 1 12 5A5.5 5.5 0 0 1 22 8C22 14 14 19 12 21Z"/></svg>'
+let favoritesOnly=false,liked=new Set()
+try{liked=new Set(JSON.parse(localStorage[previewMode?'ribbonDevHearts':'ribbonHearts']||'[]'))}catch{}
+function like(i,btn){
+let key=cat+i
+if(liked.has(key))liked.delete(key);else liked.add(key)
+try{localStorage[previewMode?'ribbonDevHearts':'ribbonHearts']=JSON.stringify([...liked])}catch{note('이번에만 표시됩니다')}
+btn.classList.toggle('active',liked.has(key));btn.setAttribute('aria-pressed',liked.has(key))
+if(favoritesOnly){let p=$('grid').scrollTop;refresh();$('grid').scrollTop=p}
+}
+function toggleLikes(){favoritesOnly=!favoritesOnly;refresh()}
+const itemNames=Object.fromEntries(Object.entries({"day":"딸기 피크닉|분홍 솜사탕|토끼 선장|잼 가게 앞치마|데님 토끼|소풍 바구니|체리 축제|가을 탐정|토끼 정원|보랏빛 꽃밭|숲속 체크|데이지 소다|로즈 티타임|레몬꽃 체크|해바라기 꿀|딸기 주머니|민트 화원|라벤더 코르셋|파랑새 정원|언덕 위의 집","skirts":"딸기 체크|네이비 스쿨|장미 케이크|꽃잎 데님|민트 데이지|라일락 보석|장미 화원|클래식 타탄|버터 리본|하늘 별사탕|복숭아 캉캉|산딸기 리본|은하수 자수|라벤더 체크|보랏빛 들꽃|로즈 코르셋|새벽 데이지|초콜릿 프릴|노을 별빛|분홍 튤립","coats":"로즈 볼레로|데님 재킷|벚꽃 조끼|겨울 여왕|다람쥐 탐정|꿀빛 케이프|초원 조끼|보라 망토|별빛 야구점퍼|장미 숄|겨울 별망토|카라멜 레이스|라일락 케이프|선원 조끼|복숭아 후드|왕실 망토|숲속 후드|크림 프릴|들꽃 데님|체크 망토","hats":"산딸기 꽃핀|초승달 왕관|분홍 별핀|체크 왕리본|꽃자수 레이스|수정 나비|얼음 왕관|해바라기|체리 두 알|루비 왕관|아기 토끼|진주 조개|복숭아꽃|솜방울|하트 보석|천사 깃털|금빛 음표|푸른 보석|장미 한 송이|눈 결정","idol":"첫 무대|바다의 노래|레드 퍼레이드|라벤더 왈츠|블랙 다이아|딸기 팬미팅|민트 나비|캠퍼스 스타|핑크 하트|하늘 궁전|레몬 소다|별자리 요정|오로라 팝|장미 콘서트|포도 사탕|한밤의 멜로디|얼음 리본|복숭아 앙코르|라임 체크|무지개 쇼","gown":"보랏빛 달|장미 궁전|푸른 성|황금 나비|비취 정원|진홍 여왕|별이 뜬 밤|눈의 궁전|벚꽃 무도회|딸기 왕국|백조의 호수|공작 정원|살구 꽃잎|등나무 요정|봄의 왈츠|무지개 구름|복숭아 궁전|은빛 달|숲의 여왕|진주 신부","shoes":"딸기 메리제인|보라 리본|별빛 하이탑|꽃잎 구두|하늘 운동화|밤색 부츠|데이지 구두|민트 운동화|자수정 리본|핑크 발레화|별밤 구두|곰돌이 부츠|숲속 리본|진주 구두|체리 운동화|라일락 하이탑|장미 구두|데님 슬립온|토끼 슬리퍼|하트 구두","tops":"딸기 니트|빨간 나비넥타이|체크 퍼프|크림 니트|마린 리본|장미 블라우스|캠퍼스 셔츠|야구 점퍼|분홍 프릴|포도 리본|파란 체크|복숭아 니트|라일락 셔츠|체리 퍼프|푸른 왕리본|하늘 코르셋|무지개 곰|로즈 카라|체크 가디건|세일러 카라","pants":"리본 와이드|체크 와이드|장미 반바지|별 토끼|카고 팬츠|달빛 조거|데이지 진|체리 반바지|보라 조거|정원 레이스|핑크 카고|소풍 체크|초콜릿 체크|딸기 데님|꿀빛 레이스|숲속 카고|사탕 줄무늬|밤하늘 데님|라벤더 반바지|핑크 나팔바지","glass":"금빛 동그라미|로즈 타원|꽃잎 안경|카라멜 사각|하트 렌즈|팔각 골드|버건디 캣아이|은빛 타원|꿀빛 사각|보라 나비|루비 장식|하늘 리본|장미 덩굴|흑진주|민트 라운드|산호빛 원형|네이비 사각|호박석|자두 타원|진주 날개","bag":"딸기 점심|진주 조개|닻과 리본|꽃바구니|보랏빛 달|황금 마차|눈꽃|장미 한 송이|곰돌이|토끼|고양이|개구리|검은 별|디스코볼|핑크 하트|헤드폰|데이지|체리 두 알|꿀벌|빈티지 여행","bonnet":"딸기 챙모자|꽃 밀짚모자|선장 모자|보라 베레모|루비 보닛|눈꽃 털모자|장미 챙모자|별빛 마법사|고양이 비니|토끼 귀|곰돌이 비니|버섯 요정|은빛 캡|실크햇|핑크 뉴스보이|하늘 야구모자|체크 벙거지|병아리 우비|꼬마 셰프|딸기 털모자"}).map(([k,v])=>[k,v.split('|')]))
+function itemTitle(k,i){return itemNames[k]?.[i]||(k==='eyeform'?eyeNames[i]:k==='expr'?moodNames[i]:labels[k]+' '+(i+1))}
+function highlight(){
+let picked=cat==='lip'&&s.lip<0?s.expr:s[cat];if(cat==='shoes'&&s.boots>=0)picked=-1;if(cat==='shadow')picked=s.shadow??s.make;if(cat==='glitter')picked=s.glitter??(s.make>9?4:0);if((cat==='tops'&&s.suit)||(dresses.includes(cat)&&s.suit!==cat)||(['skirts','pants'].includes(cat)&&(s.suit||s.bottom!==cat)))picked=-1
+for(let b of $('grid').querySelectorAll('.item')){let chosen=+b.dataset.i===picked;b.classList.toggle('pick',chosen);b.setAttribute('aria-pressed',chosen)}
+}
+function refresh(){$('edits')?.remove();
+document.body.style.setProperty('--ink',inks[theme]);document.body.style.setProperty('--light',['#ffe4e5','#f2dff8','#ffdeed'][theme])
+$('title').textContent=names[theme]
+$('home').innerHTML=art(11);$('photo').innerHTML=art(8);$('back').innerHTML=art(9)+'이전'
+$('favorites').innerHTML=heart+'즐겨찾기';$('favorites').classList.toggle('active',favoritesOnly);$('favorites').setAttribute('aria-pressed',favoritesOnly)
+$('barIcon').innerHTML=art(12);$('category').textContent=labels[cat]
+tabs();redraw()
+let grid=$('grid');grid.replaceChildren()
+for(let i=0;i<countFor(cat);i++){
+let fav=liked.has(cat+i);if(favoritesOnly&&!fav)continue
+let tile=document.createElement('div'),btn=document.createElement('button'),cv=document.createElement('canvas'),f=document.createElement('button')
+tile.className='tile';btn.className='item';btn.dataset.i=i;btn.title=itemTitle(cat,i);btn.setAttribute('aria-label',btn.title);btn.append(cv);if(itemNames[cat]||cat==='expr'||cat==='eyeform'){let tag=document.createElement('span');tag.className='tagName';tag.textContent=btn.title;btn.append(tag)}btn.onclick=()=>choose(i)
+f.innerHTML=heart;f.className='fav'+(fav?' active':'');f.setAttribute('aria-label',btn.title+' 즐겨찾기');f.setAttribute('aria-pressed',fav);f.onclick=()=>like(i,f)
+tile.append(btn,f);grid.append(tile);preview(cv,cat,i)}
+$('count').textContent=grid.children.length+'개'
+if(!grid.children.length)grid.innerHTML='<div id="empty">아직 찜한 '+labels[cat]+' 아이템이 없어요.<br><button class="primary" style="border-radius:2em;padding:.4em 1.2em;margin-top:1em" onclick="toggleLikes()">전체 보기</button></div>'
+highlight();grid.scrollTop=0
+let pick=grid.querySelector('.pick');if(pick&&pick.parentNode.offsetTop+pick.offsetHeight>grid.clientHeight)grid.scrollTop=pick.parentNode.offsetTop-3
+let active=$('sub').querySelector('.active');if(active)$('sub').scrollLeft=active.offsetLeft-$('sub').offsetLeft-$('sub').clientWidth/2+active.clientWidth/2
+colors()
+}
+function lookTab(){return s.suit||'tops'}
+function unequip(){if(s[cat]>=0)choose(s[cat]);else if(cat==='mic'){snapshot();s.noMic=true;store();refresh()}}
+function hatTint(){pop('장식 색상','<div class="line">'+['#fff1da','#f6cd73','#ff9eba','#c53640','#be96cd','#94b9db','#9db087','#75615b'].map((v,i)=>'<button style="background:'+v+';width:48px;height:48px" aria-label="색상 '+i+'" onclick="modal.close();tint('+i+')"></button>').join('')+'</div>')}
+let copiedColor=null,customKey=previewMode?'devColors':'closetColors',libraryColors={recent:[],star:[]}
+const validHex=v=>typeof v==='string'&&/^#[a-f0-9]{6}$/i.test(v)
+try{let d=JSON.parse(localStorage[customKey]);if(d)for(let k of ['recent','star'])libraryColors[k]=d[k].filter(validHex).slice(0,32)}catch{}
+function toHex(h,s,v){
+let a=h/60,b=v*s,c=b*(1-Math.abs(a%2-1)),p=[[b,c,0],[c,b,0],[0,b,c],[0,c,b],[c,0,b],[b,0,c]][Math.floor(a)%6]
+return '#'+p.map(n=>Math.round((n+v-b)*255).toString(16).padStart(2,'0')).join('')}
+function hueColor(o,k){let n=colorOf(o,k);return validHex(n)?n:dyes[n]||dyes[0]}
+function rememberColor(v,key='recent'){
+let list=libraryColors[key];libraryColors[key]=[v,...list.filter(c=>c!==v)].slice(0,key==='star'?32:12)
+try{localStorage[customKey]=JSON.stringify(libraryColors)}catch{}}
+function applyColor(v){if(v!==0&&!validHex(v))return;modal.close();if(v)rememberColor(v);tint(v)}
+function swatchGroup(values){return '<div class="swatches">'+values.map(v=>'<button style="background:'+v+'" aria-label="'+v+'" onclick="pickHex(\''+v+'\')"></button>').join('')+'</div>'}
+function changePalette(k){
+let n=k===0?32:24
+let list=k===3?libraryColors.recent:k===4?libraryColors.star:Array.from({length:n},(_,i)=>toHex(360*(i%(n/2))/(n/2),[.55,.24,.88][k],i<n/2?1:[.72,.9,.76][k]))
+$('swatches').innerHTML=list.length?swatchGroup(list):'<p>저장한 색이 없어요.</p>'
+$('palTabs').querySelectorAll('button').forEach((el,i)=>el.classList.toggle('selected',i===k))}
+function pickHex(v){
+$('chosen').value=v;let a=rgbOf(v).map(x=>x/255),[r,g,b]=a,m=Math.max(...a),d=m-Math.min(...a)
+$('hue').value=d===0?0:((m===r?(g-b)/d:m===g?(b-r)/d+2:(r-g)/d+4)*60+360)%360
+$('sat').value=m?100*d/m:0;$('val').value=m*100;$('hex').textContent=v.toUpperCase()}
+function slideHex(){let v=toHex(+$('hue').value,+$('sat').value/100,+$('val').value/100);$('chosen').value=v;$('hex').textContent=v.toUpperCase()}
+function palette(){
+if(!equipped(s,cat))return note('먼저 아이템을 착용해 주세요')
+pop(labels[cat]+' 색상','<div class="line" id="palTabs">'+['기본','파스텔','비비드','최근','즐겨찾기'].map((v,i)=>'<button onclick="changePalette('+i+')">'+v+'</button>').join('')+'</div><div id="swatches"></div><div class="line"><input type="color" id="chosen" aria-label="직접 색상 선택" oninput="pickHex(this.value)"><b id="hex"></b><button onclick="rememberColor($(\'chosen\').value,\'star\');changePalette(4)">♡ 추가</button><button onclick="copiedColor=$(\'chosen\').value;this.textContent=\'복사됨\'">복사</button>'+(copiedColor?'<button onclick="pickHex(copiedColor)">붙여넣기</button>':'')+'</div>'+['hue','sat','val'].map((k,i)=>'<label class="tone">'+['색상','채도','밝기'][i]+'<input type="range" id="'+k+'" max="'+(i?100:359)+'" oninput="slideHex()"></label>').join('')+'<div class="line"><button onclick="applyColor(0)">원래 색</button><button class="selected" onclick="applyColor($(\'chosen\').value)">선택한 색 적용</button></div>')
+pickHex(hueColor(s,cat));changePalette(0)}
+function colors(){
+let a=$('colors'),link=(fn,title)=>'<button class="utility" onclick="'+fn+'()">'+title+'</button>'
+if(legwear.includes(cat)){a.innerHTML=link('palette','색상표')+link('unequip','벗기');return}if(cat==='bonnet'){a.innerHTML=link('adjustJewel','위치 · 크기')+link('resetCap','머리에 맞추기')+link('unequip','벗기');return}if(cat==='glove'){a.innerHTML=link('unequip','벗기');return}if(jewels[cat]){a.innerHTML=link('adjustJewel','위치 · 크기')+link('unequip','벗기');return}
+if(faceKeys.includes(cat)||cat==='hats'){a.innerHTML=link('featureOptions','세부 조정')+(['hats','glass'].includes(cat)?link('unequip','벗기'):link('myCloset','옷장'))+(cat==='hats'?link('palette','색상'):'');return}
+if(cat==='room'){a.innerHTML=link('roomDesign','방 꾸미기')+link('roomOptions','배경 효과');return}
+let v=hueColor(s,cat);a.innerHTML='<button class="utility moretone" onclick="palette()"><i style="background:'+v+'"></i>색상표</button>'+link('originalColor','원래 색')+(cat==='heads'?link('hairLab','미용실'):link('studio','꾸미기'))+(cat==='coats'?link('unequip','벗기'):'')}
+function originalColor(){if(!equipped(s,cat))return note('아이템을 먼저 입어 주세요');tint(0);if(s.paint)delete s.paint[cat+':'+s[cat]];if(cat==='heads'&&s.hairPaint)delete s.hairPaint[s.heads];store();refresh()}
+
+function pop(title,body){modal.scrollTop=0;modal.innerHTML='<h2>'+title+'</h2>'+body+'<div class="pop"><button aria-label="닫기" onclick="modal.close()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6L18 18M18 6L6 18"/></svg></button></div>';modal.autofocus=true;if(!modal.open)modal.showModal();modal.setAttribute('aria-label',title);modal.scrollTop=0}
+function resetLook(){editing=-1;favoritesOnly=false;snapshot();cat=dresses[theme];swap(fresh(theme));modal.close()}
+function themes(){
+pop('리본 옷장','<div id="themes">'+names.map((n,i)=>'<button onclick="changeTheme('+i+')"><canvas width="320" height="420"></canvas>'+n+'</button>').join('')+'</div><div class="pop"><button onclick="album()">저장한 코디</button></div>')
+$('themes').querySelectorAll('canvas').forEach((cv,i)=>render(cv,looks[i]))
+}
+function changeTheme(t){editing=-1;play();undoForward=[];zoomK=1;panX=panY=0;lens='auto';favoritesOnly=false;theme=t;historyList=[];cat=looks[t].suit||'tops';swap(looks[t]);modal.close();playSong()}
+let camera={shape:0,cut:false,size:1440,frame:0,stamps:[],stamp:13}
+function photo(){let c=camera
+pop('코디 스튜디오','<canvas id="snap" aria-label="스티커를 붙일 사진"></canvas><div class="line">'+['정사각','세로','가로'].map((v,i)=>'<button class="'+(i===c.shape?'selected':'')+'" onclick="camera.shape='+i+';photo()">'+v+'</button>').join('')+'<button onclick="camera.cut=!camera.cut;photo()">'+(c.cut?'투명 배경':'배경 포함')+'</button><button onclick="camera.size=camera.size===1440?2560:1440;photo()">'+c.size+'px</button></div><div class="line"><button onclick="camera.frame=(camera.frame+1)%4;photo()">액자 · '+['없음','딸기','라벤더','골드'][c.frame]+'</button>'+[...new Set([12,13,14,0,3,...journal.badges])].map((n,i)=>'<button class="'+(c.stamp===n?'selected':'')+'" aria-label="'+(['리본','별','하트','드레스','인형'][i]||'선물 '+i)+' 스티커" onclick="camera.stamp='+n+';photo()">'+art(n)+'</button>').join('')+'<button onclick="camera.stamps.pop();paintSnap()">하나 지우기</button></div><div class="line">'+(c.friend?'<button onclick="camera.friend=null;photo()">혼자 찍기</button>':'<button onclick="friendsMenu()">친구와 사진</button>')+'</div><p>사진을 톡 누르면 스티커가 붙어요.</p><button class="accent" onclick="downloadPhoto()">사진 저장</button>')
+$('snap').onclick=e=>{if(c.stamps.length>=32)return;let r=e.currentTarget.getBoundingClientRect();c.stamps.push([c.stamp,(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]);paintSnap()}
+paintSnap()}
+let stickers={}
+async function paintSnap(){
+let cv=$('snap'),c=camera;if(!cv)return
+await Promise.all([...needs(s),...(c.friend?needs(c.friend,false):[])].map(fetchArt));if($('snap')!==cv)return
+let {shape,size,cut,frame}=c,w=cv.width=shape===1?size*5/8:size,h=cv.height=shape===2?size*5/8:size
+ctx=cv.getContext('2d');ctx.lineCap=ctx.lineJoin='round';ctx.imageSmoothingQuality='high';if(!cut){scenePaint(s,w,h);sceneProps(s,w,h,false)}
+let z=Math.min(w/(c.friend?838:420),h/715);at(w/2-(c.friend?205*z:0),(h-645*z)*.5,0,()=>doll(s),z,z);if(c.friend)at(w/2+205*z,(h-645*z)*.5,0,()=>doll(c.friend),z,z)
+if(!cut)sceneProps(s,w,h,true);let g=ctx,r=Math.min(w,h)
+if(frame){g.strokeStyle=['','#f998a9','#b38acb','#e3bf75'][frame];g.lineWidth=r*.042;g.strokeRect(0,0,w,h);g.strokeStyle='#fff7eb';g.lineWidth=r*.004;g.setLineDash([r*.009,r*.006]);g.strokeRect(r*.011,r*.011,w-r*.022,h-r*.022);g.setLineDash([])}
+let seq=cv.seq=(cv.seq||0)+1
+for(let [n,x,y] of c.stamps){let a=await(stickers[n]??=decode(pictures[n]));if(cv.seq!==seq)return;g.drawImage(a,x*w-r*.075,y*h-r*.075,r*.15,r*.15)}}
+async function downloadPhoto(){sfx('shutter');await paintSnap();let cv=$('snap');if(!cv)return;cv.toBlob(blob=>{if(!blob)return;let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='RibbonCloset-'+Date.now()+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)});if(!prefs.quiet&&!prefs.light)cv.animate([{opacity:.35},{opacity:1}],{duration:260})}
+
+let albumMode='all',editing=-1
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
+function saveLook(){
+let label=editing>=0&&book[editing]?book[editing].name||names[theme]:names[theme]+' '+(book.length+1)
+pop('코디 저장','<input id="lookName" maxlength="32" aria-label="코디 이름" value="'+esc(label)+'"><div class="line"><button onclick="recordLook(-1)">새 코디로 저장</button>'+(editing>=0&&book[editing]?'<button onclick="recordLook(editing)">기존 코디에 덮어쓰기</button>':'')+'</div>')
+}
+function recordLook(i){
+let a=clone(s),old=book.slice();a.name=$('lookName').value.trim()||names[theme];a.date=new Date().toLocaleDateString('ko-KR');a.star=i>=0&&!!book[i]?.star
+if(i<0)book.unshift(a);else book[i]=a
+if(!store()){book=old;pop('저장 공간 부족','<p>백업 파일을 내려받고 보관함을 정리해 주세요.</p><button class="chip" onclick="backup()">백업하기</button>');return}
+discover();editing=Math.max(0,i);modal.close();celebrate('saved');note('코디를 저장했어요 ♡')
+}
+function starLook(i){book[i].star=!book[i].star;if(!store())book[i].star=!book[i].star;album()}
+function removeLook(i,yes=false){
+if(!yes){pop('이 코디를 지울까요?','<p>'+esc(book[i].name||names[book[i].theme])+'</p><div class="line"><button onclick="album()">취소</button><button onclick="removeLook('+i+',true)">삭제</button></div>');return}
+let old=book.slice();book.splice(i,1);if(!store())book=old;editing=-1;album()
+}
+function album(filter=albumMode,page=0){
+albumMode=filter
+let ids=book.map((o,i)=>i).filter(i=>filter==='all'||(filter==='star'?book[i].star:book[i].theme===Number(filter)))
+let tabs=['전체','♥',...names].map((n,i)=>{let k=['all','star','0','1','2'][i];return '<button class="'+(k===filter?'selected':'')+'" onclick="album(\''+k+'\')">'+n+'</button>'}).join('')
+let rows=ids.slice(page*6,page*6+6)
+pop('코디 앨범','<div class="line">'+tabs+'</div><div id="themes">'+rows.map(i=>'<div><button onclick="recall('+i+')"><canvas width="300" height="360"></canvas>'+esc(book[i].name||names[book[i].theme])+'</button><small style="display:block">'+esc(book[i].date||'')+'</small><div class="line"><button aria-label="즐겨찾기" onclick="starLook('+i+')">'+(book[i].star?'♥':'♡')+'</button><button onclick="compareLook('+i+')">비교</button><button onclick="removeLook('+i+')">삭제</button></div></div>').join('')+'</div>'+(rows.length?'':'<p>이곳에 저장한 코디가 없어요.</p>')+'<div class="line">'+(page?'<button onclick="album(albumMode,'+(page-1)+')">이전</button>':'')+(ids.length>(page+1)*6?'<button onclick="album(albumMode,'+(page+1)+')">다음</button>':'')+'</div><div class="line"><button onclick="codeBox()">코디 코드</button><button onclick="sendBackup()">다른 기기로 보내기</button><button onclick="backup()">백업 내려받기</button><button onclick="document.getElementById(\'restore\').click()">백업 불러오기</button><input type="file" hidden accept=".json,.txt" id="restore" onchange="importLooks(this.files[0])"></div>')
+modal.querySelectorAll('canvas').forEach((cv,j)=>render(cv,book[rows[j]]))}
+function compareLook(i){pop('지금 코디와 저장한 코디','<div class="compare"><canvas width="480" height="600"></canvas><canvas width="480" height="600"></canvas></div><div class="line"><button onclick="album()">앨범으로</button><button onclick="recall('+i+')">불러오기</button></div>');modal.querySelectorAll('canvas').forEach((cv,j)=>render(cv,j?book[i]:s))}
+function recall(i){changeTheme(book[i].theme);snapshot();editing=i;cat=book[i].suit||'tops';swap(clone(book[i]))}
+function backupText(){return JSON.stringify({format:'ribbon-2',journal,libraryColors,looks,book,liked:[...liked],theme})}
+async function sendBackup(){
+let file=new File([backupText()],'RibbonCloset.json',{type:'application/json'}),text=new File([backupText()],'RibbonCloset.txt',{type:'text/plain'})
+for(let f of [file,text])if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f],title:'리본 옷장 백업'})}catch(e){if(e.name!=='AbortError')backup()}return}
+backup();note('백업 파일을 내려받았어요. 다른 기기에서 백업 불러오기를 눌러 주세요.')}
+// 코디 한 벌을 글자로 바꿔 메신저로 보내고, 다른 기기에서 붙여 넣습니다
+async function squeeze(text,mode){
+let st=mode==='in'?new DecompressionStream('deflate-raw'):new CompressionStream('deflate-raw')
+let bytes=mode==='in'?Uint8Array.from(atob(text.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0)):new TextEncoder().encode(text)
+let out=new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(st)).arrayBuffer())
+if(mode==='in')return new TextDecoder().decode(out)
+let raw='';for(let i=0;i<out.length;i+=4096)raw+=String.fromCharCode(...out.subarray(i,i+4096));return btoa(raw).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+async function lookCode(o){
+let base=fresh(o.theme),small={theme:o.theme};for(let k in o)if(!['star','date'].includes(k)&&JSON.stringify(o[k])!==JSON.stringify(base[k]))small[k]=o[k]
+return 'RIBBON:'+await squeeze(JSON.stringify(small),'out')}
+async function readCode(text){
+let m=/RIBBON:([\w-]+)/.exec(text);if(!m||m[1].length>60000)throw Error('code')
+let o=JSON.parse(await squeeze(m[1],'in'));return validateLook({...fresh([0,1,2].includes(o.theme)?o.theme:0),...o})}
+async function codeBox(){
+pop('코디 코드','<p>지금 입은 코디를 글자로 바꿨어요. 복사해서 다른 기기에 보내고, 그 기기에서 붙여 넣으면 똑같이 입을 수 있어요.</p><textarea id="codeOut" readonly aria-label="지금 코디 코드"></textarea><div class="line"><button class="selected" onclick="copyCode()">코드 복사</button></div><textarea id="codeIn" aria-label="받은 코디 코드" placeholder="받은 코드를 여기에 붙여 넣어 주세요"></textarea><div class="line"><button onclick="wearCode()">받은 코디 입기</button><button onclick="album()">앨범으로</button></div>')
+let code;try{code=await lookCode(s)}catch{code='이 브라우저에서는 코드를 만들 수 없어요.'}if($('codeOut'))$('codeOut').value=code}
+async function copyCode(){let box=$('codeOut');try{await navigator.clipboard.writeText(box.value);note('코드를 복사했어요')}catch{box.focus();box.select();note('선택된 글자를 복사해 주세요')}}
+async function wearCode(){
+try{let o=await readCode($('codeIn').value);changeTheme(o.theme);snapshot();cat=o.suit||'tops';swap(o);note('받은 코디를 입었어요 ♡')}
+catch{note('코드를 다시 확인해 주세요')}}
+function backup(){
+let link=document.createElement('a');link.download='RibbonCloset-'+Date.now()+'.json';let url=URL.createObjectURL(new Blob([backupText()],{type:'application/json'}));link.href=url;link.click();setTimeout(()=>URL.revokeObjectURL(url),60000)}
+function validateLook(o){
+if(!o||![0,1,2].includes(o.theme)||![null,...dresses].includes(o.suit)||!['skirts','pants'].includes(o.bottom))throw Error('format')
+let a=fresh(o.theme);safePaint(o,a);a.objects=validateProps(o);
+for(let k of ['room',...wear,'heads',...faceKeys]){let v=o[k];if(['eyeform','shadow','glitter'].includes(k)&&v==null)continue;if(!Number.isInteger(v)||v<(['hats','glass','lip','coats'].includes(k)?-1:0)||v>=(k==='room'?30:20))throw Error(k);a[k]=v}
+for(let [k,[lo,hi]]of Object.entries(options21))if(Number.isInteger(o[k])&&o[k]>=lo&&o[k]<=hi)a[k]=o[k];for(let [k,vals] of Object.entries({timeOfDay:[0,1,2,3],weather:[0,1,2,3,4,5],lightness:[70,85,100,115],blurBg:[0,2,5]}))if(vals.includes(o[k]))a[k]=o[k];for(let k of legwear)if(Number.isInteger(o[k])&&o[k]>=-1&&o[k]<20)a[k]=o[k];a.adjust={};a.noMic=!!o.noMic;for(let k of jewelKeys){if(Number.isInteger(o[k])&&o[k]>=-1&&o[k]<countFor(k))a[k]=o[k];let v=o.adjust?.[k];if(Array.isArray(v)&&v.length===5&&v.every((n,i)=>Number.isInteger(n)&&n>=[-18,-20,-40,60,-1][i]&&n<=[18,20,40,145,1][i])&&Math.abs(v[4])===1)a.adjust[k]=v}a.bottom=o.bottom;a.suit=o.suit;a.lockLip=!!o.lockLip;a.name=String(o.name||'').slice(0,32);a.star=!!o.star;a.date=String(o.date||'').slice(0,24)
+for(let [key,v] of Object.entries(o.tint||{}))if(/^[a-z]+:\d{1,2}$/.test(key)&&(validHex(v)||Number.isInteger(v)&&v>=0&&v<8))a.tint[key]=v
+return a}
+let pendingRestore
+async function importLooks(f){if(!f)return;try{if(f.size>8e6)throw Error();let d=JSON.parse(await f.text());if(d.format!=='ribbon-2'||!Array.isArray(d.looks)||d.looks.length!==3||!Array.isArray(d.book)||!Array.isArray(d.liked)||![0,1,2].includes(d.theme))throw Error()
+pendingRestore={journal:d.journal?cleanJournal(d.journal):null,palette:d.libraryColors,looks:d.looks.map(validateLook),theme:d.theme,book:d.book.map(validateLook),liked:d.liked.filter(k=>typeof k==='string'&&/^[a-z]+\d{1,2}$/.test(k))}
+if(pendingRestore.looks.some((o,i)=>o.theme!==i))throw Error()
+pop('백업 불러오기','<p>코디 '+d.book.length+'개를 앨범에 추가하고 테마별 현재 모습을 백업으로 바꿔요. 기존 모습도 앨범에 보관합니다.</p><button class="accent" onclick="restoreNow()">불러오기</button>')
+}catch{pendingRestore=null;pop('파일 확인','리본 옷장에서 저장한 백업 파일을 선택해 주세요.')}}
+function restoreNow(){
+if(!pendingRestore)return
+let d=pendingRestore,old=[looks,book,theme,liked];pendingRestore=null;book=[...d.book,...looks.map(clone),...book];looks=d.looks;theme=d.theme;liked=new Set([...liked,...d.liked])
+if(!store()){[looks,book,theme,liked]=old;pop('복원 중단','저장 공간이 부족해 기존 상태를 유지했어요.');return}
+try{localStorage[previewMode?'ribbonDevHearts':'ribbonHearts']=JSON.stringify([...liked])}catch{}
+if(d.journal){for(let k of ['badges','days','discovered'])journal[k]=[...new Set([...journal[k],...d.journal[k]])];journal.friends=[...journal.friends,...d.journal.friends].slice(0,12);keepJournal()}
+if(d.palette){for(let k of ['star','recent'])if(Array.isArray(d.palette[k]))libraryColors[k]=[...new Set([...libraryColors[k],...d.palette[k].filter(validHex)])].slice(0,k==='star'?32:12);try{localStorage[customKey]=JSON.stringify(libraryColors)}catch{}}
+changeTheme(theme);note('백업을 불러왔어요')}
+
+function decode(src){return new Promise((ok,no)=>{let im=new Image;im.onload=()=>{totalLoaded++;ok(im)};im.onerror=no;im.src=src})}
+const moodNames=['기본 미소','발랄한 윙크','눈웃음','깜짝','수줍은 윙크','울먹임','새침','장난','감동','활짝 웃음','뽀뽀','자신만만','반가움','두근두근','졸림','메롱','걱정','눈물','기대','애교']
+const moods=[[0,0,1,0],[-2,-.1,.96,.04],[-2,-.08,1,.09],[-4,-.06,1.09,0],[-1,.14,.88,-.05],[2,.19,.86,.14],[1,-.18,.84,-.07],[-4,-.2,1.06,.03],[-3,.11,1.04,.02],[-4,-.19,1,-.13],[2,.09,.77,.04],[1,-.23,.8,-.12],[-3,-.1,1.07,-.08],[-2,.08,1.05,.04],[2,.01,.61,-.12],[-1,.14,.78,.12],[1,.23,.83,.1],[0,.26,.83,-.15],[-4,.03,1.05,-.02],[0,.22,.93,.15]]
+const options21={closedEyes:[0,1,0,'두 눈 감기'],chinWidth:[-10,10,0,'턱 너비'],chinLength:[-6,7,0,'턱 길이'],cheekWidth:[-8,8,0,'볼 너비'],forehead:[-5,5,0,'이마 폭'],earX:[-4,4,0,'귀 위치'],earSize:[75,115,100,'귀 크기'],shadowAlpha:[0,100,70,'섀도 농도'],lipGloss:[0,100,65,'입술 윤기'],lashes:[0,5,2,'속눈썹'],liner:[0,4,1,'아이라인'],pupil:[0,5,2,'동공 음영'],irisGlow:[0,5,2,'홍채 빛'],underEye:[0,5,1,'눈 밑'],eyeSize:[88,108,100,'눈 크기'],eyeXoff:[-4,4,0,'눈 간격'],eyeYOffset:[-4,4,0,'눈 높이'],eyeTilt:[-12,12,0,'눈꼬리'],eyeRound:[78,106,100,'눈 세로폭'],browHeight:[-5,5,0,'눈썹 높이'],blushPower:[0,100,70,'볼터치 농도'],freckles:[0,3,0,'주근깨'],spark:[0,3,0,'눈 반짝임'],lipColor:[0,20,0,'입술 색'],browTone:[0,8,0,'눈썹 색'],tear:[0,2,0,'눈물'],cheekArt:[0,4,0,'볼 스티커'],maskX:[-10,10,0,'장식 좌우'],maskY:[-12,12,0,'장식 높이'],maskSize:[75,125,100,'장식 크기'],maskAngle:[-30,30,0,'장식 회전'],glassScale:[90,110,100,'안경 크기'],glassY:[-6,6,0,'안경 높이']}
+function featureOptions(){
+let keys=cat==='iris'?['lashes','liner','pupil','irisGlow','underEye','spark','eyeSize','eyeTilt','eyeRound','eyeXoff','eyeYOffset','browTone','browHeight']:cat==='hats'?['maskX','maskY','maskSize','maskAngle']:cat==='glass'?['glassScale','glassY']:cat==='shape'?['chinWidth','chinLength','cheekWidth','forehead','earX','earSize']:['make','lip','blush','shadow','glitter'].includes(cat)?['blushPower','lipColor','shadowAlpha','lipGloss','freckles','cheekArt','tear']:['expr','shape','skin','nose'].includes(cat)?['closedEyes','eyeSize','eyeXoff','eyeYOffset','browHeight','tear']:['eyeSize','eyeXoff','eyeYOffset','eyeTilt','eyeRound','browHeight','browTone','spark']
+let ui=keys.map(k=>{let [min,max,base,title]=options21[k],n=s[k]??base;return '<label>'+title+'<input aria-label="'+title+'" type="range" min="'+min+'" max="'+max+'" value="'+n+'" oninput="adjustFeature(\''+k+'\',this)"><output>'+n+'</output></label>'}).join('')
+$('edits')?.remove();let box=document.createElement('section');box.id='edits';box.innerHTML='<div class="line"><strong>'+labels[cat]+' 조정</strong><button onclick="resetOptions()">기본값</button><button onclick="closeFeatures()">완료</button></div>'+ui+'<div class="line">'+(faceKeys.includes(cat)?'<button onclick="toggleLip()">'+(s.lockLip?'입모양 고정 해제':'입모양 고정')+'</button><button onclick="clearFace()">민낯</button>':'')+'</div>'
+$('panel').append(box);snapshot()}
+function closeFeatures(){$('edits')?.remove();store();refresh()}
+function adjustFeature(k,el){s[k]=Number(el.value);el.nextElementSibling.value=el.value;redraw();store()}
+function resetOptions(){for(let el of $('edits').querySelectorAll('input')){let k=Object.keys(options21).find(v=>options21[v][3]===el.getAttribute('aria-label'));s[k]=options21[k][2]}closeFeatures()}
+function toggleLip(){s.lockLip=!s.lockLip;s.lip=s.lockLip?(s.lip<0?s.expr:s.lip):-1;closeFeatures()}
+function clearFace(){Object.assign(s,{make:0,glitter:0,shadow:0,blushPower:0,lipColor:0,freckles:0,cheekArt:0,tear:0});closeFeatures()}
+function decorateCheek(o,d){
+if(o.freckles)for(let j=0;j<o.freckles*3;j++)oval(36+(j*7+d*2)%17,17+(j*5)%9,.72,.63,'#8745268c')
+if(o.cheekArt&&d===1)at(48,21,.15,()=>ctx.drawImage(stampImgs[o.cheekArt-1],-6,-6,12,12))
+}
+let stampImgs=[]
+
+let visibleBlink=false,blinkTimer,offlineLabel='연결 중',lastEffect=''
+function scenePaint(o,w,h){
+let {lightness=100,timeOfDay=0,blurBg=0}=o
+ctx.save();if(blurBg||lightness!==100)ctx.filter='blur('+Math.round(blurBg*w/540)+'px) brightness('+lightness+'%)'
+let extra=Math.ceil(blurBg*w/210)
+ctx.translate(-extra,-extra);background(o.room,w+extra*2,h+extra*2);ctx.restore()
+if(timeOfDay){let g=ctx.createLinearGradient(0,0,0,h)
+g.addColorStop(0,['','#ffeed06b','#ff9c5969','#25205ba8'][timeOfDay]);g.addColorStop(1,['','#fffea007','#ae295744','#58226964'][timeOfDay]);ctx.fillStyle=g;ctx.fillRect(0,0,w,h)}
+}
+function environment(){
+let el=$('weatherLayer'),kind=prefs.light||prefs.quiet?0:s.weather||0
+if(lastEffect===kind)return;lastEffect=kind;el.replaceChildren()
+for(let i=0;i<([0,18,28,19,3,8][kind]||0);i++){
+let b=document.createElement('i');b.className='fx fx'+kind;b.style.cssText='--left:'+((i*43+9)%100)+'%;--top:'+((i*47+13)%96)+'%;--duration:'+(kind===3?2+i%3:6+i%5)+'s;--delay:-'+(i*.79)+'s;--sz:'+(5+i%7)+'px;--idx:'+i
+if(kind===3)b.textContent='✦';if(kind===5)b.innerHTML=art(i%2?12:13);el.append(b)}
+}
+function field(k,v){if(s[k]===v)return;snapshot();s[k]=v;store();redraw();roomOptions()}
+function roomOptions(){
+let list=(k,names,vals)=>'<div class="line">'+names.map((n,i)=>'<button class="'+((s[k]??(k==='lightness'?100:0))===vals[i]?'selected':'')+'" onclick="field(\''+k+'\','+vals[i]+')">'+n+'</button>').join('')+'</div>'
+pop('배경 꾸미기',list('timeOfDay',['낮','아침','노을','밤'],[0,1,2,3])+list('weather',['효과 끄기','꽃잎','눈송이','별빛','무대 조명','리본 장식'],[0,1,2,3,4,5])+'<p>배경 밝기</p>'+list('lightness',['70%','85%','100%','115%'],[70,85,100,115])+'<p>배경 흐림</p>'+list('blurBg',['선명하게','은은하게','부드럽게'],[0,2,5])+(prefs.light||prefs.quiet?'<p>저사양 모드와 움직임 줄이기에서는 움직이는 효과를 쉬어요.</p>':'')+'<button class="accent" onclick="modal.close()">적용한 모습 보기</button>')}
+let windClock=0,windId=0
+function windAllowed(){return !document.hidden&&!prefs.quiet&&!prefs.light&&prefs.breeze&&!modal.open&&$('lobby').hidden&&!hold.size}
+function windFrame(t){
+let cv=$('wind'),g=cv.getContext('2d'),w=scene.clientWidth,h=scene.clientHeight
+if(!w||!h)return
+if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
+g.clearRect(0,0,w,h)
+let {x,y,z,k}=sceneView()
+g.save();g.translate(x/k,y/k);g.scale(z/k,z/k);g.lineCap=g.lineJoin='round'
+let gust=Math.sin(t*2.3)+.46*Math.sin(t*3.75+.4)
+let shade=colorOf(s,'heads'),hair=validHex(shade)?shade:['#864930','#c3864e','#b36167','#934224','#7b5484','#545577','#4e6652','#403338'][shade]||'#77402c'
+function curve(p,c,b){g.strokeStyle=c;g.lineWidth=b;g.stroke(new Path2D(p))}
+for(let d of [-1,1]){
+g.save();g.translate(0,173);g.scale(d,1)
+let toss=gust*d*3,le=[0,3,5,7,8,11,14].includes(s.heads)?68:31
+for(let j=0;j<3;j++){let h=le+j*4,tip=88+j*3+toss
+curve('M85 -35 C105 -5 78 11 '+tip+' '+(h-13)+' Q'+(tip+4)+' '+h+' '+(tip-5+toss)+' '+(h+6),j===1?hair+'98':hair+'55',j===1?1.25:.72)}
+g.restore()}
+if(s.suit||s.bottom==='skirts'){
+let hem=s.suit==='gown'?534:s.suit==='idol'?443:481,span=s.suit==='gown'?89:65
+for(let j=0;j<19;j++){
+let x=(j-9)*span/9,a=t*2.8-x*.018,dy=Math.cos(a)*1.8,yy=hem-10*(x/span)**2
+g.fillStyle='rgba(255,246,213,'+(.34+.22*Math.sin(a))+')'
+g.beginPath();g.ellipse(x+gust*1.25,yy+dy,1.6,1.8,0,0,Math.PI*2);g.fill()
+if(j%3===0)curve('M'+x+' '+(yy+dy)+'q'+(gust*1.9)+' -4 0 -9','#fff2dc82',.95)
+}
+}
+if(s.hats>=0&&![1,6,9].includes(s.hats)){
+let dir=[5,7,8,13].includes(s.heads)?-1:1,raised=[2,9,16].includes(s.heads)
+g.translate(dir*(raised?58:69)*(s.hairPaint?.[s.heads]?.vol||100)/100+(s.maskX||0),173+(raised?-94:-76)+(s.maskY||0));g.rotate((s.maskAngle||0)*.01745)
+for(let d of [-1,1]){
+let dx=d*10+gust*5,c=d===1?'#fcdfa4e0':'#fff7e4ce'
+curve('M0 7 C'+(d*7)+' 19 '+(dx-4)+' 22 '+dx+' 36',c,3)
+curve('M0 7 C'+(d*7)+' 19 '+(dx-4)+' 22 '+dx+' 36','#bb755964',.7)}}
+g.restore()}
+function wakeWind(){
+cancelAnimationFrame(windId)
+let cv=$('wind');if(!windAllowed()){cv.getContext('2d').clearRect(0,0,cv.width,cv.height);return}
+function tick(now){
+if(!windAllowed()){wakeWind();return}
+if(now-windClock>48){windFrame(now*.001);windClock=now}
+windId=requestAnimationFrame(tick)}
+windId=requestAnimationFrame(tick)}
+document.addEventListener('visibilitychange',wakeWind);modal.addEventListener('close',wakeWind)
+
+function blinkNext(){
+clearTimeout(blinkTimer)
+blinkTimer=setTimeout(()=>{
+if(!document.hidden&&!prefs.quiet&&!prefs.light&&prefs.blink&&$('lobby').hidden&&!modal.open&&hold.size===0){
+visibleBlink=true;redraw();setTimeout(()=>{visibleBlink=false;redraw()},130)}
+blinkNext()},3000+Math.random()*3200)}
+function celebrate(k){
+if(k==='saved')sfx('save');else if(['gown','idol'].includes(k))sfx('sparkle')
+if(prefs.quiet||prefs.light)return
+let host=$('burst');host.replaceChildren()
+let isHead=['heads','hats',...hairExtras].includes(k),isSave=k==='saved'
+for(let i=0;i<12;i++){
+let el=document.createElement('b');el.textContent=isSave?'♥':k==='gown'?'❀':k==='idol'?'★':'✦'
+el.style.cssText='top:'+(isHead?34:isSave?76:56)+'%;left:50%;color:'+['#fff6cf','#ffcad0','#ffe599'][i%3]
+host.append(el);let a=i*Math.PI/6,dx=Math.cos(a),dy=Math.sin(a)
+let anim=el.animate([{transform:'translate('+dx*6+'vmin,'+dy*6+'vmin) scale(.3)',opacity:0},{opacity:1,offset:.36},{transform:'translate('+dx*23+'vmin,'+(dy*18-6)+'vmin) scale(1.3) rotate(55deg)',opacity:0}],{duration:540+i*17,easing:'ease-out'});anim.onfinish=()=>el.remove()}}
+function favouriteShelf(recent=false){
+let items=(recent?recently:[...liked]).map(k=>/^([a-z]+)(\d+)$/.exec(k)).filter(m=>m&&[...wear,'heads',...faceKeys,...jewelKeys,...legwear,'room'].includes(m[1])&&+m[2]<countFor(m[1]))
+pop(recent?'최근 입어 본 아이템':'전체 즐겨찾기','<div class="line"><button onclick="favouriteShelf(false)">모든 하트</button><button onclick="favouriteShelf(true)">최근 사용</button></div>'+(items.length?'<div class="shelf">'+items.map((m,i)=>'<button data-index="'+i+'"><canvas></canvas>'+labels[m[1]]+' '+(+m[2]+1)+(itemNames[m[1]]?'<br>'+itemTitle(m[1],+m[2]):'')+'</button>').join('')+'</div>':'<p>여기에 표시할 아이템이 없어요.</p>'))
+modal.querySelectorAll('.shelf button').forEach((b,i)=>{let [,k,n]=items[i];preview(b.firstChild,k,+n);b.onclick=()=>{favoritesOnly=false;go(k);if(s[k]!==+n||!equipped(s,k))choose(+n)}})}
+let recently=[]
+try{recently=JSON.parse(localStorage[previewMode?'recentDev':'recentCloset']||'[]').filter(x=>typeof x==='string').slice(0,32)}catch{}
+function rememberItem(k,i){if(i<0)return;let key=k+i;recently=[key,...recently.filter(v=>v!==key)].slice(0,32);try{localStorage[previewMode?'recentDev':'recentCloset']=JSON.stringify(recently)}catch{}}
+function installOffline(){
+if(!previewMode&&location.protocol==='https:'&&'serviceWorker'in navigator){
+offlineLabel='그림을 모두 받으면 준비돼요';navigator.serviceWorker.register('./wardrobe-worker.js').then(()=>navigator.serviceWorker.ready).catch(()=>{offlineLabel='다시 연결 필요'})
+}else offlineLabel='온라인 실행'}
+
+const hairExtras=['bonnet','band','barrette','animal'];const jewels={bonnet:['모자',20],band:['머리띠',30],barrette:['머리핀',30],animal:['동물핀',20],bag:['가방',20],glove:['장갑',20],plush:['인형',20],wand:['마법봉',20],pet:['친구',20],earring:['귀걸이',30],necklace:['목걸이',30],bracelet:['팔찌',20],watch:['시계',20],crown:['왕관',20],wings:['날개',20],mic:['마이크',20],shades:['선글라스',20]}
+let jewelKeys=Object.keys(jewels)
+for(let [k,[title]]of Object.entries(jewels))labels[k]=title
+function countFor(k){return jewels[k]?.[1]||(k==='room'?30:20)}
+function trinket(o,k,fn){
+let i=o[k];if(!Number.isInteger(i)||i<0)return
+let [x,y,r,m,side]=o.adjust?.[k]||[0,0,0,100,1]
+at(x,y,r*Math.PI/180,()=>fn(i),m/100*side,m/100)}
+const stones=['#ffc2c3','#9ab4ef','#9fdbd5','#fdc24c','#e189a8','#bb9cdd','#faefe1','#54b4c6','#cf3e61','#92ad71']
+function metal(i){return ['#dfad53','#c2cadb','#dc8e75'][Math.floor(i/10)%3]}
+function gem(i,size=1){
+let color=stones[i%10],gold=metal(i),border=blend(gold,'#623439',.44)
+at(0,0,0,()=>{
+let g=grad(-1.7,-2,8,blend(color,'#fff8db',.7),blend(color,'#6c324a',.58));g.addColorStop(.36,color)
+let motifs=['M0 5C-12 -2 -4 -9 0 -4C4 -9 12 -2 0 5Z','M0 -6L1.7 -2L6 -1.4L3 1.2L4 5L0 3L-4 5L-3 1.2L-6 -1.4L-1.7 -2Z','M0 -6Q10 5 0 6Q-10 5 0 -6Z','M0 -6L5 0L0 6L-5 0Z','M-5 0A5 5 0 1 0 5 0A5 5 0 1 0 -5 0','M0 -5L5 -2V3L0 6L-5 3V-2Z','M3 -6A6 6 0 1 0 5 4A6 6 0 0 1 3 -6Z','M0 -2C-9 -11 -8 1 -4 1C-7 6 -1 5 0 2C1 5 7 6 4 1C8 1 9 -11 0 -2Z','M-6 0Q0 -10 6 0Q0 10 -6 0Z','M0 -6Q5 -7 3 -3Q8 -2 4 1Q7 7 1 4Q-3 8 -4 2Q-10 -2 -4 -3Q-4 -8 0 -6Z']
+let p=motifs[i%10];path(p,g,border,1.5);path(p,null,blend(gold,'#fffee9',.53),.83)
+oval(-1.6,-1.8,.95,.7,'#fffcea');oval(1.4,1.6,.55,.45,'#ffebbc')
+},size,size)}
+function chain(p,i,w=1.35){
+path(p,null,blend(metal(i),'#6d312a',.45),w+.8);path(p,null,metal(i),w);path(p,null,'#fff4d4',w*.32)}
+function pearl(x,y,r,i){oval(x,y,r,r,grad(x-r*.3,y-r*.4,r*1.6,'#fffef9',blend(metal(i),'#fff4dd',.36)),'#9a634982',.6)}
+function hairAccessory(k,i){
+if(k==='bonnet'){
+let a=bonnets[i],width=[189,192,151,159,172,162,186,154,161,169,166,178,153,141,154,159,177,174,132,151][i],height=a.height/a.width*width
+let dy=[14,14,6,10,23,18,11,8,19,20,16,16,14,6,9,10,9,12,8,9][i]
+ctx.save();ctx.shadowColor='#67312260';ctx.shadowBlur=4;ctx.shadowOffsetY=3
+ctx.drawImage(a,-width/2,dy-height,width,height);ctx.restore()
+}
+if(k==='band'){
+let d='M-95 35 C-76 -54 76 -54 95 35',w=i<10?10:i<20?16:12
+path(d,null,'#62312999',w+2);path(d,null,stones[i%10],w);path('M-94 32C-75 -58 75 -58 94 32',null,'#fff9e588',1.7)
+for(let j=-6;j<=6;j++){let a=j*.19;pearl(95*Math.sin(a),47-79*Math.cos(a),i>=10?3.3:1.7,i)}
+if(i>=20)for(let j=-2;j<=2;j++)at(95*Math.sin(j*.36),43-79*Math.cos(j*.36),j*.3,()=>gem(i+Math.abs(j),j?1.25:1.9))
+else at(i<10?48:-48,-22,i<10?.42:-.42,()=>gem(i,2.3))}
+if(k==='barrette'){
+let c=metal(i),p='M-20 0Q-21 -6 -14 -6H14Q22 -6 21 0Q22 5 14 5H-14Q-20 5 -20 0Z'
+path(p,c,'#653721bd',1.3);path('M-17 -2H15',null,'#fffae5',2)
+for(let j=-2;j<3;j++)pearl(8*j,0,3,i)
+if(i>=20)for(let j=-1;j<2;j++)at(j*12,0,0,()=>gem(i+j+10,j?1.05:1.6));else gem(i,1.75);if(i>=10&&i<20){chain('M12 4Q18 10 12 18',i);pearl(12,18,4,i)}}
+if(k==='animal'){let a=pets[i],w=46,h=w*a.height/a.width;ctx.save();ctx.shadowColor='#56372970';ctx.shadowBlur=3;ctx.shadowOffsetY=2;ctx.drawImage(a,-23,-h*.55,w,h);ctx.restore()}}
+const hatCut=[
+[250,140,-10],[254,141,-19],[206,109,-43],[207,120,-38],[218,139,-18],
+[215,132,-29],[253,140,-15],[234,155,-29],[211,148,-25],[218,146,-10],
+[212,139,-27],[235,133,-9],[211,127,-32],[183,143,-40],[212,122,-35],
+[209,130,-35],[225,127,-29],[224,127,-22],[194,132,-40],[213,148,-29]]
+function capFit(o){
+let k=o.bonnet,[width,height,hem]=hatCut[k],n=o.heads
+let vol=(o.hairPaint?.[n]?.vol||100)/100,fit=[1,.98,1,.99,1.02,1,1,.99,1,1,1.01,.99,1,1,1,1.04,1,1.02,1.04,1.01][n]
+return {width:width*vol*fit,height,hem,vol}}
+const brimEdges={
+0:'M0 292 L38 269 Q64 300 101 262 Q143 274 176 247 Q197 217 231 238 L271 229 Q285 219 309 235 Q335 254 358 231 Q380 263 423 248 Q447 277 500 255',
+1:'M0 291 Q46 298 75 272 Q105 307 148 269 Q180 300 231 261 Q261 290 296 262 Q320 285 364 265 Q391 289 425 264 Q444 288 500 279',
+6:'M0 252 L50 237 Q82 212 112 236 Q147 249 157 228 Q184 264 212 254 Q246 289 268 268 Q301 296 339 280 L333 325 L402 340 L399 309 L411 279 L416 339 L469 315 L458 266 L500 245',
+7:'M0 316 C50 249 160 314 265 311 C370 312 426 260 500 309',
+11:'M0 287 L35 275 Q58 279 77 252 Q109 276 141 246 Q181 264 205 228 Q242 249 272 222 Q290 221 295 217 Q325 257 370 238 Q409 275 441 251 Q468 285 500 287',
+16:'M0 311 L77 308 Q103 335 145 330 Q186 337 200 321 L260 324 Q302 334 355 318 Q394 315 421 312 L500 304',
+17:'M0 307 C49 316 178 274 258 277 Q342 276 431 304 L500 311'}
+function fittedCap(o,back=false){
+if(!(o.bonnet>=0))return
+let {width,height,hem}=capFit(o),edge=brimEdges[o.bonnet]
+if(back&&!edge)return
+at(0,hem-height*.5,0,()=>trinket(o,'bonnet',i=>{
+ctx.save();ctx.translate(-width/2,-height/2);ctx.scale(width/500,height/340)
+if(edge&&!back)ctx.clip(new Path2D(edge+' L500 0 H0 Z'))
+if(!back){ctx.shadowColor='#4c211982';ctx.shadowBlur=4;ctx.shadowOffsetY=3}
+ctx.drawImage(bonnets[i],0,0,500,340)
+if(edge&&!back)path(edge,null,'#5f351c51',2.1)
+ctx.restore()
+}))}
+function underCap(o,front,vol){
+let im=front?fringe(o):strands(o,false)
+ctx.save()
+if(o.bonnet>=0){
+let {width,height,hem}=capFit(o),[x,y,angle,m]=o.adjust?.bonnet||[0,0,0,100],w=Math.min(110,width*.467)*vol
+if(brimEdges[o.bonnet]&&m>=85){let b=hem+y-(o.bonnet===7?17:o.bonnet===11?39:28),z=Math.min(95,width*.425)*vol;let line=new Path2D('M-170 180L-170 3Q-117 0 -'+z+' '+b+'Q0 '+(b-34)+' '+z+' '+b+' Q117 0 170 3 V180Z');ctx.clip(line)}
+if(m>=90&&Math.abs(angle)<18&&Math.abs(x)<13&&Math.abs(y)<16&&[2,5,9,16].includes(o.heads)){
+let base=hem+y-14;if(o.heads===5)w+=5
+if(o.heads!==5){ctx.beginPath();ctx.ellipse(0,-4,106*vol,120,0,0,Math.PI*2);ctx.clip()}
+let p=new Path2D('M-170 175L-170 -8C-132 -11 -111 '+(base+26)+' -'+w+' '+base+' Q0 '+(base-123)+' '+w+' '+base+' C111 '+(base+26)+' 132 -11 170 -8 V175Z')
+ctx.clip(p)
+}}
+ctx.scale(vol,1);ctx.drawImage(im,-160,-160,320,324);ctx.restore()}
+function headExtras(o){
+let scale=(o.hairPaint?.[o.heads]?.vol||100)/100
+accessory(o,'band',0,-88,0,scale)
+fittedCap(o)
+accessory(o,'barrette',-70*scale,-61,-.55)
+accessory(o,'animal',72*scale,-62,.35)}
+
+function jewelsAt(o,k){
+trinket(o,k,i=>{
+if(hairExtras.includes(k))hairAccessory(k,i);if(['bag','wand','plush'].includes(k))handProps(o,k,i);if(k==='pet'){let a=pets[i],h=119,w=h*a.width/a.height;soft(0,0,w*.58,9,'#67291f',.23);ctx.drawImage(a,-w/2,-h,w,h)}
+if(k==='earring'){
+let len=[0,10,18][i/10|0];if(len){chain('M0 0V'+len,i);pearl(0,0,2.8,i);if(len>10)pearl(0,8,2.4,i)}
+at(0,len,0,()=>gem(i,len?1.02:.89))}
+if(k==='necklace'){
+let t=16+Math.floor(i/10)*9
+chain('M-28 -11Q0 '+(t*2+11)+' 28 -11',i,1.5)
+if(i>=10)for(let j=-6;j<=6;j++){let x=j*4;pearl(x,t-(t+11)*x*x/784,1.9,i)}
+if(i>=20)chain('M-25 -11Q0 35 25 -11',i)
+at(0,t+5,0,()=>gem(i,1.38))}
+if(k==='bracelet'||k==='watch'){
+let watch=k==='watch'
+let strap='M-10 -1Q0 3 10 -1'
+if(watch){path(strap,null,'#894335',9);path(strap,null,stones[i%10],7.8);path(strap,null,'#fff3',4)}
+else{chain(strap,i,2.3);for(let n=-3;n<=3;n++)pearl(n*3.2,1-n*n*.2,2.05,i)}
+if(watch){oval(0,0,7.6,7.6,metal(i),'#91604a',1);oval(0,0,6,6,i>=10?'#553956':'#fffbea');for(let j=0;j<12;j++)pearl(Math.sin(j*.524)*5,Math.cos(j*.524)*5,.43,i);path('M-2 -2L0 0L3 -3',null,i>=10?'#fff':stones[(i+4)%10],1.3)}
+else at(0,4,0,()=>gem(i,.68))}
+if(k==='crown'){
+for(let d of [-1,1])at(0,0,0,()=>{
+for(let j=0;j<4;j++){let x=j*13,y=-29+(i%4)*-2+5*j
+chain('M'+x+' 0 Q'+(x+11)+' -12 '+x+' '+y+'Q'+(x-12)+' -11 '+x+' 0',i,2)
+pearl(x,y,2.7,i);at(x,y+10,0,()=>gem(i,j?.61:1.22))}
+chain('M0 0L45 -5M0 5L45 0',i,3)
+for(let j=1;j<=9;j++)pearl(j*5,2-j*.55,1.8,i)},d,1)
+gem(i,1.28)}
+if(k==='mic'){
+let p='M-43 -24Q-45 2 -4 0';path(p,null,'#583c4a',3.5);path(p,null,metal(i),1.3)
+oval(0,0,8,5.2,grad(-3,-2,10,stones[i%10],'#432735'),'#53303b',1)
+if(i>=10)gem(i,.54);else soft(-2,-2,4,1.4,'#fff1ec',.85)}
+if(k==='shades'){
+let a=img.frames[i],w=135,h=46;for(let d of [-1,1])at(d*34,0,0,()=>{let g=ctx.createLinearGradient(0,-21,0,20);g.addColorStop(0,'#3c263efa');g.addColorStop(1,stones[i%10]+'88');oval(0,0,24,18,g);path('M-12 -10l-6 9M-7 -11l-4 6',null,'#fffc',1.2)})
+ctx.drawImage(a,-w/2,-h/2,w,h)}
+if(k==='wings'){let a=wingImages[i],h=245*a.height/a.width;ctx.drawImage(a,-122.5,-h/2,245,h)}
+})}
+function accessory(o,k,x,y,rot=0,scale=1){if(o[k]>=0)at(x,y,rot,()=>jewelsAt(o,k),scale,scale)}
+function accessoryThumb(o,k,cv){
+if(k==='bonnet'){let a=bonnets[o.bonnet],[width,height]=hatCut[o.bonnet],z=Math.min(200/width,141/height);return ctx.drawImage(a,108-width*z/2,82-height*z/2,width*z,height*z)}if(k==='glove')return at(-233,-824,0,()=>limb(1,skin[o.skin],false,null,{...o,wand:-1}),2.65,2.45);let z=({bonnet:.89,band:.97,barrette:3.1,animal:2.13,bag:1.57,plush:1.56,wand:1.34,pet:1.16,wings:.8,earring:4.1,bracelet:5.3,watch:5,necklace:2.45,crown:1.8,shades:1.4,mic:3.1})[k]
+at(k==='mic'?161:108,({bonnet:131,barrette:55,bag:22,plush:9,wand:125,pet:150,wings:82,crown:112,necklace:48,earring:48,mic:115})[k]||82,0,()=>jewelsAt({...o,adjust:{}},k),z,z)}
+function resetCap(){if(!(s.bonnet>=0))return note('먼저 모자를 골라 주세요.');snapshot();s.adjust??={};delete s.adjust.bonnet;store();redraw();note('머리에 맞췄어요.')}
+function adjustJewel(){
+if(!(s[cat]>=0))return note('장식을 먼저 선택해 주세요')
+snapshot();s.adjust??={};let a=s.adjust[cat]??=[0,0,0,100,1]
+let box=document.createElement('section');box.id='edits';box.innerHTML='<div class="line"><strong>'+labels[cat]+' 조정</strong><button onclick="s.adjust[cat]=[0,0,0,100,1];closeFeatures()">원위치</button><button onclick="closeFeatures()">완료</button></div>'+['좌우','높이','회전','크기'].map((n,i)=>'<label>'+n+'<input type="range" min="'+[-18,-20,-40,60][i]+'" max="'+[18,20,40,145][i]+'" value="'+a[i]+'" oninput="s.adjust[cat]['+i+']=+this.value;this.nextElementSibling.value=this.value;store();redraw()"><output>'+a[i]+'</output></label>').join('')+'<button class="chip" onclick="s.adjust[cat][4]*=-1;store();redraw()">좌우 반전</button>'
+$('panel').append(box)}
+
+const journalKey=previewMode?'ribbonDiaryDev':'ribbonDiary'
+let journal={badges:[],friends:[],days:[],discovered:[]},challenge=-1,showTimer=null
+function cleanJournal(j){
+let good=(a,max)=>Array.isArray(a)?[...new Set(a.filter(n=>Number.isInteger(n)&&n>=0&&n<=max))]:[]
+return {badges:good(j.badges,15),friends:(j.friends||[]).slice(0,12).map(validateLook),days:good(j.days,99999),discovered:good(j.discovered,59)}}
+try{let j=JSON.parse(localStorage[journalKey]);if(j)journal=cleanJournal(j)}catch{}
+function keepJournal(){try{localStorage[journalKey]=JSON.stringify(journal)}catch{note('이 기기에 기록을 저장할 수 없어요')}}
+function localDay(){return Math.floor((Date.now()+9*3600000)/86400000)}
+function checkIn(){
+let d=localDay(),newVisit=!journal.days.includes(d),badge=[0,1,2,3,4,5,6,8,9,10,11,15][journal.days.length%12]
+if(newVisit){journal.days.push(d);if(!journal.badges.includes(badge))journal.badges.push(badge);keepJournal()}
+pop('리본 스티커북','<p>'+journal.days.length+'일 동안 함께했어요. '+(newVisit?'오늘의 선물이 도착했어요!':'오늘 선물은 받았어요.')+'</p><div class="badgeGrid">'+pictures.map((v,i)=>journal.badges.includes(i)||[12,13,14].includes(i)?'<button onclick="play();camera.stamp='+i+';photo()">'+art(i)+'</button>':'<span>?</span>').join('')+'</div><p>모은 스티커를 누르면 사진에 붙일 수 있어요.</p><button class="chip" onclick="activity()">놀이방으로</button>')}
+function addFriend(){
+if(journal.friends.length>=12)return pop('친구 옷장','친구 12명까지 보관할 수 있어요.')
+pop('친구 만들기','<p>지금 꾸민 모습을 친구로 저장해요.</p><input id="lookName" aria-label="친구 이름" maxlength="18" placeholder="이름을 지어 주세요"><div class="line"><button onclick="confirmFriend()">친구 추가</button></div>')}
+function confirmFriend(){let friend=clone(s);friend.name=$('lookName').value.trim()||'친구 '+(journal.friends.length+1);journal.friends.push(friend);keepJournal();friendsMenu()}
+function deleteFriend(i,yes=false){if(!yes)return pop('친구 옷장에서 지울까요?','<div class="line"><button onclick="friendsMenu()">취소</button><button onclick="deleteFriend('+i+',true)">지우기</button></div>');if(camera.friend===journal.friends[i])camera.friend=null;journal.friends.splice(i,1);keepJournal();friendsMenu()}
+function withFriend(i){camera.friend=journal.friends[i];camera.shape=2;play();photo()}
+function loadFriend(i){let o=journal.friends[i];changeTheme(o.theme);snapshot();cat=o.suit||'tops';swap(clone(o))}
+function friendsMenu(){
+pop('친구 옷장','<div class="line"><button onclick="addFriend()">지금 코디로 친구 만들기</button><button onclick="activity()">놀이방</button></div><div id="themes">'+journal.friends.map((f,i)=>'<div><button onclick="withFriend('+i+')"><canvas width="280" height="350"></canvas>'+esc(f.name)+'와 사진</button><div class="line"><button onclick="loadFriend('+i+')">입어 보기</button><button onclick="deleteFriend('+i+')">지우기</button></div></div>').join('')+'</div>')
+modal.querySelectorAll('canvas').forEach((cv,i)=>render(cv,journal.friends[i]))}
+const tasks=[['딸기꽃 소풍','day','hats',0,12],['달빛 무도회','gown','crown',1,13],['콘서트 첫날','idol','mic',2,14],['별을 모으는 요정','gown','wings',1,6],['반짝이는 데이트','day','necklace',0,5],['앵콜 스테이지','idol','earring',2,8],['햇살 가득한 정원','day','shades',0,9],['시계탑의 비밀','gown','watch',1,11],['우정의 무대','idol','bracelet',2,1]]
+function beginQuest(i){challenge=i;favoritesOnly=false;let [title,k,a,t]=tasks[i];play();go(k);note(title+' · '+labels[k]+' + '+labels[a]+' + '+['동화','궁전','무대'][t]+' 배경')}
+function quest(){
+if(challenge<0)return pop('코디 미션','<div class="line">'+tasks.map((q,i)=>'<button onclick="beginQuest('+i+')">'+q[0]+'</button>').join('')+'</div>')
+let [title,k,a,t,reward]=tasks[challenge],conditions=[[k,s.suit===k,labels[k]],[a,s[a]>=0,labels[a]],['room',Math.floor(s.room/10)===t,['동화','궁전','무대'][t]+' 배경']]
+if(conditions.every(v=>v[1])){
+if(!journal.badges.includes(reward))journal.badges.push(reward);keepJournal();challenge=-1;celebrate('saved')
+return pop('미션 완성!',art(reward)+'<p>'+title+'에 어울리는 멋진 코디예요!<br>스티커북에 선물을 넣었어요.</p><div class="line"><button onclick="saveLook()">코디 저장</button><button onclick="runway()">패션쇼</button></div>')}
+pop(title,'<p>아직 고르지 않은 항목을 눌러 보세요.</p><div class="line">'+conditions.map(([key,ok,n])=>'<button onclick="go(\''+key+'\')">'+(ok?'✓ ':'')+n+'</button>').join('')+'</div><button class="chip" onclick="challenge=-1;quest()">다른 미션</button>')}
+function discover(){if(!s.suit)return;let idx=dresses.indexOf(s.suit)*20+s[s.suit];if(idx>=0&&!journal.discovered.includes(idx)){journal.discovered.push(idx);keepJournal()}}
+function collection(t=theme){
+pop('코디 도감 · '+journal.discovered.length+' / 60','<p>세트 의상을 입고 코디를 저장하면 도감에 기록돼요.</p><div class="line">'+dresses.map((k,i)=>'<button class="'+(i===t?'selected':'')+'" onclick="collection('+i+')">'+labels[k]+'</button>').join('')+'</div><div class="shelf">'+Array.from({length:20},(_,i)=>'<button onclick="play();go(\''+dresses[t]+'\');choose('+i+')"><canvas></canvas>'+(journal.discovered.includes(t*20+i)?'✓ 완성':'입어 보기')+'</button>').join('')+'</div>')
+modal.querySelectorAll('canvas').forEach((cv,i)=>preview(cv,dresses[t],i))}
+function runway(){
+clearInterval(showTimer);let shows=[clone(s),...journal.friends,...book.slice(0,8)],n=0
+pop('나의 패션쇼','<canvas id="catwalk" width="940" height="900"></canvas><p id="caption"></p><div class="line"><button id="nextShow">다음 코디</button><button onclick="friendsMenu()">친구 추가</button></div>')
+let next=()=>{let cv=$('catwalk');if(!cv||!modal.open)return clearInterval(showTimer)
+let o=shows[n%shows.length];render(cv,{...o,room:20+n%10});$('caption').textContent=(o.name||names[o.theme])+' · '+['색깔 조합이 멋져요!','오늘의 주인공이에요!','장식이 반짝반짝 빛나요!','사랑스러운 코디예요!'][n%4];if(!prefs.quiet&&!prefs.light)cv.animate([{opacity:.4},{opacity:1}],{duration:460});n++}
+next();$('nextShow').onclick=next;if(!prefs.quiet&&!prefs.light)showTimer=setInterval(next,4000)}
+modal.addEventListener('close',()=>{clearInterval(showTimer)})
+function activity(){
+pop('리본 놀이방','<div class="playGrid">'+[['quest',13,challenge<0?'코디 미션':'미션 확인'],['runway',0,'패션쇼'],['friendsMenu',3,'친구 옷장'],['checkIn',14,'출석 선물'],['collection',7,'코디 도감'],['today',12,'오늘의 코디'],['seasonal',6,'계절 꾸미기']].map(([k,n,name])=>'<button onclick="'+k+'()">'+art(n)+name+'</button>').join('')+'</div>')}
+
+let legwear=['socks','tights','boots'];labels.boots='부츠'
+const sockTones=['#fff3d7','#f9afbf','#d4beef','#87bde0','#86404b','#f1d987','#7bcbb6','#63464b','#fffaf4','#416084']
+function hose(o,d,contour){
+let i=o.tights;if(!(i>=0))return
+let color=colorOf(o,'tights')?hueColor(o,'tights'):sockTones[i%10]
+ctx.save();ctx.clip(new Path2D(contour))
+ctx.globalAlpha=i<10?.57:.82;path(contour,color);ctx.globalAlpha=.55
+if(i>=10)for(let y=402;y<537;y+=10)for(let x=13;x<66;x+=10)oval(x+(y%20?4:0),y,1,1,'#fff7e8')
+ctx.restore()}
+function sockTop(o,i){
+let n=o.socks;if(!(n>=0))return
+let color=colorOf(o,'socks')?hueColor(o,'socks'):sockTones[n%10],height=[10,30,53,75][n%4],top=531-height
+let a=texture('sockBand'+[color,i,n],228,402,g=>{g.scale(3,3);
+let prev=ctx;ctx=g;ctx.lineJoin='round'
+let y=93-height,w=[15,17,18.7,20][n%4],cx=[37.5,36.5,36,36.5][n%4],p='M'+(cx-w)+' '+y+' Q'+(cx-w)+' '+(y+height*.46)+' 25 110 L51 110 Q'+(cx+w)+' '+(y+height*.46)+' '+(cx+w)+' '+y+'Z'
+let shade=g.createLinearGradient(19,0,57,0);shade.addColorStop(0,blend(color,'#643c39',.25));shade.addColorStop(.42,blend(color,'#fffaf0',.3));shade.addColorStop(1,blend(color,'#573c38',.25))
+path(p,shade,blend(color,'#593331',.63),.85);g.save();g.clip(new Path2D(p));g.globalAlpha=.85
+if(n%3===0)for(let x=21;x<58;x+=3)path('M'+x+' '+y+'v100',null,'#fff7ef69',1)
+if(n%3===1)for(let j=y+7;j<96;j+=8)for(let x=22;x<56;x+=8)oval(x+(j%16>7?4:0),j,1.5,1.5,'#fff8e2ae')
+if(n%3===2)for(let j=y+8;j<100;j+=10)path('M18 '+j+'q19 5 40 0',null,'#fff8e272',4)
+g.restore();g.save();g.clip(new Path2D(p));let trans=g.createLinearGradient(0,87,0,104);trans.addColorStop(0,color+'00');trans.addColorStop(1,blend(color,'#86534c',.14));g.fillStyle=trans;g.fillRect(0,87,76,23);for(let x=17;x<56;x+=1.8)path('M'+x+' '+y+'v100',null,'#71433121',.42);g.restore();
+if(n<10)for(let x=cx-w;x<=cx+w;x+=4)pearl(x,y+1+Math.sin(x*.58),3.6,0)
+else{path('M'+(cx-w)+' '+y+'q'+w+' 3 '+w*2+' 0',null,blend(color,'#784736',.22),6);path('M'+(cx-w)+' '+y+'q'+w+' 3 '+w*2+' 0',null,'#fff8eb',1)}
+at(cx,y+5,0,()=>gem(n,.7))
+ctx=prev
+})
+ctx.save();if(!o.suit&&o.bottom==='pants'&&![2,7,11,13,18].includes(o.pants)){ctx.beginPath();ctx.rect(0,530,80,35);ctx.clip()}ctx.drawImage(a,1,438,76,134);ctx.restore()
+}
+function shoeAndSock(o){
+let i=o.shoes,n=o.socks
+if(!(n>=0))return at(39,572,0,()=>sprite(o,'shoes',0,-48,57,84),-1,1)
+let base=styleFabric(o,'shoes',i,img.shoes[i]),color=colorOf(o,'socks')?hueColor(o,'socks'):sockTones[n%10]
+let tex=texture('shoesWithSocks'+[i,n,color,colorOf(o,'shoes'),JSON.stringify(paintArea(o,'shoes'))],base.width,base.height,g=>{
+let w=base.width,h=base.height;g.drawImage(base,0,0);let data=g.getImageData(0,0,w,h),a=data.data,rgb=rgbOf(color)
+let end=[.68,.68,.27,.57,.31,.23,.69,.31,.62,.245,.68,.32,.64,.65,.225,.215,.65,.29,.34,.47][i]
+for(let k=0;k<a.length;k+=4){
+let y=k/4/w/h,x=Math.abs(k/4%w/w-.5);if(y<.205){a[k+3]=0;continue}
+if(y>end||x>.231+.13*y)continue
+let weight=clamp((end-y)/.038)*clamp((a[k+1]-115)/64)*clamp((80-Math.abs(a[k]-a[k+2]))/31)
+for(let j=0;j<3;j++)a[k+j]=a[k+j]*(1-weight)+a[k+j]/245*rgb[j]*weight
+}let u=h/262;for(let y=0;y<24*u;y++){let j=Math.floor(h*.205)+y;for(let x=0;x<w;x++)a[(j*w+x)*4+3]*=Math.min(1,y/9/u)}g.putImageData(data,0,0)})
+sockTop(o,i)
+at(39,572,0,()=>ctx.drawImage(tex,-28.5,-48,57,84),-1,1)
+}
+
+labels.socks='양말';labels.tights='스타킹';let painting=null
+const paintKeys=[...wear,'heads']
+function paintArea(o,k,i=o[k]){return o.paint?.[k+':'+i]}
+function stitch(g,m,x,y,r,c){
+let outer=ctx;ctx=g;g.save();g.translate(x,y);g.scale(r/20,r/20);g.lineJoin=g.lineCap='round'
+let edge=blend(c,'#41151a',.54),hi=blend(c,'#fff8ec',.76)
+let satin=g.createLinearGradient(0,-12,0,12);satin.addColorStop(0,edge);satin.addColorStop(.24,hi);satin.addColorStop(.49,c);satin.addColorStop(.8,blend(c,edge,.45));satin.addColorStop(1,hi)
+g.shadowColor='#51231865';g.shadowBlur=r*.18;g.shadowOffsetY=r*.11
+if(m===6){
+for(let d of [-1,1])at(0,0,0,()=>{
+path('M0 1Q2 11 11 21L12 15L19 16Q8 8 6 -2Z',satin,edge,.8)
+path('M0 -2Q16 -15 19 -10Q22 -3 19 9Q15 13 0 3Z',satin,edge,.85)
+g.shadowColor='transparent';path('M4 0Q10 -1 17 -5M5 1Q11 2 14 5',null,edge,.65)
+path('M3 -2Q12 -9 18 -9',null,hi,1.15)},d,1)
+oval(0,0,4.8,5.4,satin,edge,.9);pearl(0,0,3.2,0)
+}else if(m===7){
+path('M-21 -6H21V2H-21Z',satin,edge,.6)
+g.shadowColor='transparent';for(let j=-18;j<=18;j+=6){oval(j,2,3.6,3.8,hi,edge,.32);for(let a=0;a<5;a++){let t=a*1.257;oval(j+1.9*Math.sin(t),2+1.9*Math.cos(t),.7,.86,c)}pearl(j,1.7,.83,1)}
+path('M-20 -4H20',null,hi,2);g.setLineDash([2,2]);path('M-20 -1H20',null,edge,.65)
+}else{
+oval(0,0,16,16,grad(-5,-5,23,hi,edge),edge,1.4)
+oval(0,0,12,12,c,hi,1.8)
+for(let j of [-1,1])for(let l of [-1,1])oval(j*4,l*4,2.4,2.4,edge)
+path('M-4 -4L4 4M-4 4L4 -4',null,hi,1.75)}
+g.restore();ctx=outer}
+function trimAt(list,u,v,ratio){
+for(let i=list.length-1;i>=0;i--){let [m,x,y,r]=list[i];if(m>=6&&Math.hypot(u-x,(v-y)*ratio)<r*1.15)return i}
+return -1}
+function tintTrim(list,i,c){
+if(i<0)return false
+list[i][4]=c;return true}
+let strokeHistory=[]
+function keepStroke(list){strokeHistory.push(clone(list));if(strokeHistory.length>40)strokeHistory.shift()}
+function styleFabric(o,k,i,a){
+let im=fabric(a,colorOf(o,k,i),k,i+(a.path?'':'s')),w=im.width,h=im.height,work=paintArea(o,k,i)
+if(!work?.length)return im
+let key='draw'+[k,i,w,colorOf(o,k,i),JSON.stringify(work)],grid=Math.max(1,w/265)
+return texture(key,w,h,g=>{g.drawImage(im,0,0)
+let dat=g.getImageData(0,0,w,h),p=dat.data
+for(let [mode,u,v,rad,hex] of work){
+if(mode>=6)continue;let rgb=rgbOf(hex),cx=Math.round(u*w),cy=Math.round(v*h),r=rad*w
+for(let y=Math.max(0,Math.floor(cy-r));y<Math.min(h,cy+r);y++)for(let x=Math.max(0,Math.floor(cx-r));x<Math.min(w,cx+r);x++){
+let j=4*(y*w+x);if(!p[j+3])continue
+let dist=Math.hypot(x-cx,y-cy)/r;if(dist>=1)continue
+let light=.28*p[j]+.59*p[j+1]+.13*p[j+2],sat=Math.max(p[j],p[j+1],p[j+2])-Math.min(p[j],p[j+1],p[j+2])
+let amount=clamp((1-dist)*8)*clamp((light-20)/28)
+if(mode===1)amount*=clamp((light-165)/43)*clamp((82-sat)/43)
+if(mode===2)amount*=clamp((sat-23)/27)
+if(mode===3)amount*=clamp(2.6-Math.hypot(x/grid%14-7,y/grid%14-7))
+if(mode===4)amount*=x/grid%14<5||y/grid%14<5?.56:0
+if(mode===5)amount*=Math.abs(x-cx)/r<.65||Math.abs(y-cy)/r<.65?1:0
+for(let c=0;c<3;c++){
+let target=rgb[c]*Math.min(1,light/187)+(255-rgb[c])*clamp((light-190)/67)*.51
+p[j+c]+=amount*(target-p[j+c])}
+}}g.putImageData(dat,0,0);for(let [mode,u,v,rad,hex] of work)if(mode>=6)stitch(g,mode,u*w,v*h,rad*w,hex)})}
+function studio(){
+if(!equipped(s,cat))return note('먼저 아이템을 착용해 주세요')
+strokeHistory=[];painting=clone(s);let key=cat+':'+s[cat];painting.paint??={};painting.paint[key]??=[]
+pop('나만의 의상','<canvas id="clothCanvas" aria-label="부분 염색 작업대"></canvas><div class="line"><select id="brushMode" aria-label="칠할 부분"><option>전체 영역</option><option>밝은 레이스</option><option>색이 진한 리본</option><option>물방울무늬</option><option>체크무늬</option><option>작은 단추</option><option>리본 붙이기</option><option>레이스 붙이기</option><option>단추 붙이기</option><option>장식 염색</option><option>장식 떼기</option></select><input type="color" aria-label="붓 색상" value="#c269ad" id="inkColor"><label>크기 <input id="tip" type="range" min="1" max="30" value="8"></label></div><p id="brushNote">리본·레이스·단추를 붙인 후 장식 염색으로 색을 바꿔 보세요.</p><div class="line"><button onclick="undoStroke()">한 번 지우기</button><button onclick="undoStroke(true)">모두 지우기</button><button class="selected" onclick="finishStudio()">입어 보기</button></div>')
+let cv=$('clothCanvas'),im=img[cat][s[cat]];cv.width=Math.round(im.width/ART_SCALE)*2;cv.height=Math.round(im.height/ART_SCALE)*2
+let pid=null,last
+function dot(e){
+let b=cv.getBoundingClientRect(),u=clamp((e.clientX-b.x)/b.width),v=clamp((e.clientY-b.y)/b.height),m=$('brushMode').selectedIndex,r=+$('tip').value/100*(m===5?.37:1)
+let a=painting.paint[key]
+if(m>=9){let i=trimAt(a,u,v,cv.height/cv.width);if(i<0){$('brushNote').textContent='직접 붙인 장식의 가운데를 눌러 주세요.';return}
+if(m===9)tintTrim(a,i,$('inkColor').value);else a.splice(i,1)
+$('brushNote').textContent=m===9?'선택한 장식만 염색했어요.':'장식을 뗐어요.';paintCloth();return}
+if(m===8)r*=.54
+if(m>=6){let g=cv.getContext('2d');if(g.getImageData(Math.min(cv.width-1,Math.floor(cv.width*u)),Math.min(cv.height-1,Math.floor(cv.height*v)),1,1).data[3]<90){$('brushNote').textContent='옷 위에 장식을 놓아 주세요.';return}}
+if(a.length>=150){$('brushNote').textContent='한 아이템에 150번까지 칠할 수 있어요.';return}
+if(last&&Math.hypot(last[0]-u,last[1]-v)<r*.43)return
+a.push([m,+u.toFixed(4),+v.toFixed(4),r,$('inkColor').value]);last=[u,v];paintCloth()}
+cv.onpointerdown=e=>{pid=e.pointerId;last=null;if(e.isTrusted)cv.setPointerCapture(pid);keepStroke(painting.paint[key]);dot(e)}
+cv.onpointermove=e=>{if(pid===e.pointerId&&$('brushMode').selectedIndex<6)dot(e)}
+cv.onpointerup=cv.onpointercancel=()=>pid=null;paintCloth()}
+function paintCloth(){let cv=$('clothCanvas'),i=s[cat],g=cv.getContext('2d');g.clearRect(0,0,cv.width,cv.height);g.imageSmoothingQuality='high';g.drawImage(styleFabric(painting,cat,i,draftArt(cat,i)),0,0,cv.width,cv.height)}
+// 칠하는 동안은 가벼운 크기로 계산해서 붓이 밀리지 않게 합니다
+let draftCache={}
+function draftArt(k,i){if(draftCache.key===k+i)return draftCache.cv;let im=img[k][i],cv=document.createElement('canvas');cv.width=Math.round(im.width/ART_SCALE*1.5);cv.height=Math.round(im.height/ART_SCALE*1.5);let g=cv.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(im,0,0,cv.width,cv.height);draftCache={key:k+i,cv};return cv}
+function undoStroke(all=false){let a=paintArea(painting,cat);if(all){keepStroke(a);a.length=0}else if(strokeHistory.length)a.splice(0,a.length,...strokeHistory.pop());else a.pop();paintCloth()}
+function finishStudio(){snapshot();s.paint=painting.paint;painting=null;modal.close();store();refresh()}
+function fringe(o){
+let mode=o.hairPaint?.[o.heads],i=mode?.bangs,part=mode?.sides
+let main=strands(o,true)
+if(!(i>=0||part>=0))return main
+let S=detail(),W=320*S,H=324*S,key=JSON.stringify([o.heads,colorOf(o,'heads'),mode,S])
+return texture('fringe'+key,W,H,g=>{
+g.drawImage(main,0,0)
+let data=g.getImageData(0,0,W,H),v=data.data
+for(let side of [false,true]){
+let id=side?part:i;if(!(id>=0)||id===o.heads)continue
+let alt={...o,heads:id,hairPaint:{[id]:mode},tint:{['heads:'+id]:colorOf(o,'heads')}}
+let src=strands(alt,true).getContext('2d').getImageData(0,0,W,H).data
+for(let yy=-103*S;yy<11*S;yy++)for(let xx=-88*S;xx<=88*S;xx++){let y=yy/S,x=xx/S
+let u=Math.abs(x),w=clamp((y+103)/28)*(side?clamp((u-41)/14)*clamp((84-u)/15):clamp((61-u)/16))
+if(w<=0)continue
+let p=4*((yy+160*S)*W+xx+160*S),a=v[p+3]*(1-w),b=src[p+3]*w
+if(a+b>0)for(let j=0;j<3;j++)v[p+j]=(v[p+j]*a+src[p+j]*b)/(a+b)
+v[p+3]=a+b
+}}
+g.putImageData(data,0,0)})}
+function hairChoice(key,label,chosen){
+let names=['양갈래 땋기','둥근 단발','만두머리','긴 웨이브','물결 단발','높은 포니테일','숏컷','한쪽 땋기','낮은 포니테일','두 갈래 올림','일자 앞머리','트윈테일','칼단발','옆 가르마','굵은 두 갈래','꽃송이 컬','리본 올림','옆 웨이브','땋은 왕관','시스루 단발']
+return '<label>'+label+' <select id="'+key+'" onchange="showHair()"><option value="-1">원래 모양</option>'+names.map((v,i)=>'<option value="'+i+'" '+(i===chosen?'selected':'')+'>'+(i+1)+' '+v+'</option>').join('')+'</select></label>'}
+function hairLab(){
+let old=s.hairPaint?.[s.heads]||{},tone=old.color||'#ff91b2'
+pop('리본 미용실','<canvas id="hairDemo" width="480" height="410"></canvas><div class="line">'+hairChoice('bangs','앞머리',old.bangs)+hairChoice('sides','옆머리',old.sides)+'</div><div class="line"><select id="colorMode" onchange="showHair()"><option>끝부분 투톤</option><option>양옆 브릿지</option><option>왼쪽 브릿지</option><option>앞머리 포인트</option><option>반반 염색</option></select><input id="hairInk" type="color" value="'+tone+'" oninput="showHair()" aria-label="부분 염색 색상"></div><label class="tone">농도<input id="toneMix" type="range" value="'+(old.mix??70)+'" min="0" max="100" oninput="showHair()"></label><label class="tone">머릿결<input id="grain" type="range" min="0" max="100" value="'+(old.grain??0)+'" oninput="showHair()"></label><label class="tone">윤기<input id="glow" type="range" min="0" max="100" value="'+(old.glow??0)+'" oninput="showHair()"></label><label class="tone">볼륨<input id="volume" type="range" value="'+(old.vol??100)+'" min="96" max="109" oninput="showHair()"></label><div class="line"><button onclick="setHair(true)">기본값</button><button onclick="setHair(false)">적용</button></div>')
+$('colorMode').selectedIndex=old.mode||0;showHair()}
+function hairInput(){return {bangs:+$('bangs').value,sides:+$('sides').value,grain:+$('grain').value,glow:+$('glow').value,mode:$('colorMode').selectedIndex,color:$('hairInk').value,mix:+$('toneMix').value,vol:+$('volume').value}}
+function showHair(){let o=clone(s);o.hairPaint??={};o.hairPaint[o.heads]=hairInput();let cv=$('hairDemo');withArt(needs(o,false),()=>{ctx=cv.getContext('2d');ctx.lineCap=ctx.lineJoin='round';ctx.clearRect(0,0,480,410);at(240,217,0,()=>portrait(o),1.49,1.49)})}
+function setHair(reset){snapshot();s.hairPaint??={};if(reset)delete s.hairPaint[s.heads];else s.hairPaint[s.heads]=hairInput();store();modal.close();refresh()}
+function safePaint(o,a){
+a.paint={};a.hairPaint={}
+for(let [k,work]of Object.entries(o.paint||{})){
+let [kind,id]=k.split(':');if(!wear.includes(kind)||!/^\d{1,2}$/.test(id)||+id>=20||!Array.isArray(work))continue
+a.paint[k]=work.slice(0,150).filter(t=>Array.isArray(t)&&t.length===5&&[0,1,2,3,4,5,6,7,8].includes(t[0])&&t.slice(1,4).every(v=>Number.isFinite(v)&&v>=0&&v<=1)&&t[3]>.001&&validHex(t[4]))}
+for(let [k,v] of Object.entries(o.hairPaint||{}))if(/^\d{1,2}$/.test(k)&&+k<20&&v&&validHex(v.color)&&[0,1,2,3,4].includes(v.mode)&&Number.isInteger(v.mix)&&v.mix>=0&&v.mix<=100&&Number.isInteger(v.vol)&&v.vol>=96&&v.vol<=109){a.hairPaint[k]={mode:v.mode,mix:v.mix,color:v.color,vol:v.vol};for(let f of ['bangs','sides','grain','glow'])if(Number.isInteger(v[f])&&(['bangs','sides'].includes(f)?v[f]>=-1&&v[f]<20:v[f]>=0&&v[f]<=100))a.hairPaint[k][f]=v[f]}
+}
+let draftRoom=null,focusObj=-1
+const furnitureNames=['딸기 의자','리본 화장대','보랏빛 옷장','찻상','레이스 조명','드레스 마네킹','금빛 촛대','재봉틀','곰 인형','장미 화병','선물 상자','보물 가방','마이크','스피커','별 풍선','흔들목마','꽃바구니','오르골','전신 거울','반려동물 침대']
+function sceneProps(o,w,h,front){
+for(let el of o.objects||[]){
+if(!!el.front!==front)continue
+let a=furnishings[el.i];if(!a)continue
+let scale=Math.min(w,h)*el.scale/100/Math.max(a.width,a.height),fw=scale*a.width,fh=scale*a.height
+at(el.x*w,el.y*h,0,()=>{soft(0,fh*.48,fw*.58,fh*.078,'#66241b',.34);ctx.drawImage(a,-fw/2,-fh/2,fw,fh)},el.flip?-1:1,1)}}
+function roomDesign(){
+draftRoom=clone(s);draftRoom.objects??=[];focusObj=draftRoom.objects.length-1
+pop('나의 방 꾸미기','<canvas id="design" width="960" height="670" aria-label="소품을 드래그해 옮기세요"></canvas><div class="propRow">'+furnitureNames.map((name,i)=>'<button onclick="addProp('+i+')" title="'+name+'"><img src="'+artUrl(furnishings[i].path)+'" alt="'+name+'"></button>').join('')+'</div><div class="line"><button onclick="changeProp(\'smaller\')">작게</button><button onclick="changeProp(\'larger\')">크게</button><button onclick="changeProp(\'flip\')">반전</button><button id="depth" onclick="changeProp(\'depth\')">앞뒤</button><button onclick="changeProp(\'delete\')">빼기</button><button class="selected" onclick="commitRoom()">방 적용</button></div><p id="designHint">소품을 고르고 손가락으로 옮겨 보세요.</p>')
+let cv=$('design'),grab=null;cv.width=Math.round(670*scene.width/scene.height)
+cv.onpointerdown=e=>{
+let arr=draftRoom.objects,x=e.offsetX/cv.clientWidth,y=e.offsetY/cv.clientHeight
+let order=arr.map((o,i)=>i).reverse().sort((a,b)=>Number(arr[b].front)-Number(arr[a].front))
+focusObj=order.find(i=>{let p=arr[i],a=furnishings[p.i],max=Math.max(a.width,a.height),r=p.scale*Math.min(cv.width,cv.height)/200;return Math.abs(p.x-x)*cv.width<r*a.width/max+10&&Math.abs(p.y-y)*cv.height<r*a.height/max+10})??-1
+if(focusObj>=0){let p=arr[focusObj];grab=[e.pointerId,p.x-x,p.y-y];cv.setPointerCapture(e.pointerId)}paintRoom()}
+cv.onpointermove=e=>{if(!grab||grab[0]!==e.pointerId||focusObj<0)return;let p=draftRoom.objects[focusObj];p.x=clamp(e.offsetX/cv.clientWidth+grab[1]);p.y=clamp(e.offsetY/cv.clientHeight+grab[2]);paintRoom()}
+cv.onlostpointercapture=cv.onpointerup=cv.onpointercancel=()=>grab=null
+paintRoom()}
+function addProp(i){if(draftRoom.objects.length>=14){$('designHint').textContent='소품은 14개까지 놓을 수 있어요.';return}
+focusObj=draftRoom.objects.push({i,x:draftRoom.objects.length%2?.8:.2,y:.76,scale:24,front:false,flip:false})-1;paintRoom()}
+function changeProp(action){let p=draftRoom.objects[focusObj];if(!p)return
+if(action==='delete'){draftRoom.objects.splice(focusObj,1);focusObj--}
+if(action==='smaller')p.scale=Math.max(7,p.scale-3)
+if(action==='larger')p.scale=Math.min(52,p.scale+3)
+if(action==='depth')p.front=!p.front
+if(action==='flip')p.flip=!p.flip
+paintRoom()}
+function paintRoom(){withArt(needs(draftRoom),drawRoom)}
+function drawRoom(){
+let cv=$('design');if(!cv||!draftRoom)return;paintLook(cv,draftRoom)
+let p=draftRoom.objects[focusObj];if(!p)return
+let r=Math.min(cv.width,cv.height)*p.scale/100
+ctx.save();ctx.lineWidth=3;ctx.strokeStyle='#bc345c';ctx.setLineDash([6,4]);ctx.strokeRect(p.x*cv.width-r/2,p.y*cv.height-r/2,r,r);ctx.restore()
+$('depth').textContent=p.front?'뒤로':'앞으로'
+$('designHint').textContent=furnitureNames[p.i]+' · '+draftRoom.objects.length+' / 14'}
+function commitRoom(){snapshot();s.objects=draftRoom.objects;draftRoom=null;modal.close();fitLens('all');store()}
+function validateProps(o){return Array.isArray(o.objects)?o.objects.slice(0,14).filter(p=>p&&Number.isInteger(p.i)&&p.i>=0&&p.i<20&&[p.x,p.y].every(t=>Number.isFinite(t)&&t>=0&&t<=1)&&Number.isInteger(p.scale)&&p.scale>=7&&p.scale<=52).map(({i,x,y,scale,front,flip})=>({i,x,y,scale,front:!!front,flip:!!flip})):[]}
+function seasonal(){
+let season=Math.floor((new Date(Date.now()+9*3600000).getUTCMonth()+10)%12/3)
+let title=['벚꽃 피크닉','바다 콘서트','단풍 찻집','눈꽃 파티'][season]
+pop(title,'<p>계절 소품과 배경 효과로 지금 입은 옷을 꾸며 볼까요?</p><button class="accent" onclick="applySeason('+season+')">계절 꾸미기</button>')}
+function applySeason(i){play();snapshot();s.weather=[1,4,3,2][i];s.timeOfDay=[1,0,2,3][i]
+s.objects??=[];let j=[16,14,3,10][i];if(!s.objects.some(v=>v.i===j)&&s.objects.length<14)s.objects.push({i:j,x:.2,y:.79,scale:25,flip:false,front:false})
+store();go('room')}
+
+const shadesList=['빨강','주황','노랑','초록','하늘','파랑','보라','분홍','아이보리','어두운색']
+const shadeWords=['체리','살구','레몬','민트','소다','바다','라일락','딸기','밀크','밤하늘']
+const stylesList=['일상복','공주풍','무대 의상','발랄한 운동화','리본 구두','부츠','헤어 장식','모자','안경','가방']
+let searchWord='',searchList=[],queryOpts=[-1,-1,-1],catalogPage=0
+function inventory(){
+if(searchList.length)return
+for(let k of Object.keys(itemNames))for(let i=0;i<20;i++){
+let a=artOf(k)[i],cv=document.createElement('canvas');cv.width=cv.height=48
+let g=cv.getContext('2d');g.drawImage(a,0,0,48,48)
+let p=g.getImageData(0,0,48,48).data,nums=Array(10).fill(0)
+for(let j=0;j<p.length;j+=4){if(p[j+3]<170)continue
+let r=p[j]/255,l=p[j+1]/255,b=p[j+2]/255,m=Math.max(r,l,b),d=m-Math.min(r,l,b)
+if(m<.39){nums[9]+=1;continue}
+if(d<.14){nums[8]+=.39;continue}
+let hue=(((m===r?(l-b)/d:m===l?2+(b-r)/d:4+(r-l)/d)*60)+360)%360
+let n=hue<14||hue>=353?0:hue<39?1:hue<72?2:hue<164?3:hue<203?4:hue<244?5:hue<301?6:7
+nums[n]+=d+.3}
+let color=nums.indexOf(Math.max(...nums)),style=k==='gown'?1:k==='idol'?2:k==='shoes'?([2,4,7,9,14,15,17].includes(i)?3:[5,11].includes(i)?5:4):k==='hats'?6:k==='bonnet'?7:k==='glass'?8:k==='bag'?9:0
+let themes=k==='day'?[0]:k==='gown'?[1]:k==='idol'?[2]:[0,1,2]
+searchList.push({color,k,i,style,themes,name:itemTitle(k,i)})}}
+function finder(page=0){
+let miss=Object.keys(itemNames).flatMap(artOf).filter(im=>!im.ok)
+if(miss.length){pop('옷장 둘러보기','<p>옷장에서 옷을 꺼내고 있어요…</p><progress id="artBar"></progress>');withArt(miss,()=>{if(modal.open&&$('artBar'))finder(page)});return}
+inventory();catalogPage=page;let lists=[shadesList,names,stylesList]
+let found=searchList.filter(v=>(v.name+labels[v.k]).replaceAll(' ','').includes(searchWord.replaceAll(' ',''))&&(queryOpts[0]<0||v.color===queryOpts[0])&&(queryOpts[1]<0||v.themes.includes(queryOpts[1]))&&(queryOpts[2]<0||v.style===queryOpts[2]))
+let part=found.slice(page*12,page*12+12)
+pop('옷장 둘러보기 · '+found.length,'<form class="line" id="findForm"><input type="search" id="findName" maxlength="28" aria-label="이름 검색" placeholder="딸기, 장미, 운동화…"><button class="accent" type="submit">검색</button></form><div class="line">'+lists.map((opts,j)=>'<select aria-label="'+['색상','테마','스타일'][j]+'" onchange="queryOpts['+j+']=+this.value;finder()"><option value="-1">모든 '+['색상','테마','스타일'][j]+'</option>'+opts.map((n,i)=>'<option value="'+i+'" '+(queryOpts[j]===i?'selected':'')+'>'+n+'</option>').join('')+'</select>').join('')+'<button onclick="queryOpts=[-1,-1,-1];searchWord=String();finder()">필터 초기화</button></div><div class="shelf">'+part.map(v=>'<button><canvas></canvas>'+v.name+'</button>').join('')+'</div>'+(part.length?'':'<p>이 조합에 맞는 옷이 없어요. 필터를 바꿔 보세요.</p>')+'<div class="line">'+(page?'<button onclick="finder(catalogPage-1)">이전</button>':'')+(found.length>(page+1)*12?'<button onclick="finder(catalogPage+1)">다음</button>':'')+'</div><small>원래 색을 기준으로 찾아요. 공용 아이템은 세 테마에 모두 보여요.</small>')
+$('findName').value=searchWord;$('findForm').onsubmit=e=>{e.preventDefault();searchWord=$('findName').value.trim();finder()};modal.querySelectorAll('.shelf button').forEach((b,i)=>{let v=part[i];preview(b.firstChild,v.k,v.i);b.onclick=()=>{play();favoritesOnly=false;go(v.k);if(s[v.k]!==v.i||!equipped(s,v.k))choose(v.i)}})}
+function clearNew(k){try{let prev=JSON.parse(localStorage[previewMode?'newTest':'newLive']||'[]');if(Array.isArray(prev)&&!prev.includes(k))localStorage[previewMode?'newTest':'newLive']=JSON.stringify([...prev,k])}catch{}}
+function isNew(k){if(![...jewelKeys,...legwear].includes(k))return false;try{return !JSON.parse(localStorage[previewMode?'newTest':'newLive']||'[]').includes(k)}catch{return false}}
+
+async function boot(){
+function recoverWardrobe(data){
+let errors=0
+let read=(o,i)=>{try{let a=validateLook(o);if(i!=null&&a.theme!==i)throw Error();return a}catch{errors++;return i==null?null:fresh(i)}}
+let outfits=[0,1,2].map(i=>read(data.looks[i],i)),album=data.book.map(o=>read(o)).filter(Boolean)
+return {outfits,album,errors}}
+if(usedBackup)note(existed?'예비 저장본에서 복원했어요.':'저장 파일을 읽지 못했어요. 앨범에서 백업을 불러와 주세요.')
+if(existed){let result=recoverWardrobe({looks,book});if(result.errors){try{localStorage[previewMode?'ribbonRescueDev':'ribbonRescue']=JSON.stringify({looks,book,theme})}catch{}note('읽을 수 없는 코디 '+result.errors+'개를 제외하고 불러왔어요.')}
+looks=result.outfits;book=result.album;s=looks[theme];cat=s.suit||'tops'}
+$('enter').textContent='옷장 준비 중…'
+stampImgs=await Promise.all([14,13,12,0].map(i=>decode(pictures[i])))
+await Promise.all(needs(s).map(fetchArt))
+refresh();readyHome();blinkNext();installOffline();new ResizeObserver(redraw).observe($('stage'));window.ready=true;restInBackground();if(new URLSearchParams(location.search).get('review')==='hats')tryHats()}
+boot().catch(e=>{$('enter').disabled=false;$('enter').textContent='다시 불러오기';$('enter').onclick=()=>location.reload();note('불러오기 오류 '+e.message);console.error(e)})

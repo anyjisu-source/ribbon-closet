@@ -1,0 +1,56 @@
+// 그림 불러오기: 화면에 필요한 그림을 먼저, 나머지는 조용히 나중에 받습니다.
+// 그림을 교체할 때는 art/v4 안의 같은 이름 파일을 바꾸고 폴더 이름(v5 …)과 ART를 함께 올리세요.
+const ART='art/v4/',ART_SCALE=3
+const artUrl=path=>ART+path+'.webp'
+const allArt=[]
+function lazyArt(path){let im=new Image();im.path=path;im.ok=false;allArt.push(im);return im}
+const artSet=(folder,n)=>Array.from({length:n},(_,i)=>lazyArt(folder+'/'+i))
+const img={room:artSet('room',30),roomThumb:artSet('roomthumb',30)}
+for(let k of ['heads','day','gown','idol','tops','skirts','pants','coats','hats','shoes','frames'])img[k]=artSet(k,20)
+const bootImages=artSet('boots',20),bonnets=artSet('hat',20),pets=artSet('pet',20),purses=artSet('purse',20),furnishings=artSet('prop',20),wingImages=artSet('wing',20)
+const pictures=Array.from({length:16},(_,i)=>artUrl('icon/'+i))
+// 머리 원화가 원래 판에서 놓여 있던 자리(눈 위치를 맞추는 기준점)
+const headSpot=[[36,38],[295,42],[556,44],[823,38],[31,325],[307,309],[578,316],[857,326],[34,592],[290,596],[556,595],[819,593],[34,866],[293,861],[575,863],[834,864],[24,1140],[286,1126],[575,1139],[836,1135]]
+const BLANK='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'
+let totalLoaded=0
+function fetchArt(im){
+if(im.ok)return Promise.resolve(im)
+return im.job??=new Promise(done=>{
+let tries=0,finish=()=>{im.ok=true;im.job=null;totalLoaded++;done(im)}
+im.onload=finish
+im.onerror=()=>{
+if(++tries<3){setTimeout(()=>{im.src=artUrl(im.path)+'?again='+tries},450*tries*tries);return}
+im.lost=true;im.onerror=null;im.src=BLANK;if(typeof note==='function')note('그림을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.')}
+im.src=artUrl(im.path)})}
+// 연결이 돌아오면 실패했던 그림만 다시 받습니다
+window.addEventListener('online',()=>{
+let lost=allArt.filter(im=>im.lost);if(!lost.length)return
+for(let im of lost){im.lost=im.ok=false}
+Promise.all(lost.map(fetchArt)).then(()=>{layers.clear();layers.bytes=0;dyed.clear();dyed.bytes=0;refresh()})})
+// list가 모두 준비되면 fn 실행. 이미 준비돼 있으면 그 자리에서 바로 실행하고 true를 돌려줍니다
+function withArt(list,fn){
+let miss=list.filter(im=>im&&!im.ok);if(!miss.length){fn();return true}
+Promise.all(miss.map(fetchArt)).then(fn);return false}
+function artOf(k){return {bag:purses,bonnet:bonnets,glass:img.frames,shades:img.frames,boots:bootImages,plush:pets,pet:pets,animal:pets,wings:wingImages}[k]||img[k]||[]}
+// 코디 하나를 그리는 데 필요한 그림 목록
+function needs(o,scene=true){
+let a=[img.heads[0],img.heads[o.heads]],mix=o.hairPaint?.[o.heads],add=(k,i)=>{if(i>=0&&artOf(k)[i])a.push(artOf(k)[i])}
+add('heads',mix?.bangs);add('heads',mix?.sides)
+if(scene){a.push(img.room[o.room]);for(let p of o.objects||[])a.push(furnishings[p.i])}
+if(o.suit)add(o.suit,o[o.suit]);else{add('tops',o.tops);add(o.bottom,o[o.bottom])}
+if(o.boots>=0)add('boots',o.boots);else add('shoes',o.shoes)
+for(let k of ['coats','hats','bonnet','glass','shades','bag','plush','pet','animal','wings'])add(k,o[k])
+return a}
+// 남은 그림: 지금 테마의 옷 → 머리·신발 → 나머지 순서로 4개씩 받습니다
+async function restInBackground(){
+if(navigator.connection?.saveData)return
+let t=theme,first=[...img[dresses[t]],...img.heads,...img.shoes,...img.roomThumb],queue=[...new Set([...first,...img.room.slice(t*10,t*10+10),...allArt])]
+let worker=async()=>{while(queue.length){let im=queue.shift();if(!im.ok)await fetchArt(im)}}
+await Promise.all([worker(),worker(),worker(),worker()]);keepOffline()}
+function loadAll(){return Promise.all(allArt.map(fetchArt))}
+// 받은 그림을 기기에 보관해 인터넷 없이도 열리게 합니다
+async function keepOffline(){
+if(previewMode||!('caches'in window)||!navigator.serviceWorker?.controller)return
+try{let c=await caches.open('ribbon-art-v4'),paths=[...allArt.map(im=>artUrl(im.path)),...pictures,...Object.keys(songLength).map(songUrl)],n=0
+for(let p of paths){let url=new URL(p,location.href).href;if(!await c.match(url))await c.add(url);offlineLabel='그림 보관 중 '+Math.round(++n/paths.length*100)+'%'}
+offlineLabel='준비 완료 · 인터넷 없이도 열려요'}catch{offlineLabel='저장 공간이 부족해 온라인으로만 열려요'}}
