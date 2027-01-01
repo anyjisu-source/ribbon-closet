@@ -19,8 +19,8 @@ return {w,h,x,y,z,left,front,blink:prefOn('blink')}}
 finally{ctx=outer;stagePaint=shutPaint=false}}
 // 발은 바닥에 붙고 위로 갈수록 조금 더 흔들립니다. 치맛단에는 물결이 하나 더 지나갑니다
 function swayAt(y,t,hem){
-let up=clamp((560-y)/520)**1.4,wave=hem&&y>hem-110?clamp((y-hem+110)/90)*clamp((hem+16-y)/16):0
-return [(Math.sin(t*1.25)*2+Math.sin(t*2.1+.7)*.7)*up+Math.sin(t*2.3-y*.035)*1.35*wave,-(1+Math.sin(t*1.7))*.75*clamp((430-y)/240)]}
+let breath=clamp((450-y)/210)*Math.sin(t*1.66),tilt=clamp((215-y)/185)*Math.sin(t*.94),up=clamp((560-y)/520)**1.4,wave=hem&&y>hem-110?clamp((y-hem+110)/90)*clamp((hem+16-y)/16):0
+return [(Math.sin(t*1.25)*2+Math.sin(t*2.1+.7)*.7)*up+Math.sin(t*2.3-y*.035)*1.6*wave+1.2*tilt,-.95-.95*breath+clamp((y-440)/100)*.95]}
 function windFrame(t,amp=1){
 windSet??=buildWind();let q=windSet;if(!q)return
 let cv=$('wind'),{w,h,x,y,z,left}=q;if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
@@ -39,7 +39,7 @@ if(windAllowed())windTimer=setTimeout(()=>{if(!windAllowed())return;windStart=wi
 function windTick(now){
 if(!windAllowed())return wakeWind()
 windId=requestAnimationFrame(windTick)
-if(windLast&&now-windLast<38)return
+if(windLast&&now-windLast<(prefs.hd?32:42))return
 if(!windStart){windStart=now;windLast=now;windFrame(0,0);return}
 // 느린 기기에서는 이번에 켜 둔 동안 바람을 쉽니다
 windGap=windGap*.94+Math.min(400,now-windLast)*.06;if(++windCount>60&&windGap>70){windTired=true;return wakeWind()}
