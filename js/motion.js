@@ -28,7 +28,9 @@ let g=cv.getContext('2d'),body=windPages[windShut&&q.blink?'shut':'open'],hem=s.
 let step=Math.max(4,Math.round(6*z)),still=Math.min(h,Math.ceil(y+572*z)),top=Math.max(0,Math.floor(y-70*z)),pad=Math.ceil(4*z),x0=Math.max(0,left-pad),wide=Math.min(w-x0,body.width+pad*2),tall=still-top
 // 움직이는 자리만 배경부터 다시 그립니다. 그 밖은 아래의 무대 그림이 그대로 보입니다
 if(tall<2)return
-g.clearRect(x0,top,wide,tall);g.drawImage(windPages.back,x0,top,wide,tall,x0,top,wide,tall);g.save();g.beginPath();g.rect(x0,top,wide,tall);g.clip()
+g.clearRect(0,0,w,h);g.drawImage(windPages.back,0,0);g.save();animateRoom(g,s,w,h,t)
+if(top>0)g.drawImage(body,0,0,body.width,top,left,0,body.width,top)
+if(still<h)g.drawImage(body,0,still,body.width,h-still,left,still,body.width,h-still)
 for(let r=top;r<still;r+=step){let n=Math.min(step,still-r),[dx,dy]=swayAt((r-y)/z,t,hem);g.drawImage(body,0,r,body.width,Math.min(n+2,h-r),left+dx*z*amp,r+dy*z*amp,body.width,Math.min(n+2,h-r))}
 if(q.front)g.drawImage(windPages.front,0,0)
 g.restore()}

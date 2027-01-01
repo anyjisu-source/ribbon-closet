@@ -10,7 +10,7 @@ let rules=[
 [['pet','plush','wings','wand','bag'].some(has),3,'함께 나온 소품이 사랑스러워요!','가방이나 날개를 함께 들어 봐요'],
 [Object.values(o.tint||{}).some(Boolean)||Object.values(o.paint||{}).some(v=>v.length),3,'나만의 색이 아주 특별해요!','색상표로 나만의 색을 만들어 봐요'],
 [new Set(tone).size<tone.length,2,'색을 맞춘 장신구 세트가 돋보여요!','같은 색 장신구를 두 개 골라 봐요'],
-[o.make>0||o.shadow>0||o.lipColor>0||o.glitter>0,2,'화장이 무대 조명에 잘 어울려요!','화장을 살짝 더해 봐요'],
+[o.make>0||o.shadow>0||o.lipColor>0,2,'화장이 무대 조명에 잘 어울려요!','화장을 살짝 더해 봐요'],
 [!!Object.keys(o.hairPaint||{}).length||o.heads>0,2,'머리 모양이 정말 잘 어울려요!','머리 모양도 바꿔 봐요'],
 [o.coats>=0||o.boots>=0||o.glove>=0||o.socks>=0,1,'하나하나 꼼꼼하게 꾸몄어요!','양말이나 장갑도 어울릴 거예요']]
 let got=rules.filter(r=>r[0]),total=Math.min(100,80+got.reduce((n,r)=>n+r[1],0)),miss=rules.find(r=>!r[0])

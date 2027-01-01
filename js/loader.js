@@ -16,7 +16,6 @@ const bootImages=artSet('boots',20),bonnets=artSet('hat',30),pets=artSet('pet',2
 // 장신구 그림. ink는 색상표로 물들일 자리를 표시한 그림(한 칸 128px, 가로 10칸)입니다
 const jewelArt={},jewelInks={};for(let [k,n] of Object.entries({crown:20,band:30,barrette:30,earring:30,necklace:30,bracelet:20,watch:20,mic:20})){jewelArt[k]=artSet(k,n);jewelInks[k]=lazyArt(k+'/ink')}
 // 팔: 편 손, 가방을 쥔 손, 마법봉을 쥔 손 (모두 화면 오른쪽 팔 방향)
-const armArt={open:lazyArt('arm/open'),bag:lazyArt('arm/bag'),wand:lazyArt('arm/wand')}
 const pictures=Array.from({length:16},(_,i)=>artUrl('icon/'+i))
 // 머리 원화가 원래 판에서 놓여 있던 자리(눈 위치를 맞추는 기준점)
 const headSpot=[[36,38],[295,42],[556,44],[823,38],[31,325],[307,309],[578,316],[857,326],[34,592],[290,596],[556,595],[819,593],[34,866],[293,861],[575,863],[834,864],[24,1140],[286,1126],[575,1139],[836,1135]]
@@ -58,7 +57,7 @@ function artOf(k){return {bag:purses,bonnet:bonnets,glass:img.frames,shades:img.
 const armKind=(o,d)=>d===1?o.wand>=0?'wand':'open':o.bag>=0||o.plush>=0?'bag':'open'
 // 코디 하나를 그리는 데 필요한 그림 목록
 function needs(o,scene=true){
-let a=[img.heads[0],img.heads[o.heads],armArt[armKind(o,1)],armArt[armKind(o,-1)]],mix=o.hairPaint?.[o.heads],add=(k,i)=>{if(i>=0&&artOf(k)[i])a.push(artOf(k)[i]);if(k==='heads'&&i>=20)a.push(img.headback[i-20])}
+let a=[img.heads[o.heads]],mix=o.hairPaint?.[o.heads],add=(k,i)=>{if(i>=0&&artOf(k)[i])a.push(artOf(k)[i]);if(k==='heads'&&i>=20)a.push(img.headback[i-20])}
 add('heads',o.heads);add('heads',mix?.bangs);add('heads',mix?.sides)
 if(scene){a.push(img.room[o.room]);for(let p of o.objects||[])a.push(furnishings[p.i])}
 if(o.suit)add(o.suit,o[o.suit]);else{add('tops',o.tops);add(o.bottom,o[o.bottom])}
