@@ -35,13 +35,13 @@ function stampStudio(id){photoBox.group=id.split(':')[0];photoBox.brush=id;photo
 // 도감: 세트 의상을 입고 저장하면 기록하고, 모은 수에 따라 액자가 열립니다
 function discover(){
 if(!s.suit)return []
-let idx=dresses.indexOf(s.suit)*20+s[s.suit];if(idx<0||journal.discovered.includes(idx))return []
+let group=dresses.indexOf(s.suit),idx=s[s.suit]===20?60+group:group*20+s[s.suit];if(idx<0||journal.discovered.includes(idx))return []
 let shut=PAPERS.map((v,i)=>i).filter(i=>!paperOpen(i));journal.discovered.push(idx);keepJournal();return shut.filter(paperOpen)}
 const paperCard=i=>'<div class="paperCard'+(paperOpen(i)?'':' locked')+'"><canvas width="120" height="120" data-paper="'+i+'"></canvas><b>'+PAPERS[i][0]+'</b><small>'+(paperOpen(i)?'받았어요':paperHint(i))+'</small></div>'
 function drawPapers(){modal.querySelectorAll('[data-paper]').forEach(async cv=>{await paperReady(+cv.dataset.paper);paintPaper(cv.getContext('2d'),120,120,+cv.dataset.paper,.34)})}
 function collection(t=theme){
 let n=journal.discovered.length
-pop('코디 도감 · '+n+' / 60','<p>세트 의상을 입고 코디를 저장하면 도감에 기록돼요. 모을수록 사진 액자가 열려요.</p><progress max="60" value="'+n+'" aria-label="모은 코디"></progress><div class="strip paperRow">'+PAPERS.map((v,i)=>v[4]===undefined||/^v/.test(v[4])?'':paperCard(i)).join('')+'</div><div class="line">'+dresses.map((k,i)=>'<button class="'+(i===t?'selected':'')+'" onclick="collection('+i+')">'+labels[k]+' '+setCount(k)+'/20</button>').join('')+'</div><div class="shelf">'+Array.from({length:20},(_,i)=>'<button data-set-no="'+i+'" onclick="play();go(\''+dresses[t]+'\');if(s[\''+dresses[t]+'\']!=='+i+'||s.suit!==\''+dresses[t]+'\')choose('+i+')"><canvas></canvas>'+(journal.discovered.includes(t*20+i)?'✓ 완성':'입어 보기')+'</button>').join('')+'</div>')
+pop('코디 도감 · '+n+' / 63','<p>세트 의상을 입고 코디를 저장하면 도감에 기록돼요. 모을수록 사진 액자가 열려요.</p><progress max="63" value="'+n+'" aria-label="모은 코디"></progress><div class="strip paperRow">'+PAPERS.map((v,i)=>v[4]===undefined||/^v/.test(v[4])?'':paperCard(i)).join('')+'</div><div class="line">'+dresses.map((k,i)=>'<button class="'+(i===t?'selected':'')+'" onclick="collection('+i+')">'+labels[k]+' '+setCount(k)+'/21</button>').join('')+'</div><div class="shelf">'+Array.from({length:21},(_,i)=>'<button data-set-no="'+i+'" onclick="play();go(\''+dresses[t]+'\');if(s[\''+dresses[t]+'\']!=='+i+'||s.suit!==\''+dresses[t]+'\')choose('+i+')"><canvas></canvas>'+(journal.discovered.includes(i===20?60+t:t*20+i)?'✓ 완성':'입어 보기')+'</button>').join('')+'</div>')
 modal.querySelectorAll('[data-set-no] canvas').forEach((cv,i)=>previewLater(cv,dresses[t],i));drawPapers()}
 function paperGift(list){pop('새 액자를 받았어요!','<div class="strip paperRow">'+list.map(paperCard).join('')+'</div><p>도감을 '+journal.discovered.length+'벌 모았어요.<br>코디 스튜디오의 액자에서 쓸 수 있어요.</p><div class="line"><button onclick="collection()">도감 보기</button><button class="accent" onclick="photoBox.mode=0;photoBox.cut=false;photoBox.one.paper='+list[0]+';photo(\'paper\')">액자 써 보기</button></div>');drawPapers()}
 

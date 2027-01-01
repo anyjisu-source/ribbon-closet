@@ -13,7 +13,7 @@ const backdrops=[['분홍','#ffb9cb'],['하늘','#a9d8f5'],['크림','#ffe9c4'],
 const PAPERS=[['없음','#ffffff'],['딸기','#f998a9'],['라벤더','#b38acb'],['골드','#e3bf75'],['하양','#fffdf8'],['까망','#2f2a35'],['딸기 체크','#fff6f4','check','#f7a3b2'],['하늘 체크','#f6fbff','check','#9fcdf0'],['물방울','#ffc6d4','dots','#ffffff'],['민트 줄무늬','#f3fffa','stripe','#a5dfca'],['하트','#ffe3ea','hearts','#ff9db7'],['구름','#bfe3fa','cloud','#ffffff'],['레몬 꽃','#fff3bf','flower','#ffffff'],
 ['별밤','#39386e','stars','#ffe28a',10],['꽃밭','#d8f0cf','flower','#ff9db7',20],['무지개','#ffffff','rainbow','#ffffff',30],['레이스','#f3c1cd','lace','#fffdf8',40],['금빛 왕관','#fff0c9','crown','#e2ab3f',50],['보석 가득','#e6dcff','gem','#a688e6',60],['딸기 옷장','#ffe1e1','mark0','#fff','day'],['달빛 드레스룸','#eadcfb','mark1','#fff','gown'],['아이돌 무대','#ffd9ea','mark2','#fff','idol'],
 ['솜사탕','#ffe3f2','cloud','#ffffff','v7'],['딸기우유','#ffd3db','dots','#fff6f0','v15'],['보랏빛 하트','#6a5596','hearts','#ffb3cf','v22'],['황금 별','#fff1c9','stars','#e8b23a','v30']]
-const setCount=k=>journal.discovered.filter(n=>Math.floor(n/20)===dresses.indexOf(k)).length
+const setCount=k=>journal.discovered.filter(n=>(n>=60?n-60:Math.floor(n/20))===dresses.indexOf(k)).length
 const paperOpen=i=>{let need=PAPERS[i][4];return need===undefined||(/^v/.test(need)?journal.days.length>=+need.slice(1):typeof need==='number'?journal.discovered.length>=need:setCount(need)>=20)}
 const paperHint=i=>/^v/.test(PAPERS[i][4])?'출석 '+PAPERS[i][4].slice(1)+'일':typeof PAPERS[i][4]==='number'?'도감 '+PAPERS[i][4]+'벌':labels[PAPERS[i][4]]+' 20벌'
 const markImages={}

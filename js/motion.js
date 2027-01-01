@@ -14,10 +14,10 @@ let g=ctx,c=g.canvas
 if(!shutPaint)windPage(name,c.width,c.height).drawImage(c,0,0)
 g.save();g.resetTransform();g.clearRect(0,0,c.width,c.height);g.restore()
 }
-const hairTravel=[4.5,3,2,8,4,6,1,4,6,4,2,8,2,3,4,6,3,5,2,4,7,6,8,4,6,8,5,4,5,1]
+const hairTravel=[4.5,3,2,8,4,6,1,4,6,4,2,8,2,3,4,6,3,5,2,4,7,6,8,4,6,8,5,4,5,1,8,9,10]
 // 뿌리의 이동은 0이고 가닥이 길어질수록 진폭과 지연이 커집니다.
 function lockFlow(h,t,amp,strength,d){
-let k=clamp((h-34)/((hairTravel[s.heads]||3)>4?97:52)),fall=k*k*(3-2*k)
+let k=clamp((h-(s.heads>=30?53:34))/((hairTravel[s.heads]||3)>4?97:52)),fall=k*k*(3-2*k)
 let phase=t*2.48-h*.016+d*.21+.12*Math.sin(t*.77)
 return amp*fall*((.78*Math.sin(phase)+.32*Math.sin(t*3.87-h*.025+.62))*strength+d*Math.sin(t*2.32-h*.014)*1.6)
 }
@@ -96,7 +96,7 @@ if(!windStart){windStart=now;windLast=now;windFrame(0,0);return}
 // 느린 기기에서는 이번에 켜 둔 동안 바람을 쉽니다
 windGap=windGap*.94+Math.min(400,now-windLast)*.06;if(++windCount>60&&windGap>70){windTired=true;hairWindLabel();return wakeWind()}
 windLast=now;let t=(now-windStart)/1000;windFrame(t,Math.min(1,t/.8))}
-document.addEventListener('visibilitychange',wakeWind);modal.addEventListener('close',wakeWind)
+document.addEventListener('visibilitychange',wakeWind);document.getElementById('modal').addEventListener('close',wakeWind)
 let idleGaze=0
 function glanceAfterBlink(q){
 if(!q||q!==windSet||!windAllowed()||lookDirection||prefs.light||windGap>57)return

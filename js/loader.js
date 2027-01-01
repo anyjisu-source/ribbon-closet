@@ -12,6 +12,11 @@ const artSet=(folder,n)=>Array.from({length:n},(_,i)=>lazyArt(folder+'/'+i))
 const img={room:artSet('room',30),roomThumb:artSet('roomthumb',30)}
 for(let k of ['heads','day','gown','idol','tops','skirts','pants','coats','hats','shoes','frames'])img[k]=artSet(k,k==='heads'||k==='frames'?30:20)
 img.headback=Array.from({length:10},(_,i)=>lazyArt('headback/'+(i+20)))
+for(let i=0;i<3;i++){
+ let locks=lazyArt('couture'+(i+3))
+ img.heads.push(locks);img.headback.push(locks)
+ img[['day','gown','idol'][i]].push(lazyArt('couture'+i))
+}
 const bootImages=artSet('boots',20),bonnets=artSet('hat',30),pets=artSet('pet',20),purses=artSet('purse',30),furnishings=artSet('prop',20),wingImages=artSet('wing',20)
 // 장신구 그림. ink는 색상표로 물들일 자리를 표시한 그림(한 칸 128px, 가로 10칸)입니다
 const jewelArt={},jewelInks={};for(let [k,n] of Object.entries({crown:20,band:30,barrette:30,earring:30,necklace:30,bracelet:20,watch:20,mic:20})){jewelArt[k]=artSet(k,n);jewelInks[k]=lazyArt(k+'/ink')}
@@ -73,14 +78,14 @@ return im
 }
 function needs(o,scene=true){
 let a=[img.heads[o.heads],fiberArt],mix=o.hairPaint?.[o.heads],add=(k,i)=>{if(i>=0&&artOf(k)[i])a.push(artOf(k)[i]);if(k==='heads'&&coutureCells[i]&&!prefs.light&&!navigator.connection?.saveData)a.push(coutureCells[i].im);if(k==='heads'&&i>=20)a.push(img.headback[i-20])}
-if(scene&&prefs.hd&&!prefs.light&&!navigator.connection?.saveData&&!mix&&!o.tint?.['heads:'+o.heads])a.push(hairSheet(o.heads))
+if(o.heads<30&&scene&&prefs.hd&&!prefs.light&&!navigator.connection?.saveData&&!mix&&!o.tint?.['heads:'+o.heads])a.push(hairSheet(o.heads))
 add('heads',o.heads);add('heads',mix?.bangs);add('heads',mix?.sides)
 if(scene){a.push(img.room[o.room]);for(let p of o.objects||[])a.push(furnishings[p.i])}
 if(o.suit)add(o.suit,o[o.suit]);else{add('tops',o.tops);add(o.bottom,o[o.bottom])}
 if(o.boots>=0)add('boots',o.boots);else add('shoes',o.shoes)
 for(let k of ['coats','hats','bonnet','glass','shades','bag','plush','pet','animal','wings'])add(k,o[k])
 for(let k in jewelArt)if(o[k]>=0){add(k,o[k]);if(colorOf(o,k))a.push(jewelInks[k])}
-return a}
+return [...new Set(a)]}
 // 남은 그림: 지금 테마의 옷 → 머리·신발 → 나머지 순서로 4개씩 받습니다
 async function restInBackground(){
 if(navigator.connection?.saveData){offlineLabel='데이터 절약 중 · 선택한 그림만 받아요';return}
