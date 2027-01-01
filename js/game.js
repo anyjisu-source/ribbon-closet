@@ -10,12 +10,15 @@ let theme=0,cat='tops',s,historyList=[],book=[],tm
 function fresh(t){return {theme:t,room:t*10,heads:0,hats:t,shoes:t,tops:0,skirts:0,pants:0,coats:-1,day:0,gown:0,idol:0,suit:dresses[t],bottom:'skirts',expr:0,make:0,iris:0,brow:0,nose:0,lip:-1,blush:0,skin:0,shape:0,eyeform:0,lashes:2,glass:-1,tint:{}}}
 const previewMode=location.pathname.endsWith('tablet-preview.html');let existed=false;let looks=[0,1,2].map(fresh)
 const slot=previewMode?'ribbonDev3':'ribbonWardrobe3'
-function readSlot(raw){try{let o=JSON.parse(raw);if(o&&Array.isArray(o.looks)&&o.looks.length===3&&Array.isArray(o.book)&&[0,1,2].includes(o.theme))return o}catch{}return null}
+function readSlot(raw){try{let o=JSON.parse(raw);if(o&&Array.isArray(o.looks)&&o.looks.length===3&&o.looks.every(v=>v&&typeof v==='object'&&Number.isInteger(v.heads)&&v.heads>=0&&v.heads<30&&Number.isInteger(v.room)&&v.room>=0&&v.room<30)&&Array.isArray(o.book)&&[0,1,2].includes(o.theme))return o}catch{}return null}
 let usedBackup=false
-try{let raw=localStorage[slot],o=readSlot(raw);if(!o&&(raw||localStorage[slot+'Last'])){o=readSlot(localStorage[slot+'Last']);usedBackup=true;try{if(raw)localStorage[slot+'Broken']=raw}catch{}}if(o){existed=true;looks=o.looks;theme=o.theme;book=o.book}}catch{}
+try{let raw=localStorage[slot],o=readSlot(raw);if(!o&&(raw||localStorage[slot+'Last']||localStorage[slot+'Prev'])){o=readSlot(localStorage[slot+'Last'])||readSlot(localStorage[slot+'Prev']);usedBackup=true;try{if(raw)localStorage[slot+'Broken']=raw}catch{}}if(o){existed=true;looks=o.looks;theme=o.theme;book=o.book}}catch{}
 s=looks[theme]||fresh(theme);cat=s.suit||'tops'
 let wiping=false
-function store(){if(wiping)return true;try{let v=JSON.stringify({looks,theme,book});try{localStorage[slot]=v}catch{localStorage.removeItem(slot+'Last');localStorage[slot]=v}try{localStorage[slot+'Last']=v}catch{}return true}catch{note('저장할 공간이 부족해요. 앨범에서 백업해 주세요.');return false}}
+function store(){if(wiping)return true;try{let v=JSON.stringify({looks,theme,book}),previous=localStorage[slot]
+if(!readSlot(v)){note('코디를 확인해 주세요. 기존 저장본을 유지했어요.');return false}
+if(previous!==v&&readSlot(previous))try{localStorage[slot+'Prev']=previous}catch{}
+try{localStorage[slot]=v}catch{localStorage.removeItem(slot+'Prev');localStorage[slot]=v}try{localStorage[slot+'Last']=v}catch{}return true}catch{note('저장할 공간이 부족해요. 앨범에서 백업해 주세요.');return false}}
 function clone(v){return JSON.parse(JSON.stringify(v))}
 function note(msg){clearTimeout(tm);$('toast').textContent=msg;$('toast').hidden=false;tm=setTimeout(()=>$('toast').hidden=true,1900)}
 const eyeX=[159,425,693,965,158,413,695,965,150,425,689,965,154,427,692,966,157,427,694,968],eyeY=[177,179,180,175,463,465,464,462,730,732,734,729,1005,1007,1004,1003,1276,1277,1277,1277]
@@ -179,7 +182,19 @@ const strandEnds={
 18:[[-25.4,-40.7,-23,-32.8,.86],[-34.4,-41,-36,-33,.82],[22.4,-41,26,-32,.38]]
 }
 function stitchEnds(g,S,id){
-let lines=strandEnds[id];if(!lines)return
+let lines=[...(strandEnds[id]||[])]
+// 앞머리 끝이 수평으로 끊긴 부분에만 원래 결 색의 잔머리를 연결합니다.
+if(S>=3&&id<20){
+let w=100*S,p=g.getImageData(110*S,99*S,w,44*S).data
+for(let x=2*S;x<w-2*S;x+=Math.round(1.27*S)){
+ let end=dx=>{let y=44*S-1;while(y>0&&p[(y*w+x+dx)*4+3]<162)y--;return y}
+ let y=end(0),u=x/S-50,v=y/S-61
+ if(v< -47||v> -24||Math.abs(end(S)-y)>2*S||Math.abs(end(-S)-y)>2*S)continue
+ let curl=Math.sign(u)*(.52+.6*Math.cos(u*.41+id))
+ lines.push([u,v-1.35,u+curl,v+1.15+.95*Math.sin(u*.79+id)+.4*Math.sin(2*u),.42+.21*Math.cos(u*2)])
+}
+}
+if(!lines.length)return
 g.save();g.scale(S,S);g.translate(160,160)
 for(let [x,y,X,Y,w] of lines){
 let px=g.getImageData(Math.round((160+x)*S)-2,Math.round((160+y)*S)-2,5,5).data,best=0
@@ -187,8 +202,8 @@ for(let n=4;n<px.length;n+=4)if(px[n+3]>px[best+3])best=n
 if(px[best+3]<30)continue
 g.fillStyle='rgb('+px[best]+','+px[best+1]+','+px[best+2]+')'
 g.globalAlpha=w<.55?.76:.95
-g.beginPath();g.moveTo(x-w*.38,y);g.bezierCurveTo(x-w*.16,y+3,X-w*.91,Y-2,X-w*.36,Y)
-g.lineTo(X+w*.36,Y);g.bezierCurveTo(X+w*.27,Y-2,x+w*.85,y+3,x+w*.38,y);g.closePath();g.fill()
+g.beginPath();g.moveTo(x-w*.38,y);g.bezierCurveTo(x-w*.16,y+3,X-w*.91,Y-2,X-w*.04,Y)
+g.lineTo(X+w*.04,Y);g.bezierCurveTo(X+w*.27,Y-2,x+w*.85,y+3,x+w*.38,y);g.closePath();g.fill()
 }
 g.restore()
 }
@@ -236,11 +251,32 @@ if(y>=last-S||k<1)a[p+3]=255*k
 }
 }
 let rawHair={}
+// 원화의 빛과 결만 옮기고, 앞머리·귀·얼굴의 투명 경계는 보존합니다.
+function sheetReady(i){return !!hdStyles.get(i)?.ok}
+function polishHair(g,i,S,dyed){
+let {im,n,rows}=coutureCells[i]
+if(!im.ok||prefs.light||S<2)return
+let sw=im.naturalWidth/3,sh=im.naturalHeight/rows,w=Math.round(sw),h=Math.round(sh)
+let plate=texture('silkplate'+[i,!!dyed],w,h,p=>{
+ p.drawImage(im,n%3*sw,Math.floor(n/3)*sh,sw,sh,0,0,w,h)
+ let raw=p.getImageData(0,0,w,h),v=raw.data
+ for(let j=0;j<v.length;j+=4){
+ let r=v[j],b=v[j+2],l=(r+v[j+1]*2+b)/4
+ let strength=clamp((r-b-9)/41)*clamp((238-b)/55)
+ if(dyed){v[j]=v[j+1]=v[j+2]=l>120?255:28;strength*=Math.min(.38,Math.abs(l-120)/265)}
+ v[j+3]=Math.round(255*strength)
+ }
+ p.putImageData(raw,0,0)
+})
+g.save();g.globalCompositeOperation='source-atop';g.globalAlpha=dyed?.68:.46;g.imageSmoothingQuality='high'
+g.drawImage(plate,0,0,320*S,320*S*480/420)
+g.restore()
+}
 function strands(o,front){
 let i=o.heads,layered=i>=20,im=layered&&!front?img.headback[i-20]:img.heads[i],h=colorOf(o,'heads')
-let treatment=o.hairPaint?.[i],rgb=treatment&&rgbOf(treatment.color),S=detail(),W=320*S,H=HAIR_H*S;return texture('hair'+[i,h,front,S,fiberArt.ok,JSON.stringify(treatment)],W,H,g=>{
+let treatment=o.hairPaint?.[i],rgb=treatment&&rgbOf(treatment.color),S=detail(),W=320*S,H=HAIR_H*S;return texture('hair'+[i,h,front,S,coutureCells[i].im.ok,fiberArt.ok,sheetReady(i),JSON.stringify(treatment)],W,H,g=>{
 let sheet=S===4&&!h&&!treatment&&hdStyles.get(i)
-if(sheet?.ok&&sheet.naturalWidth===2*W&&sheet.naturalHeight===H){g.drawImage(sheet,front?W:0,0,W,H,0,0,W,H);if(front)stitchEnds(g,S,i);return}
+if(sheet?.ok&&sheet.naturalWidth===2*W&&sheet.naturalHeight===H){g.drawImage(sheet,front?W:0,0,W,H,0,0,W,H);polishHair(g,i,S,false);if(front)stitchEnds(g,S,i);return}
 g.imageSmoothingQuality='high'
 if(layered)g.drawImage(im,0,0,W,H);else g.drawImage(im,(160+headSpot[i][0]-eyeX[i]-HEAD_PAD)*S,(160+headSpot[i][1]-eyeY[i]-HEAD_PAD)*S,im.width*S/HEAD_SCALE,im.height*S/HEAD_SCALE)
 let raw=[i,S,layered&&!front].join(),data
@@ -309,6 +345,7 @@ v[p+j]=color>204?204+51*(color-204)/(color-153):color
 }
 if(front)finishFringe(data,S,i)
 g.putImageData(data,0,0)
+polishHair(g,i,S,h||treatment?.color)
 flyaways(g,data,S,i,front)
 if(front)stitchEnds(g,S,i)
 })
@@ -324,7 +361,7 @@ function tuckedHair(o){
 let base=strands(o,false)
 if(longHair(o))return base
 let W=base.width,H=base.height,S=W/320,vol=JSON.stringify(o.hairPaint?.[o.heads]||0)
-return texture('tuck'+[o.heads,colorOf(o,'heads'),S,vol,o.shape,o.chinLength,o.chinWidth,o.cheekWidth,o.earX,o.earSize],W,H,g=>{
+return texture('tuck'+[coutureCells[o.heads].im.ok,sheetReady(o.heads),o.heads,colorOf(o,'heads'),S,vol,o.shape,o.chinLength,o.chinWidth,o.cheekWidth,o.earX,o.earSize],W,H,g=>{
 let loose=[2,5,6,7,8,9,11,16,22,26,28,29].includes(o.heads),end=loose?40:56
 let jaw=jawWidths(o),pull=[],hv=(o.hairPaint?.[o.heads]?.vol||100)/100
 let rim=y=>y<6?69:Math.min(69,73*Math.sqrt(Math.max(0,1-((Math.min(y,56)-6)/55)**2)))
@@ -436,9 +473,11 @@ function openEye(o,d){
 ctx.save();ctx.fillStyle='#fffdfa';ctx.fill(eyeOpening);ctx.clip(eyeOpening);soft(37,-14,25,10,'#a8736f',.46);soft(50.500,-3,6,11,'#c99a92',.32);ctx.restore()
 // 눈동자와 반사광은 같은 좌표계에서 흰자 윤곽 안에만 그립니다.
 ctx.save();ctx.clip(eyeOpening)
-ctx.translate(d*(stagePaint||ctx.canvas===scene?lookDirection:0)+.6,-1.1)
+ctx.translate(d*(stagePaint||ctx.canvas===scene?lookDirection+idleGaze:0)+.6,-1.1)
 at(35,0,0,()=>ctx.drawImage(irisTexture(o),-15.65,-15.65,31.3,31.3),d,1)
-soft(36,-12,15,6,'#2c1110',.40)
+soft(36,-11,16,8,'#2c1110',.51)
+soft(34,9,10,4,'#ffdaa8',.19)
+path('M27 7Q34 13 42 7Q35 15 27 7','#fff6d947')
 eyeLight(o,d)
 if(o.spark)ctx.drawImage(stampImgs[o.spark-1],31-4*d,-9,8,8)
 ctx.restore()
@@ -451,6 +490,7 @@ let lash=o.lashes??2,pen=o.liner??1,t=2.300+pen*1.250,y=-17.300
 path('M19.300 -3.800C21.500 -12.800 28.500 '+y+' 37 '+y+'C46 '+y+' 52.300 -12.500 56.800 -6.800Q54 -5 53 .2C52 -5 46.500 '+(y+t+1.300)+' 37 '+(y+t)+'C30 '+(y+t)+' 23.500 '+(-12+t*.5)+' 19.300 -3.800Z','#46211b')
 let hairs=[[54,-9.200,5.400,-2.900],[50,-12.900,4.800,-4.200],[44.300,-15.900,3.600,-5.300],[38.500,-16.900,1.800,-4.900],[32.500,-16.600,-.4,-4.300]]
 drawLashes(o,hairs,1.35)
+if(lash>0)path('M49 -11Q56 -10 60 -14Q57 -8 51 -8Z','#46211bd9')
 if(pen||lash)path('M52.500 3.500Q50.500 8 46.500 10.500',null,'#7a4034a0',.9)}
 const shapes=[
 [68,62,29,45,55,0],[72,70,32,50,53,0],[65,56,33,34,62,0],[68,59,28,24,58,1],[70,69,42,49,55,0],
@@ -519,7 +559,7 @@ function glasses(g,h,ink=0){
 if(g<0)return
 let a=fabric(img.frames[g],ink,'glass',g),w=132+(shapes[h][0]-68)*.5,H=Math.max(42,Math.min(51,w*a.height/a.width)),y=[2,6,9,12,19].includes(g)?-2:0
 ctx.save();ctx.shadowColor='#8b423872';ctx.shadowBlur=2;ctx.shadowOffsetY=1.6
-if(g>=20)ctx.drawImage(a,-80,-49,160,100);else ctx.drawImage(a,-w/2,y-H/2,w,H);ctx.restore();for(let d of [-1,1]){soft(d*32-7,y-9,9,2,'#fffdee',.22);soft(d*32-11,y-6,2.1,1.6,'#ffffff',.51)}
+if(g>=20)ctx.drawImage(a,-80,-49,160,100);else ctx.drawImage(a,-w/2,y-H/2,w,H);ctx.restore();for(let d of [-1,1]){at(d*32,y,0,()=>{path('M-20 -5Q-16 -14 -5 -14L-14 -4Z','#fffefa44');path('M-16 11Q1 18 17 9Q3 20 -16 11','#b7e7ff55')});soft(d*32-7,y-9,9,2,'#fffdee',.22);soft(d*32-11,y-6,2.1,1.6,'#ffffff',.51)}
 }
 
 function pin(o){
@@ -559,11 +599,14 @@ for(let d of [-1,1])at(d*(68+(o.earX||0)),12,-d*.24,()=>{oval(0,0,12,16,c,edgeOf
 let outline=faceLine(o),deep=deepOf(c),glow=glowOf(c),lit=lightOf(c),skinTone=grad(0,4,92,blend(c,glow,.4),blend(c,deep,.42))
 skinTone.addColorStop(.66,c);path(outline,skinTone,edgeOf(c),1.42)
 ctx.save();ctx.clip(new Path2D(outline))
-skinPaper(-80,-90,160,175);shadeFace61(c);soft(0,-74,92,40,deep,.5);soft(60,18,26,50,deep,.16);soft(0,-22,46,24,glow,.3);soft(0,40,28,10,glow,.22)
+skinPaper(-80,-90,160,175)
+soft(-31,-24,48,32,glow,.14);soft(0,60,30,9,deep,.19)
+for(let side of [-1,1]){soft(47*side,12,20,11,blend(c,'#df846d',.55),.19);soft(44*side,9,11,4,glow,.28)}
+shadeFace61(c);soft(0,-74,92,40,deep,.5);soft(60,18,26,50,deep,.16);soft(0,-22,46,24,glow,.3);soft(0,40,28,10,glow,.22)
 for(let d of [-1,1])at(0,0,0,()=>{
 ctx.save();ctx.globalAlpha=Math.min(1,(o.blushPower??70)/70);cheeks(o,lit);ctx.restore();decorateCheek(o,d)
 let closed=o.closedEyes===1||(visibleBlink&&ctx.canvas===scene)||shutPaint||[2,5,9,14,17].includes(e)||(d===1?[1,7,11,15]:[4,12,19]).includes(e)
-at(31,-26+mood[0]+(o.browHeight||0),mood[1],()=>{ctx.translate(-31,26);brows(o,d)})
+at(31,-26+(stagePaint?d*idleGaze*.64:0)+mood[0]+(o.browHeight||0),mood[1],()=>{ctx.translate(-31,26);brows(o,d)})
 let sc=(o.eyeSize||100)/100,[ew,eh,et]=eyeForms[o.eyeform||0]
 ctx.save();ctx.translate(35+(o.eyeXoff||0),o.eyeYOffset||0);ctx.rotate(et+mood[3]-(o.eyeTilt||0)*.01745);ctx.scale(sc*ew,eh*sc*mood[2]*(!closed&&[3,8,16].includes(e)?.88:1)*(o.eyeRound||100)/100);ctx.translate(-35,0)
 soft(36,-10,26,13,deep,.34);soft(39,13,19,6,deep,.26);soft(45,19,4,1.8,'#fff6da',.12+.6*lit)
@@ -713,7 +756,7 @@ at(w/2,zoom?h*.20:h*.134,0,()=>doll(o),scale,scale);sceneProps(o,w,h,true)
 }
 let undoForward=[],prefs={},lens='auto',zoomK=1,panX=0,panY=0,hold=new Map(),gesture=null,lockSet=new Set()
 try{prefs=JSON.parse(localStorage[previewMode?'ribbonDevPrefs':'ribbonPrefs']||'{}')||{}}catch{}
-const VERSION='6.2.0'
+const VERSION='7.0.0'
 function savePrefs(){if(!wiping)try{localStorage[previewMode?'ribbonDevPrefs':'ribbonPrefs']=JSON.stringify(prefs)}catch{}}
 function preference(key){prefs[key]=!prefOn(key);if(key==='light'){layers.clear();layers.bytes=0;dyed.clear();dyed.bytes=0}savePrefs();document.body.classList.toggle('quiet',!!prefs.quiet||!!prefs.light);settings();redraw()}
 function play(){
@@ -722,7 +765,7 @@ let ghost=$('lobby').cloneNode(true);ghost.removeAttribute('id');ghost.classList
 document.querySelector('main').append(ghost);ghost.animate([{opacity:1,transform:'none'},{opacity:0,transform:'scale(1.06)'}],{duration:380,easing:'ease-in-out'}).onfinish=()=>ghost.remove()}
 modal.close();$('stage').inert=false;$('panel').inert=false;$('lobby').hidden=true;redraw();playSong()}
 function homeScreen(){if($('lobby').hidden&&!calm())$('lobby').animate([{opacity:0,transform:'scale(1.04)'},{opacity:1,transform:'none'}],{duration:320,easing:'ease-out'});profileIcon();modal.close();$('stage').inert=true;$('panel').inert=true;$('lobby').hidden=false;$('enter').textContent=existed||historyList.length?'이어서 꾸미기  ›':'시작하기  ›';playSong()}
-function updates(){pop('리본 옷장 '+VERSION,'<ul class="news"><li><b>리본 옷장 새 단장</b>돋보기로 아이템을 찾고, 옆 버튼으로 카드 크기를 바꿔 보세요.</li><li><b>한 번 더 입어 보기</b>이전 버튼을 누르면 배경 아래에 다시 버튼이 나타나요.</li><li><b>바람에 흔들리는 머릿결</b>헤어 화면에서 산들·강풍·바람 끔을 골라 보세요. 미용실에서는 앞머리를 확대할 수 있어요.</li><li><b>눈매에 속눈썹이 생겼어요</b>20가지 중 골라 길이도 조절해 보세요.</li><li><b>눈동자 위치를 고쳤어요</b>시선을 움직일 때도 눈동자가 눈꺼풀 안에 머물러요.</li><li><b>인형을 새로 그렸어요</b>눈동자와 얼굴선, 손, 다리를 다듬고 눈가 펄을 뺐어요.</li><li><b>배경마다 다른 움직임</b>물결과 분수, 등불, 무대 조명을 찾아보세요.</li><li><b>기기 성능 확인</b>설정에서 30분 동안 화면 갱신과 배터리 변화를 살펴볼 수 있어요.</li></ul><div class="line"><button onclick="help()">사용법 보기</button></div>')}
+function updates(){pop('리본 옷장 '+VERSION,'<ul class="news"><li><b>7.0 머릿결과 표정</b>헤어 30종의 빛과 결을 다듬었어요. 바람을 켜고 머리끝과 눈빛을 살펴보세요.</li><li><b>옷감과 조명</b>배경 효과에서 아침과 저녁, 밤의 빛을 바꿔 보세요. 옷 주름과 보석에도 명암이 생겼어요.</li><li><b>코디 보관</b>저장본이 손상됐을 때 이전 기록도 확인해요.</li><li><b>리본 옷장 새 단장</b>돋보기로 아이템을 찾고, 옆 버튼으로 카드 크기를 바꿔 보세요.</li><li><b>한 번 더 입어 보기</b>이전 버튼을 누르면 배경 아래에 다시 버튼이 나타나요.</li><li><b>바람에 흔들리는 머릿결</b>헤어 화면에서 산들·강풍·바람 끔을 골라 보세요. 미용실에서는 앞머리를 확대할 수 있어요.</li><li><b>눈매에 속눈썹이 생겼어요</b>20가지 중 골라 길이도 조절해 보세요.</li><li><b>눈동자 위치를 고쳤어요</b>시선을 움직일 때도 눈동자가 눈꺼풀 안에 머물러요.</li><li><b>인형을 새로 그렸어요</b>눈동자와 얼굴선, 손, 다리를 다듬고 눈가 펄을 뺐어요.</li><li><b>배경마다 다른 움직임</b>물결과 분수, 등불, 무대 조명을 찾아보세요.</li><li><b>기기 성능 확인</b>설정에서 30분 동안 화면 갱신과 배터리 변화를 살펴볼 수 있어요.</li></ul><div class="line"><button onclick="help()">사용법 보기</button></div>')}
 function profileCard(){
 let list=[...(s.suit?[s.suit]:['tops',s.bottom]),'coats','heads','hats','glass',s.boots>=0?'boots':'shoes','socks','tights',...jewelKeys].filter(k=>s[k]>=0)
 pop('내 캐릭터','<div class="profileCard"><canvas id="myImage" width="500" height="720"></canvas><div><strong>'+names[theme]+'</strong><p>착용한 아이템 '+list.length+'개</p><div class="profileList">'+list.map(k=>'<button data-part="'+k+'"><canvas></canvas><span>'+itemTitle(k,s[k])+'</span></button>').join('')+'</div></div></div><div class="line"><button onclick="play()">이어서 꾸미기</button><button onclick="play();photo()">사진 찍기</button><button onclick="play();saveLook()">코디 저장</button></div>')
@@ -788,7 +831,7 @@ function resetMenu(){pop('초기화','<div class="setList"><button class="setRow
 function askWipe(){pop('정말 모두 지울까요?','<p>저장한 코디 '+book.length+'개와 사진첩, 꾸미기 기록, 즐겨찾기, 내 색상, 설정이 모두 사라지고 처음 상태로 돌아가요.<br><strong>지운 뒤에는 되돌릴 수 없어요.</strong></p><div class="line"><button onclick="resetMenu()">취소</button><button onclick="sendBackup()">먼저 백업하기</button><button class="dangerBtn" onclick="wipeAll()">모두 지우기</button></div>')}
 async function wipeAll(){
 wiping=true
-try{for(let k of [slot,slot+'Last',slot+'Broken',journalKey,customKey,...(previewMode?['ribbonDevPrefs','ribbonDevHearts','recentDev','newTest','ribbonRescueDev']:['ribbonPrefs','ribbonHearts','recentCloset','newLive','ribbonRescue'])])localStorage.removeItem(k)}catch{wiping=false;return note('이 기기에서는 지울 수 없어요')}
+try{for(let k of [slot,slot+'Last',slot+'Prev',slot+'Broken',journalKey,customKey,...(previewMode?['ribbonDevPrefs','ribbonDevHearts','recentDev','newTest','ribbonRescueDev']:['ribbonPrefs','ribbonHearts','recentCloset','newLive','ribbonRescue'])])localStorage.removeItem(k)}catch{wiping=false;return note('이 기기에서는 지울 수 없어요')}
 await erasePhotoBook();location.reload()}
 function askReset(){pop('처음부터 꾸밀까요?','<p>현재 테마의 옷과 배경만 처음 모습으로 돌아가요.<br>저장한 앨범은 그대로 남아요.</p><button class="accent" onclick="resetLook()">초기화하기</button>')}
 function redo(){if(!undoForward.length)return note('다시 실행할 작업이 없어요');historyList.push(clone(s));swap(undoForward.pop())}
@@ -832,7 +875,7 @@ if(softCut)dissolve()
 let b=$('stage').getBoundingClientRect();if(!b.width||!b.height)return
 let ratio=prefs.light?1:prefs.hd?Math.min(2.5,Math.sqrt(4000000/(b.width*b.height))):Math.min(2.5,Math.sqrt(4000000/(b.width*b.height)),Math.max(1.5,devicePixelRatio||1,zoomK>1.7?2.5:zoomK>1.15?2:1.5)),w=Math.round(b.width*ratio),h=Math.round(b.height*ratio)
 if(scene.width!==w||scene.height!==h){scene.width=w;scene.height=h}
-ctx=scene.getContext('2d');ctx.lineCap=ctx.lineJoin='round';ctx.imageSmoothingQuality=prefs.light?'low':'high';depthPaint(s,w,h);farProps(s,w,h,false);environment()
+ctx=scene.getContext('2d');ctx.lineCap=ctx.lineJoin='round';ctx.imageSmoothingQuality=prefs.light?'low':'high';depthPaint(s,w,h);roomBeams(ctx,s,w,h,0);farProps(s,w,h,false);environment()
 let {x,y,z}=sceneView();at(x,y,0,()=>doll(s),z,z);farProps(s,w,h,true);wakeWind();playAir()
 }
 function pointerState(){let [a,b=a]=[...hold.values()];return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,dist:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))}}
@@ -1259,6 +1302,18 @@ let {x,y,z}=sceneView(),base=Math.min(w/437,h/747),far=1+Math.max(0,z/base-1)*.4
 return {y,z,base,far,left:fit(x-far*w/2,w),top:fit(y+606*z-far*(h*.134+606*base),h)}}
 // 방에 놓은 소품은 배경과 함께 움직입니다
 function farProps(o,w,h,front){let {far,left,top}=farView(w,h);at(left,top,0,()=>sceneProps(o,w,h,front),far,far)}
+function roomBeams(g,o,w,h,t){
+if(prefs.light||!o.timeOfDay)return
+let night=o.timeOfDay===3,dim=o.weather===4||o.weather===5
+g.save()
+g.scale(w,h);g.globalCompositeOperation='screen'
+g.globalAlpha=(dim?.42:1)*(.84+.14*Math.sin(t*.74))
+let x=(o.timeOfDay===2?.84:.18)+.038*Math.sin(t*.47)
+g.translate(x,0);g.transform(1,0,x>.5?-.39:.39,1,0,0)
+let beam=g.createLinearGradient(-.36,0,.36,0)
+for(let [n,a] of [[0,0],[.22,.12],[.4,.06],[.48,.16],[.62,.18],[.67,.07],[.8,.11],[1,0]])beam.addColorStop(n,'rgba('+(night?'143,169,255':o.timeOfDay===2?'255,159,75':'255,238,180')+','+a+')')
+g.fillStyle=beam;g.fillRect(-.36,0,.72,1);g.restore()
+}
 function depthPaint(o,w,h){
 let {y,z,base,far,left,top}=farView(w,h)
 if(far<1.01)return scenePaint(o,w,h)
@@ -1333,7 +1388,8 @@ let color=stoneOf(i),gold=metal(i),border=blend(gold,'#623439',.44)
 at(0,0,0,()=>{
 let g=grad(-1.7,-2,8,blend(color,'#fff8db',.7),blend(color,'#6c324a',.58));g.addColorStop(.36,color)
 let motifs=['M0 5C-12 -2 -4 -9 0 -4C4 -9 12 -2 0 5Z','M0 -6L1.7 -2L6 -1.4L3 1.2L4 5L0 3L-4 5L-3 1.2L-6 -1.4L-1.7 -2Z','M0 -6Q10 5 0 6Q-10 5 0 -6Z','M0 -6L5 0L0 6L-5 0Z','M-5 0A5 5 0 1 0 5 0A5 5 0 1 0 -5 0','M0 -5L5 -2V3L0 6L-5 3V-2Z','M3 -6A6 6 0 1 0 5 4A6 6 0 0 1 3 -6Z','M0 -2C-9 -11 -8 1 -4 1C-7 6 -1 5 0 2C1 5 7 6 4 1C8 1 9 -11 0 -2Z','M-6 0Q0 -10 6 0Q0 10 -6 0Z','M0 -6Q5 -7 3 -3Q8 -2 4 1Q7 7 1 4Q-3 8 -4 2Q-10 -2 -4 -3Q-4 -8 0 -6Z']
-let p=motifs[i%10];path(p,g,border,1.5);path(p,null,blend(gold,'#fffee9',.53),.83)
+let p=motifs[i%10];path(p,g,border,1.5)
+ctx.save();ctx.clip(new Path2D(p));path('M-6 -6L0 0L4 -6Z M0 0L5 4L-4 6Z','#fff5cf60');path('M-6 -6L0 0L-6 4Z','#70335552');ctx.restore();path(p,null,blend(gold,'#fffee9',.53),.83)
 oval(-1.6,-1.8,.95,.7,'#fffcea');oval(1.4,1.6,.55,.45,'#ffebbc')
 },size,size)}
 function chain(p,i,w=1.35){
@@ -1375,7 +1431,7 @@ ctx.save();ctx.translate(-width/2,-height/2);ctx.scale(width/500,height/340)
 if(edge&&!back)ctx.clip(new Path2D(edge+' L500 0 H0 Z'))
 if(!back){ctx.shadowColor='#4c211982';ctx.shadowBlur=4;ctx.shadowOffsetY=3}
 ctx.drawImage(inked(bonnets[i],'bonnet',i),0,0,500,340)
-if(edge&&!back)path(edge,null,'#5f351c51',2.1)
+if(edge&&!back){ctx.shadowBlur=9;ctx.shadowOffsetY=6;ctx.shadowColor='#451628aa';path(edge,null,'#5f351c81',3)}
 ctx.restore()
 }))}
 function underCap(o,front,vol){
@@ -1391,7 +1447,12 @@ if(o.heads!==5&&o.heads<20){ctx.beginPath();ctx.ellipse(0,-4,106*vol,120,0,0,Mat
 let p=new Path2D('M-170 175L-170 -8C-132 -11 -111 '+(base+26)+' -'+w+' '+base+' Q0 '+(base-123)+' '+w+' '+base+' C111 '+(base+26)+' 132 -11 170 -8 V175Z')
 ctx.clip(p)
 }}
-ctx.scale(vol,1);ctx.drawImage(im,-160,-160,320,HAIR_H);ctx.restore();if(!front&&separatingHair)splitWindLayer('locks')}
+if(o.bonnet>=0&&brimEdges[o.bonnet]&&!(o.adjust?.bonnet)){
+ctx.scale(vol,1)
+let h=HAIR_H,unit=im.height/h
+for(let y=0;y<125;y+=5){let span=320-13*clamp((123-y)/64);ctx.drawImage(im,0,y*unit,im.width,5*unit,-span/2,y-160,span,5.15)}
+ctx.drawImage(im,0,125*unit,im.width,(h-125)*unit,-160,-35,320,h-125)
+}else{ctx.scale(vol,1);ctx.drawImage(im,-160,-160,320,HAIR_H)};ctx.restore();if(!front&&separatingHair)splitWindLayer('locks')}
 function headExtras(o){
 let scale=(o.hairPaint?.[o.heads]?.vol||100)/100
 accessory(o,'band',0,-88,0,scale)
@@ -1568,15 +1629,38 @@ if(i<0)return false
 list[i][4]=c;return true}
 let strokeHistory=[]
 function keepStroke(list){strokeHistory.push(clone(list));if(strokeHistory.length>40)strokeHistory.shift()}
+function tailor70(g,w,h,k){
+g.save()
+g.scale(w,h)
+let shoe=k==='shoes'||k==='boots',flared=dresses.includes(k)||k==='skirts'
+if(shoe){
+ let shine=g.createRadialGradient(.38,.78,0,.38,.78,.36)
+ shine.addColorStop(0,'#fff5df4d');shine.addColorStop(.5,'#fff5df00');shine.addColorStop(1,'#66253d21')
+ g.fillStyle=shine;g.fillRect(0,0,1,1)
+}else{
+ let fade=g.createLinearGradient(0,.28,0,1)
+ fade.addColorStop(0,'#66243200');fade.addColorStop(.8,'#66243225');fade.addColorStop(1,'#66243208')
+ if(flared)for(let i=-4;i<=4;i++){
+  let x=.5+i*.105
+  g.beginPath();g.moveTo(.5+i*.037,.28);g.quadraticCurveTo(.5+i*.078,.79,x+.016,1);g.lineTo(x-.023,1);g.fillStyle=fade;g.fill()
+  g.strokeStyle='#fffbe91c';g.lineWidth=.003;g.stroke()
+ }
+ g.lineWidth=.75/w;g.strokeStyle='#fff8df18';g.beginPath()
+ for(let x=-.1;x<1;x+=3/w){g.moveTo(x,0);g.lineTo(x+.1,1)}g.stroke()
+ g.strokeStyle='#682d4612';g.beginPath()
+ for(let y=0;y<1.1;y+=4/h){g.moveTo(0,y);g.lineTo(1,y-.08)}g.stroke()
+}
+g.restore()
+}
 function styleFabric(o,k,i,a){
 let im=fabric(a,colorOf(o,k,i),k,i+(a.path?'':'s')),w=im.width,h=im.height,work=paintArea(o,k,i)
 if(!work?.length){
-if(!dresses.includes(k)||prefs.light||!a.ok)return im
-return texture('silk'+[k,i,colorOf(o,k,i)],w,h,g=>{
+if(![...dresses,'skirts','pants','tops','coats','shoes','boots'].includes(k)||prefs.light||!a.ok)return im
+return texture('silk'+[k,i,w,h,colorOf(o,k,i)],w,h,g=>{
 g.drawImage(im,0,0);g.globalCompositeOperation='source-atop'
 let sheen=g.createLinearGradient(0,0,w,h*.24)
 for(let [p,c] of [[0,'#84314512'],[.27,'#fff5cb14'],[.43,'#68274505'],[.61,'#fff9da1b'],[1,'#84314516']])sheen.addColorStop(p,c)
-g.fillStyle=sheen;g.fillRect(0,0,w,h);g.globalCompositeOperation='source-over'})}
+g.fillStyle=sheen;g.fillRect(0,0,w,h);tailor70(g,w,h,k);g.globalCompositeOperation='source-over'})}
 let key='draw'+[k,i,w,colorOf(o,k,i),JSON.stringify(work)],grid=Math.max(1,w/265)
 return texture(key,w,h,g=>{g.drawImage(im,0,0)
 let dat=g.getImageData(0,0,w,h),p=dat.data

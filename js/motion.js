@@ -18,21 +18,32 @@ const hairTravel=[4.5,3,2,8,4,6,1,4,6,4,2,8,2,3,4,6,3,5,2,4,7,6,8,4,6,8,5,4,5,1]
 // 뿌리의 이동은 0이고 가닥이 길어질수록 진폭과 지연이 커집니다.
 function lockFlow(h,t,amp,strength,d){
 let k=clamp((h-34)/((hairTravel[s.heads]||3)>4?97:52)),fall=k*k*(3-2*k)
-let phase=t*2.48-h*.016
+let phase=t*2.48-h*.016+d*.21+.12*Math.sin(t*.77)
 return amp*fall*((.78*Math.sin(phase)+.32*Math.sin(t*3.87-h*.025+.62))*strength+d*Math.sin(t*2.32-h*.014)*1.6)
 }
 function windLocks(g,q,t,amp,dx,dy,r,n){
 let {x,y,z,left}=q,src=windPages.locks,split=Math.max(0,Math.min(src.width,Math.round(x-left)))
 let h=(r-y)/z-173,strength=(hairTravel[s.heads]||3)*(prefs.strongWind?1.72:1)
 if(h<30){g.drawImage(src,0,r,src.width,n,left+dx,r+dy,src.width,n);return}
-let gap=Math.max(2,Math.round(z*1.55))
+let gap=Math.max(2,Math.round(z*2.25))
 for(let d of [-1,1]){
 let a=d<0?0:split,w=d<0?split:src.width-split
 if(!w)continue
 for(let j=0;j<n-1;j+=gap){
 let m=Math.min(gap,n-1-j),offset=lockFlow(h+(j+m*.5)/z,t,amp,strength,d)
-let scale=1+d*offset/93
-g.drawImage(src,a,r+j,w,m+1,left+dx+split+(a-split)*scale,r+dy+j,w*scale,m+1)
+// 같은 경계를 공유하는 구간마다 지연을 달리해 가닥 사이가 벌어지지 않게 합니다.
+let u=0,last=0,count=h>37&&h<202&&w>9?3:1
+for(let k=1;k<=count;k++){
+let v=Math.round(w*k/count),rad=d<0?w-v:v
+let delay=k===count?offset:lockFlow(h+(j+m*.5)/z,t-.26*(1-rad/w),amp,strength,d)
+let end=v+d*delay*v/93
+if(d<0){
+ if(k===1)last=-offset*w/93
+ end=v-delay*(w-v)/93
+}
+g.drawImage(src,a+u,r+j,v-u,m+1,left+dx+a+last,r+dy+j,end-last,m+1)
+last=end;u=v
+}
 }
 }
 }
@@ -48,7 +59,7 @@ return {w,h,x,y,z,left,front,blink:prefOn('blink')}}
 finally{ctx=outer;stagePaint=shutPaint=separatingHair=false}}
 // 발은 바닥에 붙고 위로 갈수록 조금 더 흔들립니다. 치맛단에는 물결이 하나 더 지나갑니다
 function swayAt(y,t,hem){
-let breath=clamp((450-y)/210)*Math.sin(t*1.66),tilt=clamp((215-y)/185)*Math.sin(t*.94),up=clamp((560-y)/520)**1.4,wave=hem&&y>hem-110?clamp((y-hem+110)/90)*clamp((hem+16-y)/16):0
+let breath=clamp((450-y)/210)*(.86*Math.sin(t*1.66+.16*Math.sin(t*.62))+.14*Math.sin(t*3.32)),tilt=clamp((215-y)/185)*Math.sin(t*.94),up=clamp((560-y)/520)**1.4,wave=hem&&y>hem-110?clamp((y-hem+110)/90)*clamp((hem+16-y)/16):0
 return [(Math.sin(t*1.25)*2+Math.sin(t*2.1+.7)*.7)*up+Math.sin(t*2.3-y*.035)*1.6*wave+1.2*tilt,-.95-.95*breath+clamp((y-440)/100)*.95]}
 function windFrame(t,amp=1){
 windSet??=buildWind();let q=windSet;if(!q)return
@@ -57,7 +68,7 @@ let g=cv.getContext('2d'),body=windPages[windShut&&q.blink?'shut':'open'],hem=s.
 let step=Math.max(4,Math.round(5*z)),still=Math.min(h,Math.ceil(y+572*z)),top=Math.max(0,Math.floor(y-70*z)),pad=Math.ceil(4*z),x0=Math.max(0,left-pad),wide=Math.min(w-x0,body.width+pad*2),tall=still-top
 // 움직이는 자리만 배경부터 다시 그립니다. 그 밖은 아래의 무대 그림이 그대로 보입니다
 if(tall<2)return
-g.clearRect(0,0,w,h);g.drawImage(windPages.back,0,0);g.save();animateRoom(g,s,w,h,t)
+g.clearRect(0,0,w,h);g.drawImage(windPages.back,0,0);g.save();animateRoom(g,s,w,h,t);roomBeams(g,s,w,h,t)
 g.imageSmoothingQuality='high'
 for(let src of [windPages.under,windPages.locks,body]){
 if(top>0)g.drawImage(src,0,0,src.width,top,left,0,src.width,top)
@@ -86,12 +97,23 @@ if(!windStart){windStart=now;windLast=now;windFrame(0,0);return}
 windGap=windGap*.94+Math.min(400,now-windLast)*.06;if(++windCount>60&&windGap>70){windTired=true;hairWindLabel();return wakeWind()}
 windLast=now;let t=(now-windStart)/1000;windFrame(t,Math.min(1,t/.8))}
 document.addEventListener('visibilitychange',wakeWind);modal.addEventListener('close',wakeWind)
+let idleGaze=0
+function glanceAfterBlink(q){
+if(!q||q!==windSet||!windAllowed()||lookDirection||prefs.light||windGap>57)return
+let outer=ctx
+try{
+idleGaze=!q.gazing?0:(Math.random()<.5?-.87:.87)
+separatingHair=stagePaint=true
+ctx=windPage('open',windPages.open.width,q.h)
+ctx.save();ctx.translate(-q.left,0);at(q.x,q.y,0,()=>doll(s),q.z,q.z);ctx.restore()
+}finally{ctx=outer;stagePaint=separatingHair=false;idleGaze=0}
+}
 function blinkNext(){
 clearTimeout(blinkTimer)
 blinkTimer=setTimeout(()=>{
 if(!document.hidden&&!calm()&&prefOn('blink')&&$('lobby').hidden&&!modal.open&&!hold.size){
 // 바람이 부는 중이면 눈 감은 그림으로 잠깐 바꾸기만 하고, 아니면 무대를 다시 그립니다
-if(windSet?.blink){windShut=true;setTimeout(()=>{windShut=false},130)}
+if(windSet?.blink){let q=windSet;windShut=true;setTimeout(()=>{windShut=false;if(q.gazing||Math.random()<.48){q.gazing=!q.gazing;glanceAfterBlink(q)}},130)}
 else if(!$('stage').classList.contains('busy')){visibleBlink=true;redraw();setTimeout(()=>{visibleBlink=false;redraw()},130)}}
 blinkNext()},3000+Math.random()*3200)}
 

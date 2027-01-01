@@ -574,3 +574,26 @@ dialog:has(.cutView) .cutForm{grid-column:2;grid-row:2}
 #hairWind.active .glyph{color:#206d73}
 #hairWind.active{background:linear-gradient(160deg,#fff,#daf5f3);color:#235e66;box-shadow:inset 0 0 0 1.5px #79b8b3,inset 0 0 0 4px #fff9,0 3px 7px #3d2e4222}
 @media(max-height:580px) and (max-aspect-ratio:11/10){#hairWind{position:absolute;right:56px;bottom:0}}
+
+/* 리본 옷장 7 · 새틴 테두리와 선택 상태 */
+#panel,dialog{--piping:color-mix(in srgb,var(--ink) 23%,white);--wash:color-mix(in srgb,var(--light) 65%,white)}
+#panel{background:linear-gradient(158deg,#fffdf9 16%,var(--wash) 94%);box-shadow:inset 0 0 0 2px #fffc,0 4px 22px #5c284622}
+#tabs,#subRail{background:transparent}
+#tabs button,#bar button:not(.active),.side .pill:not(.active),header button:not(.active),#zoomtools button:not(.active){
+background:linear-gradient(156deg,#fff 30%,#fff7ed 100%);box-shadow:inset 0 0 0 1px #a659642e,inset 0 -3px #90445f10,0 2px 5px #42162716}
+#tabs button.active,#save{background:var(--berry);color:white;box-shadow:inset 0 0 0 1px #6b193c36,inset 0 0 0 3px #fff4,0 3px 7px #74324933}
+#tabs button.active .art{filter:drop-shadow(0 1px 1px white)}
+#sub button.active{background:var(--wash);color:var(--wine);box-shadow:inset 0 0 0 1.5px var(--ink)}
+#grid .tile .item{background:radial-gradient(ellipse at 50% 42%,#fff 33%,#fffaf5 72%,var(--wash));box-shadow:inset 0 0 0 1px var(--piping),inset 0 0 0 4px #fffa,0 3px 6px #7930410c}
+#grid .tile .item.pick{background:radial-gradient(#fff 20%,var(--light));box-shadow:0 3px 9px #912e5029}
+#grid .tile .item.pick:after{color:white;background:var(--ink);border:1px solid white}
+dialog{background:radial-gradient(ellipse at 8% 0%,var(--wash),transparent 62%),linear-gradient(145deg,#fff,#fff9f1);box-shadow:inset 0 0 0 4px white,inset 0 0 0 5px var(--piping),0 22px 75px #3a102b55}
+dialog::backdrop{background:#35152d66}
+dialog h2{color:var(--wine)}
+button:focus-visible{outline:3px solid #287786;outline-offset:-3px}
+@keyframes ribbonPick{0%{scale:.94}62%{scale:1.025}100%{scale:1}}
+@media(prefers-reduced-motion:no-preference){
+body:not(.quiet) #grid .item.pick,body:not(.quiet) #tabs button.active .art{animation:ribbonPick .24s ease-out}
+body:not(.quiet) :is(header,.side,#zoomtools,#tabs,dialog) button{transition:transform .16s,box-shadow .16s}
+body:not(.quiet) :is(header,.side,#zoomtools) button:active{transform:scale(.94)}}
+@media(hover:hover){#grid .tile .item:hover{box-shadow:inset 0 0 0 1.5px var(--ink),0 4px 9px #71334d1c}}

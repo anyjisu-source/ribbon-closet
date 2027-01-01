@@ -57,6 +57,8 @@ Promise.all(miss.map(im=>fetchArt(im))).then(fn);return false}
 function artOf(k){return {bag:purses,bonnet:bonnets,glass:img.frames,shades:img.frames,boots:bootImages,plush:pets,pet:pets,animal:pets,wings:wingImages}[k]||jewelArt[k]||img[k]||[]}
 const armKind=(o,d)=>d===1?o.wand>=0?'wand':'open':o.bag>=0||o.plush>=0?'bag':'open'
 // 코디 하나를 그리는 데 필요한 그림 목록
+const coutureSheets=[0,1,2,3].map(i=>lazyArt('redo'+i)),coutureCells=[]
+;[[0,3,21],[1,2,4,5,6,7,8,9,10],[11,12,13,14,15,16,17,18,19],[20,22,23,24,25,26,27,28,29]].forEach((ids,page)=>ids.forEach((id,n)=>coutureCells[id]={im:coutureSheets[page],n,rows:ids.length/3}))
 const fiberArt=lazyArt("fiber616")
 // 앞·뒤를 한 장에 보관하고 선택한 헤어만 읽습니다. 원화가 없으면 기존 레이어로 합성합니다.
 const hdStyles=new Map()
@@ -70,7 +72,7 @@ if(hdStyles.size>3)hdStyles.delete(hdStyles.keys().next().value)
 return im
 }
 function needs(o,scene=true){
-let a=[img.heads[o.heads],fiberArt],mix=o.hairPaint?.[o.heads],add=(k,i)=>{if(i>=0&&artOf(k)[i])a.push(artOf(k)[i]);if(k==='heads'&&i>=20)a.push(img.headback[i-20])}
+let a=[img.heads[o.heads],fiberArt],mix=o.hairPaint?.[o.heads],add=(k,i)=>{if(i>=0&&artOf(k)[i])a.push(artOf(k)[i]);if(k==='heads'&&coutureCells[i]&&!prefs.light&&!navigator.connection?.saveData)a.push(coutureCells[i].im);if(k==='heads'&&i>=20)a.push(img.headback[i-20])}
 if(scene&&prefs.hd&&!prefs.light&&!navigator.connection?.saveData&&!mix&&!o.tint?.['heads:'+o.heads])a.push(hairSheet(o.heads))
 add('heads',o.heads);add('heads',mix?.bangs);add('heads',mix?.sides)
 if(scene){a.push(img.room[o.room]);for(let p of o.objects||[])a.push(furnishings[p.i])}
