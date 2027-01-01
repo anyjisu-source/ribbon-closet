@@ -1,13 +1,13 @@
 const $=id=>document.getElementById(id), scene=$('scene'),modal=$('modal'),names=['딸기 옷장','달빛 드레스룸','아이돌 스테이지'],inks=['#b73957','#804690','#ad284d']
 
 
-const labels={eyeform:'눈 모양',shadow:'섀도',tops:'상의',skirts:'치마',day:'원피스',pants:'바지',coats:'겉옷',hats:'장식',shoes:'신발',gown:'공주복',idol:'무대복',heads:'머리',expr:'표정',make:'화장',iris:'눈동자',brow:'눈썹',nose:'코',lip:'입모양',blush:'볼터치',skin:'얼굴색',shape:'얼굴형',glass:'안경',room:'배경'}
-let faceKeys='expr make iris brow nose lip blush skin shape glass eyeform shadow'.split(' '),wear='tops skirts day pants coats hats shoes gown idol'.split(' '),dresses=['day','gown','idol']
+const labels={lashes:'속눈썹',eyeform:'눈 모양',shadow:'섀도',tops:'상의',skirts:'치마',day:'원피스',pants:'바지',coats:'겉옷',hats:'장식',shoes:'신발',gown:'공주복',idol:'무대복',heads:'머리',expr:'표정',make:'화장',iris:'눈동자',brow:'눈썹',nose:'코',lip:'입모양',blush:'볼터치',skin:'얼굴색',shape:'얼굴형',glass:'안경',room:'배경'}
+let faceKeys='expr make iris brow nose lip blush skin shape glass eyeform lashes shadow'.split(' '),wear='tops skirts day pants coats hats shoes gown idol'.split(' '),dresses=['day','gown','idol']
 const skin='#ffdfcd #ffe9dc #fff0e1 #ffe3dc #ffd9c4 #fcd0b6 #fbd5b0 #f2c5a2 #ecb898 #e2ae8c #dfa58d #d19c7a #c58a6b #b67f62 #a87053 #965f47 #86523c #764737 #683d2e #5a342a'.split(' ')
 const iris='#673523 #462b22 #251c23 #885734 #c07b35 #ce9445 #6e8338 #416843 #318477 #2d778b #508fcb #344b88 #384071 #8e63ab #58367d #ba6882 #ab4655 #743442 #74737a #505058'.split(' ')
 const pink='#ff947e #f17475 #ffa9ad #f58267 #e77696 #ec6855 #fa779c #d54959 #fc996a #d27888 #e582ac #df8694 #d592c1 #ec7b5d #da5262 #ffabb9 #ff829b #c58282 #bd586b #ef775b'.split(' ')
 let theme=0,cat='tops',s,historyList=[],book=[],tm
-function fresh(t){return {theme:t,room:t*10,heads:0,hats:t,shoes:t,tops:0,skirts:0,pants:0,coats:-1,day:0,gown:0,idol:0,suit:dresses[t],bottom:'skirts',expr:0,make:0,iris:0,brow:0,nose:0,lip:-1,blush:0,skin:0,shape:0,eyeform:0,glass:-1,tint:{}}}
+function fresh(t){return {theme:t,room:t*10,heads:0,hats:t,shoes:t,tops:0,skirts:0,pants:0,coats:-1,day:0,gown:0,idol:0,suit:dresses[t],bottom:'skirts',expr:0,make:0,iris:0,brow:0,nose:0,lip:-1,blush:0,skin:0,shape:0,eyeform:0,lashes:2,glass:-1,tint:{}}}
 const previewMode=location.pathname.endsWith('tablet-preview.html');let existed=false;let looks=[0,1,2].map(fresh)
 const slot=previewMode?'ribbonDev3':'ribbonWardrobe3'
 function readSlot(raw){try{let o=JSON.parse(raw);if(o&&Array.isArray(o.looks)&&o.looks.length===3&&Array.isArray(o.book)&&[0,1,2].includes(o.theme))return o}catch{}return null}
@@ -188,6 +188,29 @@ function irisTexture(o){return dollIris(o)}
 function lashHair(x,y,dx,dy,w=1.5){
 let n=Math.hypot(dx,dy),a=-dy/n*w,b=dx/n*w
 path('M'+(x-a)+' '+(y-b)+'Q'+(x+dx*.5-a*.2)+' '+(y+dy*.38-b*.2)+' '+(x+dx)+' '+(y+dy)+'Q'+(x+dx*.55+a*.9)+' '+(y+dy*.5+b*.9)+' '+(x+a)+' '+(y+b)+'Z','#46211b')}
+// 0~5는 이전 코디의 가닥 수를 유지합니다. 각 묶음은 눈꺼풀 기준점과 길이, 기울기, 굵기로 구성됩니다.
+const lashPatterns=[
+[[0,.8],[1,.72],[2,.62]],
+[[0,1.65,1.4],[1,1.35,1],[2,.84,.6]],
+[[0,1.65,1],[.52,1.38,1],[1,1.12,1],[1.6,.78,.8]],
+[[0,1.2,0,.58],[.48,.9,0,.5],[1,1.32,0,.62],[1.5,1,0,.5],[2,1.38,0,.61],[2.6,1,0,.54],[3.3,.84,0,.5]],
+[[0,.92],[1,1.22],[2,1.65,-1],[3,1.4,-.6],[4,1.1,-1]],
+[[0,1.35,1],[.67,1.26,.7],[1.34,1.32],[2,1.4],[2.67,1.32,-.6],[3.34,1.24,-1],[4,1.1,-1]],
+[[.6,.75],[1.4,1.08],[2.2,1.35],[3,1.05],[3.8,.78]],
+[[0,1.4,0,1.5],[1,1.38,0,1.48],[2,1.44,0,1.38],[3,1.18,0,1.27]],
+[[0,1.2,1],[0,1.25,-1.5],[1.4,1.32,1],[1.4,1.25,-1.8],[2.8,1,1],[2.8,1,-1.4]],
+[[0,1.56,1],[.25,1.59,-1],[1,1.12],[1.85,1.58,0,1.45],[2.65,.93],[3.5,.7]],
+[[0,1.4],[.75,.75],[1.5,1.45],[2.25,.78],[3,1.4],[4,.72]],
+[[0,1.38],[1,1.42],[1.5,.84,0,.65],[2,1.54],[2.5,.8,0,.6],[3,1.45],[4,1.24]],
+[[.3,1.5,1.8],[.3,1.46,-1.8],[1.6,1.35,1.8],[1.6,1.27,-1.9],[3,1.17,1.7],[3,1.17,-1.7],[4,.93]],
+[[0,1.72,1.5,1.28],[.46,1.5,1],[1,1.57,.6,1.3],[1.54,1.24],[2,1.57,0,1.3],[2.52,1],[3,1.36,-.6],[4,1.12,-1]]]
+function drawLashes(o,hairs,width){
+let id=o.lashes??2,len=(o.lashLength??100)/100
+if(id<=5){for(let j=0;j<id;j++){let [x,y,a,b]=hairs[j];lashHair(x,y,a*len,b*len,width)}return}
+for(let [pos,k,tilt=0,weight=1] of lashPatterns[id-6]||[]){
+let i=Math.floor(pos),p=hairs[i],q=hairs[Math.min(i+1,4)]
+let [x,y,a,b]=p.map((v,j)=>v+(q[j]-v)*(pos-i))
+lashHair(x,y,(a*k+tilt)*len,b*k*len,width*weight)}}
 const eyeOpening=new Path2D('M21.500 -5C24 -13 30 -16 37 -16C46 -16 51.500 -11 52.600 -3.500C53 1.500 48 8 43 10.500C36 13.500 26 12 22.300 6C21 3 20.800 -1 21.500 -5Z')
 function openEye(o,d){
 ctx.save();ctx.fillStyle='#fffdfa';ctx.fill(eyeOpening);ctx.clip(eyeOpening);soft(37,-14,25,10,'#a8736f',.46);soft(50.500,-3,6,11,'#c99a92',.32);ctx.restore()
@@ -207,7 +230,7 @@ function eyelid(o){
 let lash=o.lashes??2,pen=o.liner??1,t=2.300+pen*1.250,y=-17.300
 path('M19.300 -3.800C21.500 -12.800 28.500 '+y+' 37 '+y+'C46 '+y+' 52.300 -12.500 56.800 -6.800Q54 -5 53 .2C52 -5 46.500 '+(y+t+1.300)+' 37 '+(y+t)+'C30 '+(y+t)+' 23.500 '+(-12+t*.5)+' 19.300 -3.800Z','#46211b')
 let hairs=[[54,-9.200,5.400,-2.900],[50,-12.900,4.800,-4.200],[44.300,-15.900,3.600,-5.300],[38.500,-16.900,1.800,-4.900],[32.500,-16.600,-.4,-4.300]]
-for(let j=0;j<lash;j++)lashHair(...hairs[j],1.350)
+drawLashes(o,hairs,1.35)
 if(pen||lash)path('M52.500 3.500Q50.500 8 46.500 10.500',null,'#7a4034a0',.9)}
 const shapes=[
 [68,62,29,45,55,0],[72,70,32,50,53,0],[65,56,33,34,62,0],[68,59,28,24,58,1],[70,69,42,49,55,0],
@@ -327,9 +350,9 @@ soft(36,-10,26,13,deep,.34);soft(39,13,19,6,deep,.26);soft(45,19,4,1.8,'#fff6da'
 let sh=o.shadow??m;let shade=['#c96b48','#c15f5b','#ca8869','#cb7c91','#9e5970','#b37853','#d1665b','#c98b66','#ba7c73','#ab6393','#a77555','#c15862','#bc8069','#a488a6','#dc805c','#bf7993','#d76e4e','#895e67','#9d6755','#ae5361'][sh]
 if(sh){ctx.save();ctx.globalAlpha*=(o.shadowAlpha??70)/100;ctx.globalCompositeOperation='multiply';soft(35,-12,24,10,shade,.34+.1*(sh%4));soft(47,-7,11,9,shade,.25);soft(38,16,15,3,shade,.25);ctx.restore()}
 if(closed){
-let down=[5,14,17].includes(e),lash=o.lashes??2,w=1.200+(o.liner??1)*.450
-if(down){path('M18.500 -3Q35 '+(8+w)+' 52 -4Q35 '+(5.500-w)+' 18.500 -3Z','#46211b');let hairs=[[49.500,-2.300,4.600,2.600],[44.500,.6,3.400,4],[38.500,2.300,1.400,4.200],[32,2.500,-.8,4],[26,1.200,-2.400,3.400]];for(let j=0;j<lash;j++)lashHair(...hairs[j],1)}
-else{path('M18.500 3Q34 '+(-13-w)+' 52 1.500Q34 '+(-9.500+w)+' 18.500 3Z','#46211b');let hairs=[[50,-.2,5,-2.600],[45.500,-3.600,4.200,-3.800],[40,-5.600,2.600,-4.400],[33.500,-6.200,.6,-4.400],[27,-4.300,-1.600,-3.900]];for(let j=0;j<lash;j++)lashHair(...hairs[j],1)}
+let down=[5,14,17].includes(e),w=1.200+(o.liner??1)*.450
+if(down){path('M18.500 -3Q35 '+(8+w)+' 52 -4Q35 '+(5.500-w)+' 18.500 -3Z','#46211b');let hairs=[[49.500,-2.300,4.600,2.600],[44.500,.6,3.400,4],[38.500,2.300,1.400,4.200],[32,2.500,-.8,4],[26,1.200,-2.400,3.400]];drawLashes(o,hairs,1)}
+else{path('M18.500 3Q34 '+(-13-w)+' 52 1.500Q34 '+(-9.500+w)+' 18.500 3Z','#46211b');let hairs=[[50,-.2,5,-2.600],[45.500,-3.600,4.200,-3.800],[40,-5.600,2.600,-4.400],[33.500,-6.200,.6,-4.400],[27,-4.300,-1.600,-3.900]];drawLashes(o,hairs,1)}
 }else openEye(o,d)
 
 ctx.restore()
@@ -470,7 +493,7 @@ at(w/2,zoom?h*.20:h*.134,0,()=>doll(o),scale,scale);sceneProps(o,w,h,true)
 }
 let undoForward=[],prefs={},lens='auto',zoomK=1,panX=0,panY=0,hold=new Map(),gesture=null,lockSet=new Set()
 try{prefs=JSON.parse(localStorage[previewMode?'ribbonDevPrefs':'ribbonPrefs']||'{}')||{}}catch{}
-const VERSION='6.1.1'
+const VERSION='6.1.2'
 function savePrefs(){if(!wiping)try{localStorage[previewMode?'ribbonDevPrefs':'ribbonPrefs']=JSON.stringify(prefs)}catch{}}
 function preference(key){prefs[key]=!prefOn(key);if(key==='light'){layers.clear();layers.bytes=0;dyed.clear();dyed.bytes=0}savePrefs();document.body.classList.toggle('quiet',!!prefs.quiet||!!prefs.light);settings();redraw()}
 function play(){
@@ -479,7 +502,7 @@ let ghost=$('lobby').cloneNode(true);ghost.removeAttribute('id');ghost.classList
 document.querySelector('main').append(ghost);ghost.animate([{opacity:1,transform:'none'},{opacity:0,transform:'scale(1.06)'}],{duration:380,easing:'ease-in-out'}).onfinish=()=>ghost.remove()}
 modal.close();$('stage').inert=false;$('panel').inert=false;$('lobby').hidden=true;redraw();playSong()}
 function homeScreen(){if($('lobby').hidden&&!calm())$('lobby').animate([{opacity:0,transform:'scale(1.04)'},{opacity:1,transform:'none'}],{duration:320,easing:'ease-out'});profileIcon();modal.close();$('stage').inert=true;$('panel').inert=true;$('lobby').hidden=false;$('enter').textContent=existed||historyList.length?'이어서 꾸미기  ›':'시작하기  ›';playSong()}
-function updates(){pop('리본 옷장 '+VERSION,'<ul class="news"><li><b>눈동자 위치를 고쳤어요</b>시선을 움직일 때도 눈동자가 눈꺼풀 안에 머물러요.</li><li><b>인형을 새로 그렸어요</b>눈동자와 얼굴선, 손, 다리를 다듬고 눈가 펄을 뺐어요.</li><li><b>배경마다 다른 움직임</b>물결과 분수, 등불, 무대 조명을 찾아보세요.</li><li><b>기기 성능 확인</b>설정에서 30분 동안 화면 갱신과 배터리 변화를 살펴볼 수 있어요.</li></ul><div class="line"><button onclick="help()">사용법 보기</button></div>')}
+function updates(){pop('리본 옷장 '+VERSION,'<ul class="news"><li><b>눈매에 속눈썹이 생겼어요</b>20가지 중 골라 길이도 조절해 보세요.</li><li><b>눈동자 위치를 고쳤어요</b>시선을 움직일 때도 눈동자가 눈꺼풀 안에 머물러요.</li><li><b>인형을 새로 그렸어요</b>눈동자와 얼굴선, 손, 다리를 다듬고 눈가 펄을 뺐어요.</li><li><b>배경마다 다른 움직임</b>물결과 분수, 등불, 무대 조명을 찾아보세요.</li><li><b>기기 성능 확인</b>설정에서 30분 동안 화면 갱신과 배터리 변화를 살펴볼 수 있어요.</li></ul><div class="line"><button onclick="help()">사용법 보기</button></div>')}
 function profileCard(){
 let list=[...(s.suit?[s.suit]:['tops',s.bottom]),'coats','heads','hats','glass',s.boots>=0?'boots':'shoes','socks','tights',...jewelKeys].filter(k=>s[k]>=0)
 pop('내 캐릭터','<div class="profileCard"><canvas id="myImage" width="500" height="720"></canvas><div><strong>'+names[theme]+'</strong><p>착용한 아이템 '+list.length+'개</p><div class="profileList">'+list.map(k=>'<button data-part="'+k+'"><canvas></canvas><span>'+itemTitle(k,s[k])+'</span></button>').join('')+'</div></div></div><div class="line"><button onclick="play()">이어서 꾸미기</button><button onclick="play();photo()">사진 찍기</button><button onclick="play();saveLook()">코디 저장</button></div>')
@@ -702,6 +725,10 @@ if(faceKeys.includes(k)){
 o.shades=-1;o.bonnet=-1;o.crown=-1;o.band=-1;if(k!=='glass')o.glass=-1
 if(k!=='expr'&&k!=='lip'){o.expr=0;o.closedEyes=0};if(k==='skin'||k==='shape')o.heads=s.heads
 o.suit=null;o.hats=-1
+if(k==='lashes'){
+// 앞머리나 안경에 가리지 않게 실제 렌더러로 눈 한쪽만 표시합니다.
+ctx.fillStyle=complexion(o);ctx.fillRect(0,-26,216,216)
+return at(-29,103,0,()=>{ctx.lineJoin=ctx.lineCap='round';openEye({...o,spark:0},1)},3.7,3.7)}
 if(['shadow','eyeform'].includes(k))return at(24,82,0,()=>face(o),2.45,2.45);let scale=k==='nose'?4.1:k==='lip'?3.55:k==='iris'?2:k==='shape'?.94:1.04
 return at(k==='iris'?38:108,k==='lip'?18:k==='nose'?48:80,0,()=>face(o),scale,scale)
 }
@@ -709,7 +736,7 @@ let a=img[k][i],w=Math.min(195,150*a.width/a.height);if(k==='heads')return at(10
 }
 function symbol(k){return art(['wardrobe','shoes','heads','face','iris','make','room','album','photo','back','reset',,,'jewel'].indexOf(k))}
 function tabGroups(){
-return [['wardrobe','의상',[dresses[theme],'tops','skirts','pants','coats',...dresses.filter((k,i)=>i!==theme)]],['shoes','신발',['shoes','boots','socks','tights']],['heads','헤어',['heads','hats',...hairExtras]],['face','얼굴',['expr','shape','skin','nose']],['iris','눈매',['iris','eyeform','brow','glass']],['make','화장',['make','lip','blush','shadow']],['jewel','장식',jewelKeys.filter(k=>!hairExtras.includes(k))]]}
+return [['wardrobe','의상',[dresses[theme],'tops','skirts','pants','coats',...dresses.filter((k,i)=>i!==theme)]],['shoes','신발',['shoes','boots','socks','tights']],['heads','헤어',['heads','hats',...hairExtras]],['face','얼굴',['expr','shape','skin','nose']],['iris','눈매',['iris','eyeform','lashes','brow','glass']],['make','화장',['make','lip','blush','shadow']],['jewel','장식',jewelKeys.filter(k=>!hairExtras.includes(k))]]}
 // 작은 탭 그림은 캐릭터 모습이 그대로인 동안 다시 그리지 않고 씁니다
 let tabIcons={}
 function tabs(){
@@ -725,7 +752,7 @@ let ks=row[2]
 sub.innerHTML=ks.map(k=>tab(k,labels[k],k,cat===k,'<i></i>')).join('')
 for(let [i,b] of Array.from(sub.children).entries()){
 let k=ks[i];{
-let old=tabIcons.look===look&&tabIcons[k],cv=old||document.createElement('canvas');tabIcons[k]=cv;if(!old||cv.classList.contains('soon'))previewLater(cv,k,{shadow:9,expr:1,shape:3,skin:5,nose:4,brow:4,make:4,lip:9,blush:10,iris:9}[k]||0);b.firstElementChild.replaceWith(cv)
+let old=tabIcons.look===look&&tabIcons[k],cv=old||document.createElement('canvas');tabIcons[k]=cv;if(!old||cv.classList.contains('soon'))previewLater(cv,k,{lashes:15,shadow:9,expr:1,shape:3,skin:5,nose:4,brow:4,make:4,lip:9,blush:10,iris:9}[k]||0);b.firstElementChild.replaceWith(cv)
 }}
 let active=sub.querySelector('.active');if(active){let x=active.offsetLeft,w=active.offsetWidth;if(x<sub.scrollLeft||x+w>sub.scrollLeft+sub.clientWidth)sub.scrollLeft=x-(sub.clientWidth-w)/2}
 }else sub.innerHTML='<span>✦　'+labels[cat]+'　·　'+(cat==='room'?'30':countFor(cat))+'종　✦</span>'
@@ -942,7 +969,7 @@ if(!o||![0,1,2].includes(o.theme)||![null,...dresses].includes(o.suit)||!['skirt
 let a=fresh(o.theme);safePaint(o,a);
 if([0,1,2,3,4].includes(o.petCharm))a.petCharm=o.petCharm
 if([0,1,2,3].includes(o.signature))a.signature=o.signature;a.objects=validateProps(o);
-for(let k of ['room',...wear,'heads',...faceKeys]){let v=o[k];if(['eyeform','shadow'].includes(k)&&v==null)continue;if(!Number.isInteger(v)||v<(['hats','glass','lip','coats'].includes(k)?-1:0)||v>=countFor(k))throw Error(k);a[k]=v}
+for(let k of ['room',...wear,'heads',...faceKeys]){let v=o[k];if(['eyeform','shadow','lashes'].includes(k)&&v==null)continue;if(!Number.isInteger(v)||v<(['hats','glass','lip','coats'].includes(k)?-1:0)||v>=countFor(k))throw Error(k);a[k]=v}
 for(let [k,[lo,hi]]of Object.entries(options21))if(Number.isInteger(o[k])&&o[k]>=lo&&o[k]<=hi)a[k]=o[k];for(let [k,vals] of Object.entries({timeOfDay:[0,1,2,3],weather:WEATHER.map((v,i)=>i),lightness:[70,85,100,115],blurBg:[0,2,5]}))if(vals.includes(o[k]))a[k]=o[k];for(let k of legwear)if(Number.isInteger(o[k])&&o[k]>=-1&&o[k]<20)a[k]=o[k];a.adjust={};a.noMic=!!o.noMic;for(let k of jewelKeys){if(Number.isInteger(o[k])&&o[k]>=-1&&o[k]<countFor(k))a[k]=o[k];let v=o.adjust?.[k];if(Array.isArray(v)&&v.length===5&&v.every((n,i)=>Number.isInteger(n)&&n>=[-18,-20,-40,60,-1][i]&&n<=[18,20,40,145,1][i])&&Math.abs(v[4])===1)a.adjust[k]=v}a.bottom=o.bottom;a.suit=o.suit;a.lockLip=!!o.lockLip;a.name=String(o.name||'').slice(0,32);a.star=!!o.star;a.date=String(o.date||'').slice(0,24)
 for(let [key,v] of Object.entries(o.tint||{}))if(!key.startsWith('glitter:')&&/^[a-z]+:\d{1,2}$/.test(key)&&(validHex(v)||Number.isInteger(v)&&v>=0&&v<8))a.tint[key]=v
 return a}
@@ -985,9 +1012,9 @@ changeTheme(d.theme);note('백업을 불러왔어요')}
 function decode(src){return new Promise((ok,no)=>{let im=new Image;im.onload=()=>{totalLoaded++;ok(im)};im.onerror=no;im.src=src})}
 const moodNames=['기본 미소','발랄한 윙크','눈웃음','깜짝','수줍은 윙크','울먹임','새침','장난','감동','활짝 웃음','뽀뽀','자신만만','반가움','두근두근','졸림','메롱','걱정','눈물','기대','애교']
 const moods=[[0,0,1,0],[-2,-.1,.96,.04],[-2,-.08,1,.09],[-4,-.06,1.09,0],[-1,.14,.88,-.05],[2,.19,.86,.14],[1,-.18,.84,-.07],[-4,-.2,1.06,.03],[-3,.11,1.04,.02],[-4,-.19,1,-.13],[2,.09,.77,.04],[1,-.23,.8,-.12],[-3,-.1,1.07,-.08],[-2,.08,1.05,.04],[2,.01,.61,-.12],[-1,.14,.78,.12],[1,.23,.83,.1],[0,.26,.83,-.15],[-4,.03,1.05,-.02],[0,.22,.93,.15]]
-const options21={closedEyes:[0,1,0,'두 눈 감기'],chinWidth:[-10,10,0,'턱 너비'],chinLength:[-6,7,0,'턱 길이'],cheekWidth:[-8,8,0,'볼 너비'],forehead:[-5,5,0,'이마 폭'],earX:[-4,4,0,'귀 위치'],earSize:[75,115,100,'귀 크기'],shadowAlpha:[0,100,70,'섀도 농도'],lipGloss:[0,100,65,'입술 윤기'],lashes:[0,5,2,'속눈썹'],liner:[0,4,1,'아이라인'],pupil:[0,5,2,'동공 음영'],irisGlow:[0,5,2,'홍채 빛'],underEye:[0,5,1,'눈 밑'],eyeSize:[88,108,100,'눈 크기'],eyeXoff:[-4,4,0,'눈 간격'],eyeYOffset:[-4,4,0,'눈 높이'],eyeTilt:[-12,12,0,'눈꼬리'],eyeRound:[78,106,100,'눈 세로폭'],browHeight:[-5,5,0,'눈썹 높이'],blushPower:[0,100,70,'볼터치 농도'],freckles:[0,3,0,'주근깨'],spark:[0,3,0,'눈 반짝임'],lipColor:[0,20,0,'입술 색'],browTone:[0,8,0,'눈썹 색'],tear:[0,2,0,'눈물'],cheekArt:[0,4,0,'볼 스티커'],maskX:[-10,10,0,'장식 좌우'],maskY:[-12,12,0,'장식 높이'],maskSize:[75,125,100,'장식 크기'],maskAngle:[-30,30,0,'장식 회전'],glassScale:[90,110,100,'안경 크기'],glassY:[-6,6,0,'안경 높이']}
+const options21={closedEyes:[0,1,0,'두 눈 감기'],chinWidth:[-10,10,0,'턱 너비'],chinLength:[-6,7,0,'턱 길이'],cheekWidth:[-8,8,0,'볼 너비'],forehead:[-5,5,0,'이마 폭'],earX:[-4,4,0,'귀 위치'],earSize:[75,115,100,'귀 크기'],shadowAlpha:[0,100,70,'섀도 농도'],lipGloss:[0,100,65,'입술 윤기'],lashLength:[65,130,100,'속눈썹 길이'],liner:[0,4,1,'아이라인'],pupil:[0,5,2,'동공 음영'],irisGlow:[0,5,2,'홍채 빛'],underEye:[0,5,1,'눈 밑'],eyeSize:[88,108,100,'눈 크기'],eyeXoff:[-4,4,0,'눈 간격'],eyeYOffset:[-4,4,0,'눈 높이'],eyeTilt:[-12,12,0,'눈꼬리'],eyeRound:[78,106,100,'눈 세로폭'],browHeight:[-5,5,0,'눈썹 높이'],blushPower:[0,100,70,'볼터치 농도'],freckles:[0,3,0,'주근깨'],spark:[0,3,0,'눈 반짝임'],lipColor:[0,20,0,'입술 색'],browTone:[0,8,0,'눈썹 색'],tear:[0,2,0,'눈물'],cheekArt:[0,4,0,'볼 스티커'],maskX:[-10,10,0,'장식 좌우'],maskY:[-12,12,0,'장식 높이'],maskSize:[75,125,100,'장식 크기'],maskAngle:[-30,30,0,'장식 회전'],glassScale:[90,110,100,'안경 크기'],glassY:[-6,6,0,'안경 높이']}
 function featureOptions(){
-let keys=cat==='iris'?['lashes','liner','pupil','irisGlow','underEye','spark','eyeSize','eyeTilt','eyeRound','eyeXoff','eyeYOffset','browTone','browHeight']:cat==='hats'?['maskX','maskY','maskSize','maskAngle']:cat==='glass'?['glassScale','glassY']:cat==='shape'?['chinWidth','chinLength','cheekWidth','forehead','earX','earSize']:['make','lip','blush','shadow'].includes(cat)?['blushPower','lipColor','shadowAlpha','lipGloss','freckles','cheekArt','tear']:['expr','shape','skin','nose'].includes(cat)?['closedEyes','eyeSize','eyeXoff','eyeYOffset','browHeight','tear']:['eyeSize','eyeXoff','eyeYOffset','eyeTilt','eyeRound','browHeight','browTone','spark']
+let keys=cat==='lashes'?['lashLength','liner']:cat==='iris'?['lashLength','liner','pupil','irisGlow','underEye','spark','eyeSize','eyeTilt','eyeRound','eyeXoff','eyeYOffset','browTone','browHeight']:cat==='hats'?['maskX','maskY','maskSize','maskAngle']:cat==='glass'?['glassScale','glassY']:cat==='shape'?['chinWidth','chinLength','cheekWidth','forehead','earX','earSize']:['make','lip','blush','shadow'].includes(cat)?['blushPower','lipColor','shadowAlpha','lipGloss','freckles','cheekArt','tear']:['expr','shape','skin','nose'].includes(cat)?['closedEyes','eyeSize','eyeXoff','eyeYOffset','browHeight','tear']:['eyeSize','eyeXoff','eyeYOffset','eyeTilt','eyeRound','browHeight','browTone','spark']
 let ui=keys.map(k=>{let [min,max,base,title]=options21[k],n=s[k]??base;return '<label>'+title+'<input aria-label="'+title+'" type="range" min="'+min+'" max="'+max+'" value="'+n+'" oninput="adjustFeature(\''+k+'\',this)"><output>'+n+'</output></label>'}).join('')
 $('edits')?.remove();let box=document.createElement('section');box.id='edits';box.innerHTML='<div class="line"><strong>'+labels[cat]+' 조정</strong><button onclick="resetOptions()">기본값</button><button onclick="closeFeatures()">완료</button></div>'+ui+'<div class="line">'+(faceKeys.includes(cat)?'<button onclick="toggleLip()">'+(s.lockLip?'입모양 고정 해제':'입모양 고정')+'</button><button onclick="clearFace()">민낯</button>':'')+'</div>'
 $('panel').append(box);snapshot()}
@@ -1210,6 +1237,7 @@ let zoo='흰 고양이,치즈 고양이,회색 고양이,삼색 고양이,푸들
 // 같은 번호의 장신구는 한 세트라 이름도 같습니다
 let sets='딸기 하트,별빛 동화,이슬방울,햇살 정원,장미 진주,라벤더 꽃밭,초승달 꿈,청록 나비,루비 리본,네잎클로버,눈꽃 하트,은하수,인어 눈물,레몬 데이지,벚꽃 구슬,포도 요정,달토끼,물빛 나비,체리 보석,숲속 요정,왕실 하트,유니콘 별,바다 진주,꿀벌 정원,장미 무도회,수정 라일락,밤하늘 달,공작 나비,붉은 장미,비밀의 화원'.split(',')
 for(let k of ['earring','necklace','crown','bracelet','barrette','band','watch','mic'])itemNames[k]=row(countFor(k),i=>sets[i]+' '+labels[k])
+itemNames.lashes='없음 한올 자연스러운 세가닥 네가닥 클래식 새싹 고양이 눈꼬리 깃털 인형눈 부채꼴 반달 볼륨 쌍둥이 나비 물결 공주 리본 무대'.split(' ').map((n,i)=>i?n+' 속눈썹':n)
 itemNames.wand=row(30,i=>gold(i)+' '+gems[i%10]+(i<20?' 꽃 마법봉':' 리본 마법봉'))
 itemNames.shades=row(20,i=>itemNames.glass[i].replace('안경','').trim()+' 선글라스');itemNames.pet=zoo;itemNames.plush=zoo.map(n=>n+' 인형');itemNames.animal=zoo.map(n=>n+' 핀')
 itemNames.wings='하얀 꽃,복숭아,라벤더,하늘,장미 나비,보라 나비,숲 나비,황금 나비,민트 요정,분홍 요정,청록 요정,보라 요정,산호 천사,크림 천사,보석 천사,밤하늘,잎사귀,딸기,리본,얼음'.split(',').map(n=>n+' 날개')
