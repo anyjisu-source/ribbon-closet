@@ -1,7 +1,7 @@
 // 프로그램 파일은 새 버전을 먼저 확인하고, 그림은 받아 둔 것을 바로 씁니다.
 // 업데이트할 때 SHELL 이름의 버전과 index.html의 ?v= 숫자를 함께 올려 주세요.
-const V='5.0.1',SHELL='ribbon-shell-'+V,ART='ribbon-art-v4',root=self.registration.scope,home=new URL('index.html',root).href
-const files=['css/app.css?v='+V,'js/loader.js?v='+V,'js/sound.js?v='+V,'js/weather.js?v='+V,'js/game.js?v='+V,'fonts/NanumSquareRoundB.woff2','fonts/NanumSquareRoundEB.woff2','art/v4/cover.webp','art/v4/portrait.webp','art/logo.webp','art/v4/loading.webp','art/v4/pick0.webp','art/v4/pick1.webp','art/v4/pick2.webp','art/theme-0.webp','art/theme-1.webp','art/theme-2.webp','art/girl-64.png','art/girl-192.png','art/girl-apple.png','closet.webmanifest'].map(p=>new URL(p,root).href)
+const V='5.1',SHELL='ribbon-shell-'+V,ART='ribbon-art-v4',root=self.registration.scope,home=new URL('index.html',root).href
+const files=['css/app.css?v='+V,'js/loader.js?v='+V,'js/sound.js?v='+V,'js/weather.js?v='+V,...['stickers','studio','play','game'].map(n=>'js/'+n+'.js?v='+V),'fonts/NanumSquareRoundB.woff2','fonts/NanumSquareRoundEB.woff2','art/v4/cover.webp','art/v4/portrait.webp','art/logo.webp','art/v4/loading.webp','art/v4/pick0.webp','art/v4/pick1.webp','art/v4/pick2.webp','art/theme-0.webp','art/theme-1.webp','art/theme-2.webp','art/girl-64.png','art/girl-192.png','art/girl-apple.png','closet.webmanifest'].map(p=>new URL(p,root).href)
 self.addEventListener('install',e=>e.waitUntil((async()=>{let c=await caches.open(SHELL);await c.addAll([home,...files].map(url=>new Request(url,{cache:'reload'})));await self.skipWaiting()})()))
 self.addEventListener('activate',e=>e.waitUntil((async()=>{for(let k of await caches.keys())if(k.startsWith('ribbon-')&&k!==SHELL&&k!==ART)await caches.delete(k);await self.clients.claim()})()))
 self.addEventListener('fetch',e=>{

@@ -500,7 +500,7 @@ at(w/2,zoom?h*.20:h*.134,0,()=>doll(o),scale,scale);sceneProps(o,w,h,true)
 }
 let undoForward=[],prefs={},lens='auto',zoomK=1,panX=0,panY=0,hold=new Map(),gesture=null,lockSet=new Set()
 try{prefs=JSON.parse(localStorage[previewMode?'ribbonDevPrefs':'ribbonPrefs']||'{}')||{}}catch{}
-const VERSION='5.0.1'
+const VERSION='5.1'
 function savePrefs(){if(!wiping)try{localStorage[previewMode?'ribbonDevPrefs':'ribbonPrefs']=JSON.stringify(prefs)}catch{}}
 function preference(key){prefs[key]=!prefs[key];if(key==='light'){layers.clear();layers.bytes=0;dyed.clear();dyed.bytes=0}savePrefs();document.body.classList.toggle('quiet',!!prefs.quiet||!!prefs.light);settings();redraw()}
 function play(){
@@ -509,7 +509,7 @@ let ghost=$('lobby').cloneNode(true);ghost.removeAttribute('id');ghost.classList
 document.querySelector('main').append(ghost);ghost.animate([{opacity:1,transform:'none'},{opacity:0,transform:'scale(1.06)'}],{duration:380,easing:'ease-in-out'}).onfinish=()=>ghost.remove()}
 modal.close();$('stage').inert=false;$('panel').inert=false;$('lobby').hidden=true;redraw();playSong()}
 function homeScreen(){if($('lobby').hidden&&!calm())$('lobby').animate([{opacity:0,transform:'scale(1.04)'},{opacity:1,transform:'none'}],{duration:320,easing:'ease-out'});profileIcon();modal.close();$('stage').inert=true;$('panel').inert=true;$('lobby').hidden=false;$('enter').textContent=existed||historyList.length?'이어서 꾸미기  ›':'시작하기  ›';playSong()}
-function updates(){pop('리본 옷장 '+VERSION,'<ul class="news"><li><b>날씨가 새로워졌어요</b>비, 단풍잎, 비눗방울, 하트가 생겼어요. 도구에서 날씨와 배경을 눌러 보세요.</li><li><b>날씨도 사진에 담겨요</b>카메라 버튼과 코디 스튜디오 사진에 눈과 꽃잎이 함께 찍혀요.</li><li><b>고르면서 바로 봐요</b>배경 효과를 고르는 동안에도 캐릭터가 가려지지 않아요.</li><li><b>크게 보면서 사진을 찍어요</b>눈 모양 버튼으로 캐릭터만 볼 때도 카메라 버튼이 있어요.</li></ul><div class="line"><button onclick="help()">사용법 보기</button></div>')}
+function updates(){pop('리본 옷장 '+VERSION,'<ul class="news"><li><b>네컷 사진이 생겼어요</b>네 칸마다 표정, 배경, 옷, 스티커를 따로 꾸며요. 놀이방이나 카메라에서 열 수 있어요.</li><li><b>스티커가 200가지가 넘어요</b>끌어서 옮기고, 크기와 방향도 바꿔요. 하고 싶은 말도 직접 써서 붙여요.</li><li><b>사진첩이 생겼어요</b>저장한 사진을 게임 안에서 다시 봐요.</li><li><b>미션 24개와 새 액자</b>미션은 메달 스티커, 코디 도감은 사진 액자를 선물로 줘요.</li></ul><div class="line"><button onclick="help()">사용법 보기</button></div>')}
 function profileCard(){
 let list=[...(s.suit?[s.suit]:['tops',s.bottom]),'coats','heads','hats','glass',s.boots>=0?'boots':'shoes','socks','tights',...jewelKeys].filter(k=>s[k]>=0)
 pop('내 캐릭터','<div class="profileCard"><canvas id="myImage" width="500" height="720"></canvas><div><strong>'+names[theme]+'</strong><p>착용한 아이템 '+list.length+'개</p><div class="profileList">'+list.map(k=>'<button data-part="'+k+'"><canvas></canvas><span>'+itemTitle(k,s[k])+'</span></button>').join('')+'</div></div></div><div class="line"><button onclick="play()">이어서 꾸미기</button><button onclick="play();photo()">사진 찍기</button><button onclick="play();saveLook()">코디 저장</button></div>')
@@ -560,34 +560,17 @@ pop('홈 화면에 설치','<p>브라우저 메뉴에서 <b>홈 화면에 추가
 function settings(){
 let level=(k,name)=>'<label class="setRow"><span>'+name+'</span><input type="range" min="0" max="100" step="5" value="'+volumeOf(k)+'" aria-label="'+name+' 크기" oninput="setVolume(\''+k+'\',this.value);this.nextElementSibling.value=this.value" onchange="'+(k==='fx'?"sfx('sparkle')":'')+'"><output>'+volumeOf(k)+'</output></label>'
 let toggle=(k,name,info)=>'<button class="setRow" role="switch" aria-checked="'+!!prefs[k]+'" onclick="preference(\''+k+'\')"><span>'+name+'<small>'+info+'</small></span><i class="switch"></i></button>'
-pop('설정','<div class="setList">'+level('music','배경음악')+level('fx','효과음')+toggle('blink','눈 깜빡임','캐릭터가 가끔 눈을 깜빡여요')+toggle('breeze','산들바람','머리와 치맛단이 살랑거려요')+toggle('quiet','움직임 줄이기','화면 효과를 멈춰요')+toggle('light','저사양 모드','느린 기기에서 켜 주세요')+(canFull()?'<button class="setRow" id="fullRow" role="switch" aria-checked="'+isFull()+'" onclick="full()"><span>전체화면<small>주소창을 숨기고 크게 봐요</small></span><i class="switch"></i></button>':'')+'</div><div class="line"><button onclick="installApp()">홈 화면에 설치</button><button onclick="updates()">업데이트 안내</button><button onclick="resetMenu()">초기화</button></div><p class="fine">버전 '+VERSION+' · 오프라인 실행 · '+offlineLabel+'</p>')}
-function resetMenu(){pop('초기화','<div class="setList"><button class="setRow" onclick="askReset()"><span>지금 코디만 처음으로<small>현재 테마의 옷과 배경만 돌아가요. 앨범은 그대로예요</small></span></button><button class="setRow danger" onclick="askWipe()"><span>전체 초기화<small>앨범, 기록, 즐겨찾기, 설정까지 모두 지워요</small></span></button></div><div class="line"><button onclick="settings()">설정으로 돌아가기</button></div>')}
-function askWipe(){pop('정말 모두 지울까요?','<p>저장한 코디 '+book.length+'개와 꾸미기 기록, 즐겨찾기, 내 색상, 설정이 모두 사라지고 처음 상태로 돌아가요.<br><strong>지운 뒤에는 되돌릴 수 없어요.</strong></p><div class="line"><button onclick="resetMenu()">취소</button><button onclick="sendBackup()">먼저 백업하기</button><button class="dangerBtn" onclick="wipeAll()">모두 지우기</button></div>')}
-function wipeAll(){
+pop('설정','<div class="setList">'+level('music','배경음악')+level('fx','효과음')+toggle('blink','눈 깜빡임','캐릭터가 가끔 눈을 깜빡여요')+toggle('breeze','산들바람','머리와 치맛단이 살랑거려요')+toggle('quiet','움직임 줄이기','화면 효과를 멈춰요')+toggle('light','저사양 모드','느린 기기에서 켜 주세요')+(canFull()?'<button class="setRow" id="fullRow" role="switch" aria-checked="'+isFull()+'" onclick="full()"><span>전체화면<small>주소창을 숨기고 크게 봐요</small></span><i class="switch"></i></button>':'')+'</div><div class="line"><button onclick="backup();settings();note(\'백업 파일을 저장했어요\')">코디 백업</button><button onclick="installApp()">홈 화면에 설치</button><button onclick="updates()">업데이트 안내</button><button onclick="resetMenu()">초기화</button></div><p class="fine">버전 '+VERSION+' · '+offlineLabel+' · 마지막 백업 '+backupWord()+'</p>')}
+function resetMenu(){pop('초기화','<div class="setList"><button class="setRow" onclick="askReset()"><span>지금 코디만 처음으로<small>현재 테마의 옷과 배경만 돌아가요. 앨범은 그대로예요</small></span></button><button class="setRow danger" onclick="askWipe()"><span>전체 초기화<small>앨범, 사진첩, 기록, 즐겨찾기, 설정까지 모두 지워요</small></span></button></div><div class="line"><button onclick="settings()">설정으로 돌아가기</button></div>')}
+function askWipe(){pop('정말 모두 지울까요?','<p>저장한 코디 '+book.length+'개와 사진첩, 꾸미기 기록, 즐겨찾기, 내 색상, 설정이 모두 사라지고 처음 상태로 돌아가요.<br><strong>지운 뒤에는 되돌릴 수 없어요.</strong></p><div class="line"><button onclick="resetMenu()">취소</button><button onclick="sendBackup()">먼저 백업하기</button><button class="dangerBtn" onclick="wipeAll()">모두 지우기</button></div>')}
+async function wipeAll(){
 wiping=true
 try{for(let k of [slot,slot+'Last',slot+'Broken',journalKey,customKey,...(previewMode?['ribbonDevPrefs','ribbonDevHearts','recentDev','newTest','ribbonRescueDev']:['ribbonPrefs','ribbonHearts','recentCloset','newLive','ribbonRescue'])])localStorage.removeItem(k)}catch{wiping=false;return note('이 기기에서는 지울 수 없어요')}
-location.reload()}
+await erasePhotoBook();location.reload()}
 function askReset(){pop('처음부터 꾸밀까요?','<p>현재 테마의 옷과 배경만 처음 모습으로 돌아가요.<br>저장한 앨범은 그대로 남아요.</p><button class="accent" onclick="resetLook()">초기화하기</button>')}
 function redo(){if(!undoForward.length)return note('다시 실행할 작업이 없어요');historyList.push(clone(s));swap(undoForward.pop())}
 function fitLens(mode='auto'){softCut=true;lens=mode;zoomK=1;panX=panY=0;redraw()}
 function clean(){let is=$('stage').classList.toggle('clean');$('hideUi').classList.toggle('shut',is);$('hideUi').setAttribute('aria-label',is?'메뉴 보기':'메뉴 숨기기');fitLens('all')}
-// 캐릭터만 크게 보는 화면의 사진: 지금 보이는 모습(확대, 위치, 바람)을 그대로 담습니다
-let shotUrl='',shotBlob=null
-function snapView(){
-sfx('shutter')
-if(visibleBlink){visibleBlink=false;paintScene()}
-let view=$('scene'),wind=$('wind'),cv=document.createElement('canvas');cv.width=view.width;cv.height=view.height
-let g=cv.getContext('2d');g.drawImage(view,0,0);if(wind.width&&wind.height)g.drawImage(wind,0,0,cv.width,cv.height)
-if(skyKind())g.drawImage(skyFrame(document.createElement('canvas'),cv.width,cv.height),0,0)
-if(!calm()){let flash=document.createElement('div');flash.className='flash';$('stage').append(flash);flash.animate([{opacity:.9},{opacity:0}],{duration:380,easing:'ease-out'}).onfinish=()=>flash.remove();setTimeout(()=>flash.remove(),600)}
-cv.toBlob(blob=>{
-if(!blob)return note('사진을 만들지 못했어요. 다시 찍어 주세요.')
-if(shotUrl)URL.revokeObjectURL(shotUrl)
-shotBlob=blob;shotUrl=URL.createObjectURL(blob)
-let share=navigator.canShare?.({files:[new File([blob],'a.png',{type:'image/png'})]})
-pop('찰칵! 잘 나왔어요','<img class="shotView" src="'+shotUrl+'" alt="방금 찍은 사진"><div class="line"><button class="accent" onclick="saveShot()">사진 저장</button>'+(share?'<button onclick="shareShot()">보내기</button>':'')+'<button onclick="photo()">스티커로 꾸미기</button><button onclick="modal.close()">다시 찍기</button></div>')},'image/png')}
-function saveShot(){if(!shotBlob)return;let a=document.createElement('a');a.href=shotUrl;a.download='RibbonCloset-'+Date.now()+'.png';a.click();modal.close();note('사진을 저장했어요 ♡')}
-async function shareShot(){try{await navigator.share({files:[new File([shotBlob],'RibbonCloset.png',{type:'image/png'})],title:'리본 옷장'})}catch(e){if(e.name!=='AbortError')saveShot()}}
 function viewOptions(){pop('화면 보기',toolGrid([...[['body','전신','all'],['face','얼굴 확대','face'],['shoe','신발 확대','feet'],['auto','자동','auto']].map(([i,n,k])=>[i,n,"modal.close();fitLens('"+k+"')",lens===k]),['plus','크게','zoomStep(1)'],['minus','작게','zoomStep(-1)'],...(canFull()?[[isFull()?'window':'full',isFull()?'전체화면 끝내기':'전체화면','full()',isFull()]]:[])]))}
 function sceneView(){
 let w=scene.width,h=scene.height,k=scene.width/scene.clientWidth
@@ -875,26 +858,6 @@ function themes(){
 pop('어디에서 꾸밀까요?','<button class="pickTop back" onclick="modal.close()" aria-label="뒤로"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4M11 5L4 12L11 19"/></svg></button><div class="pickTop right"><button onclick="album()" aria-label="저장한 코디">'+art(7)+'</button><button class="soundBtn" onclick="toggleSound()"></button></div><div id="picker">'+names.map((n,i)=>'<button class="themeCard t'+i+'"'+(i===theme?' aria-current="true"':'')+' onclick="changeTheme('+i+')"><span class="shot"><img src="art/v4/pick'+i+'.webp" alt="" draggable="false"></span>'+(i===theme?'<em>꾸미는 중</em>':'')+'<span class="goTheme"><b>'+n+'</b>'+arrow+'</span></button>').join('')+'</div>')
 soundButton()}
 function changeTheme(t){sfx('theme');editing=-1;play();softCut=true;undoForward=[];zoomK=1;panX=panY=0;lens='auto';favoritesOnly=false;theme=t;historyList=[];cat=looks[t].suit||'tops';swap(looks[t]);modal.close();playSong()}
-let camera={shape:0,cut:false,size:1440,frame:0,stamps:[],stamp:13,sky:true}
-function photo(){let c=camera
-pop('코디 스튜디오','<canvas id="snap" aria-label="스티커를 붙일 사진"></canvas><div class="line">'+['정사각','세로','가로'].map((v,i)=>'<button class="'+(i===c.shape?'selected':'')+'" onclick="camera.shape='+i+';photo()">'+v+'</button>').join('')+'<button onclick="camera.cut=!camera.cut;photo()">'+(c.cut?'투명 배경':'배경 포함')+'</button><button onclick="camera.size=camera.size===1440?2560:1440;photo()">'+c.size+'px</button>'+(s.weather&&!c.cut?'<button onclick="camera.sky=!camera.sky;photo()">'+WEATHER[s.weather][0]+(c.sky?' 포함':' 없이')+'</button>':'')+'</div><div class="line"><button onclick="camera.frame=(camera.frame+1)%4;photo()">액자 · '+['없음','딸기','라벤더','골드'][c.frame]+'</button>'+[...new Set([12,13,14,0,3,...journal.badges])].map((n,i)=>'<button class="'+(c.stamp===n?'selected':'')+'" aria-label="'+(['리본','별','하트','드레스','인형'][i]||'선물 '+i)+' 스티커" onclick="camera.stamp='+n+';photo()">'+art(n)+'</button>').join('')+'<button onclick="camera.stamps.pop();paintSnap()">하나 지우기</button></div><div class="line">'+(c.friend?'<button onclick="camera.friend=null;photo()">혼자 찍기</button>':'<button onclick="friendsMenu()">친구와 사진</button>')+'</div><p>사진을 톡 누르면 스티커가 붙어요.</p><button class="accent" onclick="downloadPhoto()">사진 저장</button>')
-$('snap').onclick=e=>{if(c.stamps.length>=32)return;let r=e.currentTarget.getBoundingClientRect();c.stamps.push([c.stamp,(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]);paintSnap()}
-paintSnap()}
-let stickers={}
-async function paintSnap(){
-let cv=$('snap'),c=camera;if(!cv)return
-await Promise.all([...needs(s),...(c.friend?needs(c.friend,false):[])].map(fetchArt));if($('snap')!==cv)return
-let {shape,size,cut,frame}=c,w=cv.width=shape===1?size*5/8:size,h=cv.height=shape===2?size*5/8:size
-ctx=cv.getContext('2d');ctx.lineCap=ctx.lineJoin='round';ctx.imageSmoothingQuality='high';let g=ctx,z=Math.min(w/(c.friend?838:420),h/715),y=(h-645*z)*.5,who=c.friend?[[s,w/2-205*z],[c.friend,w/2+205*z]]:[[s,w/2]]
-let sky=layer=>skyLayer(g,w,h,!cut&&c.sky?s.weather:0,layer,who.map(([,x])=>faceSpot(x,y,z)))
-if(!cut){scenePaint(s,w,h);sceneProps(s,w,h,false)}
-sky('back');for(let [o,x] of who)at(x,y,0,()=>doll(o),z,z);sky('front')
-if(!cut)sceneProps(s,w,h,true)
-let r=Math.min(w,h)
-if(frame){g.strokeStyle=['','#f998a9','#b38acb','#e3bf75'][frame];g.lineWidth=r*.042;g.strokeRect(0,0,w,h);g.strokeStyle='#fff7eb';g.lineWidth=r*.004;g.setLineDash([r*.009,r*.006]);g.strokeRect(r*.011,r*.011,w-r*.022,h-r*.022);g.setLineDash([])}
-let seq=cv.seq=(cv.seq||0)+1
-for(let [n,x,y] of c.stamps){let a=await(stickers[n]??=decode(pictures[n]));if(cv.seq!==seq)return;g.drawImage(a,x*w-r*.075,y*h-r*.075,r*.15,r*.15)}}
-async function downloadPhoto(){sfx('shutter');await paintSnap();let cv=$('snap');if(!cv)return;cv.toBlob(blob=>{if(!blob)return;let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='RibbonCloset-'+Date.now()+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)});if(!prefs.quiet&&!prefs.light)cv.animate([{opacity:.35},{opacity:1}],{duration:260})}
 
 let albumMode='all',albumPage=0,editing=-1
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
@@ -906,7 +869,7 @@ function recordLook(i){
 let a=clone(s),old=book.slice();a.name=$('lookName').value.trim()||names[theme];a.date=new Date().toLocaleDateString('ko-KR');a.star=i>=0&&!!book[i]?.star
 if(i<0)book.unshift(a);else book[i]=a
 if(!store()){book=old;pop('저장 공간 부족','<p>백업 파일을 내려받고 보관함을 정리해 주세요.</p><button class="chip" onclick="backup()">백업하기</button>');return}
-discover();editing=Math.max(0,i);modal.close();celebrate('saved');note('코디를 저장했어요 ♡')
+let gifts=discover();editing=Math.max(0,i);if(i<0)countSaved();modal.close();celebrate('saved');if(gifts.length)paperGift(gifts);else if(!backupNudge())note('코디를 저장했어요 ♡')
 }
 function starLook(i){book[i].star=!book[i].star;if(!store())book[i].star=!book[i].star;album(albumMode,albumPage)}
 function removeLook(i,yes=false){
@@ -919,14 +882,14 @@ let ids=book.map((o,i)=>i).filter(i=>filter==='all'||(filter==='star'?book[i].st
 page=albumPage=Math.max(0,Math.min(page,Math.ceil(ids.length/6)-1))
 let tabs=['전체','♥',...names].map((n,i)=>{let k=['all','star','0','1','2'][i];return '<button class="'+(k===filter?'selected':'')+'" onclick="album(\''+k+'\')">'+n+'</button>'}).join('')
 let rows=ids.slice(page*6,page*6+6)
-pop('코디 앨범','<div class="line">'+tabs+'</div><div id="themes">'+rows.map(i=>'<div><button onclick="recall('+i+')"><canvas width="300" height="360"></canvas>'+esc(book[i].name||names[book[i].theme])+'</button><small style="display:block">'+esc(book[i].date||'')+'</small><div class="line"><button aria-label="즐겨찾기" onclick="starLook('+i+')">'+(book[i].star?'♥':'♡')+'</button><button onclick="compareLook('+i+')">비교</button><button onclick="removeLook('+i+')">삭제</button></div></div>').join('')+'</div>'+(rows.length?'':'<p>이곳에 저장한 코디가 없어요.</p>')+'<div class="line">'+(page?'<button onclick="album(albumMode,'+(page-1)+')">이전</button>':'')+(ids.length>(page+1)*6?'<button onclick="album(albumMode,'+(page+1)+')">다음</button>':'')+'</div><div class="line"><button onclick="codeBox()">코디 코드</button><button onclick="sendBackup()">다른 기기로 보내기</button><button onclick="backup()">백업 내려받기</button><button onclick="document.getElementById(\'restore\').click()">백업 불러오기</button><input type="file" hidden accept=".json,.txt" id="restore" onchange="importLooks(this.files[0])"></div>')
+pop('코디 앨범','<div class="line">'+tabs+'</div><div id="themes">'+rows.map(i=>'<div><button onclick="recall('+i+')"><canvas width="300" height="360"></canvas>'+esc(book[i].name||names[book[i].theme])+'</button><small style="display:block">'+esc(book[i].date||'')+'</small><div class="line"><button aria-label="즐겨찾기" onclick="starLook('+i+')">'+(book[i].star?'♥':'♡')+'</button><button onclick="compareLook('+i+')">비교</button><button onclick="removeLook('+i+')">삭제</button></div></div>').join('')+'</div>'+(rows.length?'':'<p>이곳에 저장한 코디가 없어요.</p>')+'<div class="line">'+(page?'<button onclick="album(albumMode,'+(page-1)+')">이전</button>':'')+(ids.length>(page+1)*6?'<button onclick="album(albumMode,'+(page+1)+')">다음</button>':'')+'</div><div class="line"><button onclick="gallery()">사진첩</button><button onclick="codeBox()">코디 코드</button><button onclick="sendBackup()">다른 기기로 보내기</button><button onclick="backup()">백업 내려받기</button><button onclick="document.getElementById(\'restore\').click()">백업 불러오기</button><input type="file" hidden accept=".json,.txt" id="restore" onchange="importLooks(this.files[0])"></div><p class="fine">마지막 백업 · '+backupWord()+'</p>')
 modal.querySelectorAll('canvas').forEach((cv,j)=>render(cv,book[rows[j]]))}
 function compareLook(i){pop('지금 코디와 저장한 코디','<div class="compare"><canvas width="480" height="600"></canvas><canvas width="480" height="600"></canvas></div><div class="line"><button onclick="album(albumMode,albumPage)">앨범으로</button><button onclick="recall('+i+')">불러오기</button></div>');modal.querySelectorAll('canvas').forEach((cv,j)=>render(cv,j?book[i]:s))}
 function recall(i){changeTheme(book[i].theme);snapshot();editing=i;cat=book[i].suit||'tops';swap(clone(book[i]))}
 function backupText(){return JSON.stringify({format:'ribbon-2',journal,libraryColors,looks,book,liked:[...liked],theme})}
 async function sendBackup(){
 let file=new File([backupText()],'RibbonCloset.json',{type:'application/json'}),text=new File([backupText()],'RibbonCloset.txt',{type:'text/plain'})
-for(let f of [file,text])if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f],title:'리본 옷장 백업'})}catch(e){if(e.name!=='AbortError')backup()}return}
+for(let f of [file,text])if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f],title:'리본 옷장 백업'});markBackup()}catch(e){if(e.name!=='AbortError')backup()}return}
 backup();note('백업 파일을 내려받았어요. 다른 기기에서 백업 불러오기를 눌러 주세요.')}
 // 코디 한 벌을 글자로 바꿔 메신저로 보내고, 다른 기기에서 붙여 넣습니다
 async function squeeze(text,mode){
@@ -949,7 +912,7 @@ async function wearCode(){
 try{let o=await readCode($('codeIn').value);changeTheme(o.theme);snapshot();cat=o.suit||'tops';swap(o);note('받은 코디를 입었어요 ♡')}
 catch{note('코드를 다시 확인해 주세요')}}
 function backup(){
-let link=document.createElement('a');link.download='RibbonCloset-'+Date.now()+'.json';let url=URL.createObjectURL(new Blob([backupText()],{type:'application/json'}));link.href=url;link.click();setTimeout(()=>URL.revokeObjectURL(url),60000)}
+let link=document.createElement('a');link.download='RibbonCloset-'+Date.now()+'.json';let url=URL.createObjectURL(new Blob([backupText()],{type:'application/json'}));link.href=url;link.click();setTimeout(()=>URL.revokeObjectURL(url),60000);markBackup()}
 function validateLook(o){
 if(!o||![0,1,2].includes(o.theme)||![null,...dresses].includes(o.suit)||!['skirts','pants'].includes(o.bottom))throw Error('format')
 let a=fresh(o.theme);safePaint(o,a);a.objects=validateProps(o);
@@ -968,7 +931,7 @@ if(!pendingRestore)return
 let d=pendingRestore,old=[looks,book,theme,liked];pendingRestore=null;book=[...d.book,...looks.map(clone),...book];looks=d.looks;theme=d.theme;liked=new Set([...liked,...d.liked])
 if(!store()){[looks,book,theme,liked]=old;pop('복원 중단','저장 공간이 부족해 기존 상태를 유지했어요.');return}
 try{localStorage[previewMode?'ribbonDevHearts':'ribbonHearts']=JSON.stringify([...liked])}catch{}
-if(d.journal){for(let k of ['badges','days','discovered'])journal[k]=[...new Set([...journal[k],...d.journal[k]])];journal.friends=[...journal.friends,...d.journal.friends].slice(0,12);keepJournal()}
+if(d.journal){for(let k of ['badges','days','discovered','done'])journal[k]=[...new Set([...journal[k],...d.journal[k]])];journal.friends=[...journal.friends,...d.journal.friends].slice(0,12);keepJournal()}
 if(d.palette){for(let k of ['star','recent'])if(Array.isArray(d.palette[k]))libraryColors[k]=[...new Set([...libraryColors[k],...d.palette[k].filter(validHex)])].slice(0,k==='star'?32:12);try{localStorage[customKey]=JSON.stringify(libraryColors)}catch{}}
 changeTheme(theme);note('백업을 불러왔어요')}
 
@@ -1251,51 +1214,39 @@ $('panel').append(box)}
 // validateLook이 쓰는 값이라 아래에서 기록을 읽기 전에 있어야 합니다
 let legwear=['socks','tights','boots'];labels.boots='부츠'
 const journalKey=previewMode?'ribbonDiaryDev':'ribbonDiary'
-let journal={badges:[],friends:[],days:[],discovered:[]},challenge=-1,showTimer=null
+let journal={badges:[],friends:[],days:[],discovered:[],done:[]},challenge=-1,showTimer=null
 function cleanJournal(j){
 let good=(a,max)=>Array.isArray(a)?[...new Set(a.filter(n=>Number.isInteger(n)&&n>=0&&n<=max))]:[]
-return {badges:good(j.badges,15),friends:(Array.isArray(j.friends)?j.friends:[]).slice(0,12).flatMap(o=>{try{return [validateLook(o)]}catch{return []}}),days:good(j.days,99999),discovered:good(j.discovered,59)}}
+return {badges:good(j.badges,15),friends:(Array.isArray(j.friends)?j.friends:[]).slice(0,12).flatMap(o=>{try{return [validateLook(o)]}catch{return []}}),days:good(j.days,99999),discovered:good(j.discovered,59),done:good(j.done,MISSIONS.length-1)}}
 try{let j=JSON.parse(localStorage[journalKey]);if(j)journal=cleanJournal(j)}catch{}
 function keepJournal(){if(!wiping)try{localStorage[journalKey]=JSON.stringify(journal)}catch{note('이 기기에 기록을 저장할 수 없어요')}}
 function localDay(){return Math.floor((Date.now()+9*3600000)/86400000)}
 function checkIn(){
 let d=localDay(),newVisit=!journal.days.includes(d),badge=[0,1,2,3,4,5,6,8,9,10,11,15][journal.days.length%12]
 if(newVisit){sfx('quest');journal.days.push(d);if(!journal.badges.includes(badge))journal.badges.push(badge);keepJournal()}
-pop('리본 스티커북','<p>'+journal.days.length+'일 동안 함께했어요. '+(newVisit?'오늘의 선물이 도착했어요!':'오늘 선물은 받았어요.')+'</p><div class="badgeGrid">'+pictures.map((v,i)=>journal.badges.includes(i)||[12,13,14].includes(i)?'<button onclick="play();camera.stamp='+i+';photo()">'+art(i)+'</button>':'<span>?</span>').join('')+'</div><p>모은 스티커를 누르면 사진에 붙일 수 있어요.</p><button class="chip" onclick="activity()">놀이방으로</button>')}
+pop('리본 스티커북','<p>'+journal.days.length+'일 동안 함께했어요. '+(newVisit?'오늘의 선물이 도착했어요!':'오늘 선물은 받았어요.')+'</p><div class="badgeGrid">'+pictures.map((v,i)=>journal.badges.includes(i)||[12,13,14].includes(i)?'<button onclick="play();stampStudio(\'icon:'+i+'\')">'+art(i)+'</button>':'<span>?</span>').join('')+'</div><p>모은 스티커를 누르면 사진에 붙일 수 있어요.</p><button class="chip" onclick="activity()">놀이방으로</button>')}
 function addFriend(){
 if(journal.friends.length>=12)return pop('친구 옷장','친구 12명까지 보관할 수 있어요.')
 pop('친구 만들기','<p>지금 꾸민 모습을 친구로 저장해요.</p><input id="lookName" aria-label="친구 이름" maxlength="18" placeholder="이름을 지어 주세요"><div class="line"><button onclick="confirmFriend()">친구 추가</button></div>')}
 function confirmFriend(){let friend=clone(s);friend.name=$('lookName').value.trim()||'친구 '+(journal.friends.length+1);journal.friends.push(friend);keepJournal();friendsMenu()}
-function deleteFriend(i,yes=false){if(!yes)return pop('친구 옷장에서 지울까요?','<div class="line"><button onclick="friendsMenu()">취소</button><button onclick="deleteFriend('+i+',true)">지우기</button></div>');if(camera.friend===journal.friends[i])camera.friend=null;journal.friends.splice(i,1);keepJournal();friendsMenu()}
-function withFriend(i){camera.friend=journal.friends[i];camera.shape=2;play();photo()}
+function deleteFriend(i,yes=false){if(!yes)return pop('친구 옷장에서 지울까요?','<div class="line"><button onclick="friendsMenu()">취소</button><button onclick="deleteFriend('+i+',true)">지우기</button></div>');for(let v of [...photoBox.one.shots,...photoBox.four.shots])if(v.friend===journal.friends[i])v.friend=null;journal.friends.splice(i,1);keepJournal();friendsMenu()}
+function withFriend(i){play();let shot=studioShot();shot.friend=journal.friends[i];shot.photo=null;if(!photoBox.mode)photoBox.shape=2;photo('shot')}
 function loadFriend(i){let o=journal.friends[i];changeTheme(o.theme);snapshot();cat=o.suit||'tops';swap(clone(o))}
 // 받침이 있으면 '과', 없으면 '와'
 const withWord=name=>{let c=String(name||'').trim().charCodeAt(String(name||'').trim().length-1)-44032;return c>=0&&c<11172&&c%28?'과':'와'}
 function friendsMenu(){
 pop('친구 옷장','<div class="line"><button onclick="addFriend()">지금 코디로 친구 만들기</button><button onclick="activity()">놀이방</button></div><div id="themes">'+journal.friends.map((f,i)=>'<div><button onclick="withFriend('+i+')"><canvas width="280" height="350"></canvas>'+esc(f.name)+withWord(f.name)+' 사진</button><div class="line"><button onclick="loadFriend('+i+')">입어 보기</button><button onclick="deleteFriend('+i+')">지우기</button></div></div>').join('')+'</div>')
 modal.querySelectorAll('canvas').forEach((cv,i)=>render(cv,journal.friends[i]))}
-const tasks=[['딸기꽃 소풍','day','hats',0,12],['달빛 무도회','gown','crown',1,13],['콘서트 첫날','idol','mic',2,14],['별을 모으는 요정','gown','wings',1,6],['반짝이는 데이트','day','necklace',0,5],['앵콜 스테이지','idol','earring',2,8],['햇살 가득한 정원','day','shades',0,9],['시계탑의 비밀','gown','watch',1,11],['우정의 무대','idol','bracelet',2,1]]
-function beginQuest(i){challenge=i;favoritesOnly=false;let [title,k,a,t]=tasks[i];play();go(k);note(title+' · '+labels[k]+' + '+labels[a]+' + '+['동화','궁전','무대'][t]+' 배경')}
-function quest(){
-if(challenge<0)return pop('코디 미션','<div class="line">'+tasks.map((q,i)=>'<button onclick="beginQuest('+i+')">'+q[0]+'</button>').join('')+'</div>')
-let [title,k,a,t,reward]=tasks[challenge],conditions=[[k,s.suit===k,labels[k]],[a,s[a]>=0,labels[a]],['room',Math.floor(s.room/10)===t,['동화','궁전','무대'][t]+' 배경']]
-if(conditions.every(v=>v[1])){
-if(!journal.badges.includes(reward))journal.badges.push(reward);keepJournal();challenge=-1;celebrate('saved');sfx('quest')
-return pop('미션 완성!',art(reward)+'<p>'+title+'에 어울리는 멋진 코디예요!<br>스티커북에 선물을 넣었어요.</p><div class="line"><button onclick="saveLook()">코디 저장</button><button onclick="runway()">패션쇼</button></div>')}
-pop(title,'<p>아직 고르지 않은 항목을 눌러 보세요.</p><div class="line">'+conditions.map(([key,ok,n])=>'<button onclick="go(\''+key+'\')">'+(ok?'✓ ':'')+n+'</button>').join('')+'</div><button class="chip" onclick="challenge=-1;quest()">다른 미션</button>')}
-function discover(){if(!s.suit)return;let idx=dresses.indexOf(s.suit)*20+s[s.suit];if(idx>=0&&!journal.discovered.includes(idx)){journal.discovered.push(idx);keepJournal()}}
-function collection(t=theme){
-pop('코디 도감 · '+journal.discovered.length+' / 60','<p>세트 의상을 입고 코디를 저장하면 도감에 기록돼요.</p><div class="line">'+dresses.map((k,i)=>'<button class="'+(i===t?'selected':'')+'" onclick="collection('+i+')">'+labels[k]+'</button>').join('')+'</div><div class="shelf">'+Array.from({length:20},(_,i)=>'<button onclick="play();go(\''+dresses[t]+'\');choose('+i+')"><canvas></canvas>'+(journal.discovered.includes(t*20+i)?'✓ 완성':'입어 보기')+'</button>').join('')+'</div>')
-modal.querySelectorAll('canvas').forEach((cv,i)=>preview(cv,dresses[t],i))}
 function runway(){
 clearInterval(showTimer);let shows=[clone(s),...journal.friends,...book.slice(0,8)],n=0
 pop('나의 패션쇼','<canvas id="catwalk" width="940" height="900"></canvas><p id="caption"></p><div class="line"><button id="nextShow">다음 코디</button><button onclick="friendsMenu()">친구 추가</button></div>')
 let next=()=>{let cv=$('catwalk');if(!cv||!modal.open)return clearInterval(showTimer)
 let o=shows[n%shows.length];render(cv,{...o,room:20+n%10});$('caption').textContent=(o.name||names[o.theme])+' · '+['색깔 조합이 멋져요!','오늘의 주인공이에요!','장식이 반짝반짝 빛나요!','사랑스러운 코디예요!'][n%4];if(!prefs.quiet&&!prefs.light)cv.animate([{opacity:.4},{opacity:1}],{duration:460});n++}
 next();$('nextShow').onclick=next;if(!prefs.quiet&&!prefs.light)showTimer=setInterval(next,4000)}
-modal.addEventListener('close',()=>{clearInterval(showTimer)})
+modal.addEventListener('close',()=>{clearInterval(showTimer);setTimeout(()=>{if(!modal.open){dropUrls();shotCache.clear()}})})
+function fourCuts(){play();if(!photoBox.mode)photoBox.mode=1;photoBox.focus=-1;photo('shot')}
 function activity(){
-pop('리본 놀이방','<div class="playGrid">'+[['quest',13,challenge<0?'코디 미션':'미션 확인'],['runway',0,'패션쇼'],['friendsMenu',3,'친구 옷장'],['checkIn',14,'출석 선물'],['collection',7,'코디 도감'],['today',12,'오늘의 코디'],['seasonal',6,'계절 꾸미기']].map(([k,n,name])=>'<button onclick="'+k+'()">'+art(n)+name+'</button>').join('')+'</div>')}
+pop('리본 놀이방','<div class="playGrid">'+[['quest',13,challenge<0?'코디 미션':'미션 확인'],['runway',0,'패션쇼'],['friendsMenu',3,'친구 옷장'],['checkIn',14,'출석 선물'],['collection',7,'코디 도감'],['today',12,'오늘의 코디'],['seasonal',6,'계절 꾸미기'],['fourCuts',8,'네컷 사진'],['gallery',5,'사진첩']].map(([k,n,name])=>'<button onclick="'+k+'()">'+art(n)+name+'</button>').join('')+'</div>')}
 
 const sockTones=['#fff3d7','#f9afbf','#d4beef','#87bde0','#86404b','#f1d987','#7bcbb6','#63464b','#fffaf4','#416084']
 function hose(o,d,contour){
