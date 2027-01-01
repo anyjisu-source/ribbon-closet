@@ -94,7 +94,7 @@ const clamp=x=>Math.min(1,Math.max(0,x))
 const HAIR_H=360
 // 21번째부터는 앞머리(heads)와 뒷머리(headback)를 미리 나눠 둔 그림이라 피부를 지우는 과정이 필요 없습니다
 // 몸 뒤로 넘어가는 긴 머리
-const longHair=o=>[20,21,30,31,32].includes(o.heads)
+const longHair=o=>[20,21,30,31,32].includes(o.heads)||!!freshPage(o.heads)?.ok&&[3,11,25].includes(o.heads)
 function skinArea(v,W,S){
 let w=320,h=324,m=new Uint8Array(w*h),t=new Uint8Array(w*h)
 for(let y=0;y<h;y++)for(let x=0;x<w;x++){let p=4*(Math.floor((y+.5)*S)*W+Math.floor((x+.5)*S));m[y*w+x]=v[p+3]>90&&v[p+1]>122&&v[p]>180&&v[p+2]>v[p]*.6?1:0}
@@ -786,7 +786,7 @@ if(!neckLines[k][i])return null
 if(!neckAreas.has(key)){let v=neckLines[k][i].split(' ').map(Number),d='M'+v[0]+' 180';for(let n=0;n<v.length;n+=2)d+='L'+v[n]+' '+v[n+1];neckAreas.set(key,[new Path2D(d+'L'+v[v.length-2]+' 180Z'),'M'+d.slice(d.indexOf('L')+1)])}
 return neckAreas.get(key)}
 function neckFront(o,c,k){
-let area=neckArea(k,o[k]===20?0:o[k]);if(!area)return
+let area=neckArea(k,o[k]===21?1:o[k]===20?0:o[k]);if(!area)return
 ctx.save();ctx.clip(area[0])
 let g=ctx.createLinearGradient(0,213,0,252);g.addColorStop(0,blend(c,deepOf(c),.95));g.addColorStop(.62,blend(c,deepOf(c),.3));g.addColorStop(1,c)
 soft(0,232,30,17,deepOf(c),.55)
@@ -828,7 +828,7 @@ at(w/2,zoom?h*.20:h*.134,0,()=>doll(o),scale,scale);sceneProps(o,w,h,true)
 }
 let undoForward=[],prefs={},lens='auto',zoomK=1,panX=0,panY=0,hold=new Map(),gesture=null,lockSet=new Set()
 try{prefs=JSON.parse(localStorage[previewMode?'ribbonDevPrefs':'ribbonPrefs']||'{}')||{}}catch{}
-const VERSION='8.2.0'
+const VERSION='8.3.0'
 function savePrefs(){if(!wiping)try{localStorage[previewMode?'ribbonDevPrefs':'ribbonPrefs']=JSON.stringify(prefs)}catch{}}
 function preference(key){prefs[key]=!prefOn(key);if(key==='classicHair'){layers.clear();layers.bytes=0;tabIcons={};refresh()}
 if(key==='light'){layers.clear();layers.bytes=0;dyed.clear();dyed.bytes=0}savePrefs();document.body.classList.toggle('quiet',!!prefs.quiet||!!prefs.light);settings();redraw()}
@@ -839,7 +839,7 @@ document.querySelector('main').append(ghost);ghost.animate([{opacity:1,transform
 modal.close();$('stage').inert=false;$('panel').inert=false;$('lobby').hidden=true;redraw();playSong()}
 function homeScreen(){
 $('front8').querySelectorAll('canvas').forEach((cv,i)=>{render(cv,looks[i])});if($('lobby').hidden&&!calm())$('lobby').animate([{opacity:0,transform:'scale(1.04)'},{opacity:1,transform:'none'}],{duration:320,easing:'ease-out'});profileIcon();modal.close();$('stage').inert=true;$('panel').inert=true;$('lobby').hidden=false;$('enter').textContent=existed||historyList.length?'이어서 꾸미기  ›':'시작하기  ›';playSong()}
-function updates(){pop('리본 옷장 '+VERSION,'<ul class="news"><li><b>8.2 리본 미용실</b>헤어 30종을 새로 그렸어요. 미용실에서 전후를 비교해 보세요. 눈동자 크기와 입의 폭, 높이도 조절할 수 있어요.</li><li><b>8.1 컬렉션 슈즈</b>새 구두와 운동화 세 켤레를 신어 보세요. 컬렉션에서 신발만 고를 수도 있어요.</li><li><b>8.0 리본 컬렉션</b>새 헤어와 의상을 만나 보세요. 컬렉션에서 세트로 입거나 헤어와 옷을 따로 고를 수 있어요.</li><li><b>7.0 머릿결과 표정</b>헤어 30종의 빛과 결을 다듬었어요. 바람을 켜고 머리끝과 눈빛을 살펴보세요.</li><li><b>옷감과 조명</b>배경 효과에서 아침과 저녁, 밤의 빛을 바꿔 보세요. 옷 주름과 보석에도 명암이 생겼어요.</li><li><b>코디 보관</b>저장본이 손상됐을 때 이전 기록도 확인해요.</li><li><b>리본 옷장 새 단장</b>돋보기로 아이템을 찾고, 옆 버튼으로 카드 크기를 바꿔 보세요.</li><li><b>한 번 더 입어 보기</b>이전 버튼을 누르면 배경 아래에 다시 버튼이 나타나요.</li><li><b>바람에 흔들리는 머릿결</b>헤어 화면에서 산들·강풍·바람 끔을 골라 보세요. 미용실에서는 앞머리를 확대할 수 있어요.</li><li><b>눈매에 속눈썹이 생겼어요</b>20가지 중 골라 길이도 조절해 보세요.</li><li><b>눈동자 위치를 고쳤어요</b>시선을 움직일 때도 눈동자가 눈꺼풀 안에 머물러요.</li><li><b>인형을 새로 그렸어요</b>눈동자와 얼굴선, 손, 다리를 다듬고 눈가 펄을 뺐어요.</li><li><b>배경마다 다른 움직임</b>물결과 분수, 등불, 무대 조명을 찾아보세요.</li><li><b>기기 성능 확인</b>설정에서 30분 동안 화면 갱신과 배터리 변화를 살펴볼 수 있어요.</li></ul><div class="line"><button onclick="help()">사용법 보기</button></div>')}
+function updates(){pop('리본 옷장 '+VERSION,'<ul class="news"><li><b>8.3 새 컬렉션</b>체리 파티시에, 별자리 무도회, 핑크 펄스를 입어 보세요. 모자 아래의 옆머리와 양말 색이 이어지는 부분을 다듬었어요.</li><li><b>8.2 리본 미용실</b>헤어 30종을 새로 그렸어요. 미용실에서 전후를 비교해 보세요. 눈동자 크기와 입의 폭, 높이도 조절할 수 있어요.</li><li><b>8.1 컬렉션 슈즈</b>새 구두와 운동화 세 켤레를 신어 보세요. 컬렉션에서 신발만 고를 수도 있어요.</li><li><b>8.0 리본 컬렉션</b>새 헤어와 의상을 만나 보세요. 컬렉션에서 세트로 입거나 헤어와 옷을 따로 고를 수 있어요.</li><li><b>7.0 머릿결과 표정</b>헤어 30종의 빛과 결을 다듬었어요. 바람을 켜고 머리끝과 눈빛을 살펴보세요.</li><li><b>옷감과 조명</b>배경 효과에서 아침과 저녁, 밤의 빛을 바꿔 보세요. 옷 주름과 보석에도 명암이 생겼어요.</li><li><b>코디 보관</b>저장본이 손상됐을 때 이전 기록도 확인해요.</li><li><b>리본 옷장 새 단장</b>돋보기로 아이템을 찾고, 옆 버튼으로 카드 크기를 바꿔 보세요.</li><li><b>한 번 더 입어 보기</b>이전 버튼을 누르면 배경 아래에 다시 버튼이 나타나요.</li><li><b>바람에 흔들리는 머릿결</b>헤어 화면에서 산들·강풍·바람 끔을 골라 보세요. 미용실에서는 앞머리를 확대할 수 있어요.</li><li><b>눈매에 속눈썹이 생겼어요</b>20가지 중 골라 길이도 조절해 보세요.</li><li><b>눈동자 위치를 고쳤어요</b>시선을 움직일 때도 눈동자가 눈꺼풀 안에 머물러요.</li><li><b>인형을 새로 그렸어요</b>눈동자와 얼굴선, 손, 다리를 다듬고 눈가 펄을 뺐어요.</li><li><b>배경마다 다른 움직임</b>물결과 분수, 등불, 무대 조명을 찾아보세요.</li><li><b>기기 성능 확인</b>설정에서 30분 동안 화면 갱신과 배터리 변화를 살펴볼 수 있어요.</li></ul><div class="line"><button onclick="help()">사용법 보기</button></div>')}
 function profileCard(){
 let list=[...(s.suit?[s.suit]:['tops',s.bottom]),'coats','heads','hats','glass',s.boots>=0?'boots':'shoes','socks','tights',...jewelKeys].filter(k=>s[k]>=0)
 pop('내 캐릭터','<div class="profileCard"><canvas id="myImage" width="500" height="720"></canvas><div><strong>'+names[theme]+'</strong><p>착용한 아이템 '+list.length+'개</p><div class="profileList">'+list.map(k=>'<button data-part="'+k+'"><canvas></canvas><span>'+itemTitle(k,s[k])+'</span></button>').join('')+'</div></div></div><div class="line"><button onclick="play()">이어서 꾸미기</button><button onclick="play();photo()">사진 찍기</button><button onclick="play();saveLook()">코디 저장</button></div>')
@@ -1125,7 +1125,7 @@ if(favoritesOnly){let p=$('grid').scrollTop;refresh();$('grid').scrollTop=p}
 }
 function toggleLikes(){favoritesOnly=!favoritesOnly;refresh()}
 const itemNames=Object.fromEntries(Object.entries({"day":"딸기 피크닉|분홍 솜사탕|토끼 선장|잼 가게 앞치마|데님 토끼|소풍 바구니|체리 축제|가을 탐정|토끼 정원|보랏빛 꽃밭|숲속 체크|데이지 소다|로즈 티타임|레몬꽃 체크|해바라기 꿀|딸기 주머니|민트 화원|라벤더 코르셋|파랑새 정원|언덕 위의 집","skirts":"딸기 체크|네이비 스쿨|장미 케이크|꽃잎 데님|민트 데이지|라일락 보석|장미 화원|클래식 타탄|버터 리본|하늘 별사탕|복숭아 캉캉|산딸기 리본|은하수 자수|라벤더 체크|보랏빛 들꽃|로즈 코르셋|새벽 데이지|초콜릿 프릴|노을 별빛|분홍 튤립","coats":"로즈 볼레로|데님 재킷|벚꽃 조끼|겨울 여왕|다람쥐 탐정|꿀빛 케이프|초원 조끼|보라 망토|별빛 야구점퍼|장미 숄|겨울 별망토|카라멜 레이스|라일락 케이프|선원 조끼|복숭아 후드|왕실 망토|숲속 후드|크림 프릴|들꽃 데님|체크 망토","hats":"산딸기 꽃핀|초승달 왕관|분홍 별핀|체크 왕리본|꽃자수 레이스|수정 나비|얼음 왕관|해바라기|체리 두 알|루비 왕관|아기 토끼|진주 조개|복숭아꽃|솜방울|하트 보석|천사 깃털|금빛 음표|푸른 보석|장미 한 송이|눈 결정","idol":"첫 무대|바다의 노래|레드 퍼레이드|라벤더 왈츠|블랙 다이아|딸기 팬미팅|민트 나비|캠퍼스 스타|핑크 하트|하늘 궁전|레몬 소다|별자리 요정|오로라 팝|장미 콘서트|포도 사탕|한밤의 멜로디|얼음 리본|복숭아 앙코르|라임 체크|무지개 쇼","gown":"보랏빛 달|장미 궁전|푸른 성|황금 나비|비취 정원|진홍 여왕|별이 뜬 밤|눈의 궁전|벚꽃 무도회|딸기 왕국|백조의 호수|공작 정원|살구 꽃잎|등나무 요정|봄의 왈츠|무지개 구름|복숭아 궁전|은빛 달|숲의 여왕|진주 신부","shoes":"딸기 메리제인|보라 리본|별빛 하이탑|꽃잎 구두|하늘 운동화|밤색 부츠|데이지 구두|민트 운동화|자수정 리본|핑크 발레화|별밤 구두|곰돌이 부츠|숲속 리본|진주 구두|체리 운동화|라일락 하이탑|장미 구두|데님 슬립온|토끼 슬리퍼|하트 구두","tops":"딸기 니트|빨간 나비넥타이|체크 퍼프|크림 니트|마린 리본|장미 블라우스|캠퍼스 셔츠|야구 점퍼|분홍 프릴|포도 리본|파란 체크|복숭아 니트|라일락 셔츠|체리 퍼프|푸른 왕리본|하늘 코르셋|무지개 곰|로즈 카라|체크 가디건|세일러 카라","pants":"리본 와이드|체크 와이드|장미 반바지|별 토끼|카고 팬츠|달빛 조거|데이지 진|체리 반바지|보라 조거|정원 레이스|핑크 카고|소풍 체크|초콜릿 체크|딸기 데님|꿀빛 레이스|숲속 카고|사탕 줄무늬|밤하늘 데님|라벤더 반바지|핑크 나팔바지","glass":"금빛 동그라미|로즈 타원|꽃잎 안경|카라멜 사각|하트 렌즈|팔각 골드|버건디 캣아이|은빛 타원|꿀빛 사각|보라 나비|루비 장식|하늘 리본|장미 덩굴|흑진주|민트 라운드|산호빛 원형|네이비 사각|호박석|자두 타원|진주 날개|황금별|딸기 안경|고양이 귀|뭉게구름|은빛 체인|데이지 안경|토끼 귀 안경|라벤더 육각|민트 사각|빨간 리본","bag":"딸기 점심|진주 조개|닻과 리본|꽃바구니|보랏빛 달|황금 마차|눈꽃|장미 한 송이|곰돌이|토끼|고양이|개구리|검은 별|디스코볼|핑크 하트|헤드폰|데이지|체리 두 알|꿀벌|빈티지 여행|수박 한 조각|오리 책가방|딸기 마카롱|곰인형 토트|아기 고래|진주 레이스|음악 노트|아이스크림|아기 공룡|라벤더 공주","bonnet":"딸기 챙모자|꽃 밀짚모자|선장 모자|보라 베레모|루비 보닛|눈꽃 털모자|장미 챙모자|별빛 마법사|고양이 비니|토끼 귀|곰돌이 비니|버섯 요정|은빛 캡|실크햇|핑크 뉴스보이|하늘 야구모자|체크 벙거지|병아리 우비|꼬마 셰프|딸기 털모자|분홍 토끼 비니|행진 악대|데이지 뜨개|산타 모자|꼬마 탐정|간호사 모자|호박 비니|별 배지 경찰|판다 비니|무지개 고깔"}).map(([k,v])=>[k,v.split('|')]))
-function itemTitle(k,i){if(k==='shoes'&&i>=20)return ['딸기 리본 슈즈','초승달 구두','오로라 스니커즈'][i-20];if(i===20&&dresses.includes(k))return studioNames[dresses.indexOf(k)];return itemNames[k]?.[i]||(k==='eyeform'?eyeNames[i]:k==='expr'?moodNames[i]:k==='heads'?hairNames[i]:labels[k]+' '+(i+1))}
+function itemTitle(k,i){if(k==='shoes'&&i>=20)return ['딸기 리본 슈즈','초승달 구두','오로라 스니커즈'][i-20];if(i===21&&dresses.includes(k))return seasonNames[dresses.indexOf(k)];if(i===20&&dresses.includes(k))return studioNames[dresses.indexOf(k)];return itemNames[k]?.[i]||(k==='eyeform'?eyeNames[i]:k==='expr'?moodNames[i]:k==='heads'?hairNames[i]:labels[k]+' '+(i+1))}
 function highlight(){
 let picked=cat==='lip'&&s.lip<0?s.expr:s[cat];if(cat==='shoes'&&s.boots>=0)picked=-1;if(cat==='shadow')picked=s.shadow??s.make;if((cat==='tops'&&s.suit)||(dresses.includes(cat)&&s.suit!==cat)||(['skirts','pants'].includes(cat)&&(s.suit||s.bottom!==cat)))picked=-1
 for(let b of $('grid').querySelectorAll('.item')){let chosen=+b.dataset.i===picked;b.classList.toggle('pick',chosen);b.setAttribute('aria-pressed',chosen)}
@@ -1139,11 +1139,11 @@ $('barIcon').innerHTML=art(12);$('category').textContent=labels[cat]
 tabs();redraw()
 let grid=$('grid');grid.replaceChildren()
 let order=Array.from({length:countFor(cat)},(_,i)=>i)
-if(cat==='shoes')order.unshift(...order.splice(20));else if(cat==='heads')order.unshift(...order.splice(30));else if(dresses.includes(cat))order.unshift(order.pop())
+if(cat==='shoes')order.unshift(...order.splice(20));else if(cat==='heads')order.unshift(...order.splice(30));else if(dresses.includes(cat))order.unshift(...order.splice(20).reverse())
 for(let i of order){
 let fav=liked.has(cat+i);if(favoritesOnly&&!fav)continue
 let tile=document.createElement('div'),btn=document.createElement('button'),cv=document.createElement('canvas'),f=document.createElement('button')
-tile.className='tile';if(cat==='heads'?i>=30:cat==='shoes'?i>=20:dresses.includes(cat)&&i===20)tile.classList.add('premiere');btn.className='item';btn.dataset.i=i;btn.title=itemTitle(cat,i);btn.setAttribute('aria-label',btn.title);btn.append(cv);if(tile.classList.contains('premiere')||itemNames[cat]||['expr','eyeform','heads'].includes(cat)){let tag=document.createElement('span');tag.className='tagName';tag.textContent=btn.title;btn.append(tag)}btn.onclick=()=>choose(i)
+tile.className='tile';if(cat==='heads'?i>=30:cat==='shoes'?i>=20:dresses.includes(cat)&&i>=20)tile.classList.add('premiere');btn.className='item';btn.dataset.i=i;btn.title=itemTitle(cat,i);btn.setAttribute('aria-label',btn.title);btn.append(cv);if(tile.classList.contains('premiere')||itemNames[cat]||['expr','eyeform','heads'].includes(cat)){let tag=document.createElement('span');tag.className='tagName';tag.textContent=btn.title;btn.append(tag)}btn.onclick=()=>choose(i)
 f.innerHTML=heart;f.className='fav'+(fav?' active':'');f.setAttribute('aria-label',btn.title+' 즐겨찾기');f.setAttribute('aria-pressed',fav);f.onclick=()=>like(i,f)
 tile.append(btn,f);grid.append(tile);previewLater(cv,cat,i)}
 $('count').textContent=grid.children.length+'개'
@@ -1262,25 +1262,32 @@ function inheritFace8(v,keepFace){
  }
  return v
 }
-function showRunway(){
- pop('리본 컬렉션','<div class="setPrefs"><label><input type="checkbox" id="keepFace8"> 내 얼굴 유지</label><label><input type="checkbox" id="wearRoom8"> 세트 배경 적용</label></div><div class="coutureGrid">'+studioNames.map((name,i)=>'<section><button class="look8" onclick="wearRunway('+i+',0)"><canvas width="504" height="756"></canvas><b>'+name+'</b><span>세트 입기</span></button><div><button onclick="wearRunway('+i+',1)">헤어만</button><button onclick="wearRunway('+i+',2)">옷만</button><button onclick="wearRunway('+i+',3)">신발만</button></div></section>').join('')+'</div>')
- let keep=$('keepFace8')
+const seasonNames=['체리 파티시에','별자리 무도회','핑크 펄스']
+function seasonLook(i){
+ let o=runway(i);o[dresses[i]]=21;o.heads=[10,3,11][i];o.hats=-1;o.iris=[5,1,4][i]
+ return o
+}
+function showRunway(season=true){
+ let face=$('keepFace8')?.checked,room=$('wearRoom8')?.checked
+ let tabs='<div class="seasonTabs"><button aria-pressed="'+season+'" onclick="showRunway(true)">새 컬렉션</button><button aria-pressed="'+(!season)+'" onclick="showRunway(false)">첫 컬렉션</button></div>'
+ pop('리본 컬렉션','<div class="seasonHead">'+tabs+'<div class="setPrefs"><label><input type="checkbox" id="keepFace8"> 내 얼굴 유지</label><label><input type="checkbox" id="wearRoom8"> 세트 배경 적용</label></div></div><div class="coutureGrid" data-season="'+Number(season)+'">'+(season?seasonNames:studioNames).map((name,i)=>'<section><button class="look8" onclick="wearRunway('+i+',0)"><canvas width="504" height="756"></canvas><b>'+name+'</b><span>세트 입기</span></button><div><button onclick="wearRunway('+i+',1)">헤어만</button><button onclick="wearRunway('+i+',2)">옷만</button><button onclick="wearRunway('+i+',3)">신발만</button></div></section>').join('')+'</div>')
+ let keep=$('keepFace8');keep.checked=!!face;$('wearRoom8').checked=!!room
  let previewSets=()=>modal.querySelectorAll('.look8 canvas').forEach((cv,i)=>{
-  let o=inheritFace8(runway(i),keep.checked),rev=cv.rev=(cv.rev||0)+1
+  let o=inheritFace8(season?seasonLook(i):runway(i),keep.checked),rev=cv.rev=(cv.rev||0)+1
   withArt(needs(o),()=>{if(cv.rev===rev&&cv.isConnected)paintLook(cv,o,false)})
  })
  keep.onchange=previewSets;previewSets()
 }
 function wearRunway(i,part){
- let keepFace=$('keepFace8')?.checked,withRoom=$('wearRoom8')?.checked
+ let season=modal.querySelector('.coutureGrid')?.dataset.season==='1',keepFace=$('keepFace8')?.checked,withRoom=$('wearRoom8')?.checked
  if(!$('lobby').hidden)play()
- snapshot();let o=runway(i),k=dresses[i],v=clone(s)
+ snapshot();let o=season?seasonLook(i):runway(i),k=dresses[i],v=clone(s)
  if(!part){v=o;v.theme=theme;v.room=s.room;v.objects=clone(s.objects||[]);v.timeOfDay=s.timeOfDay;v.weather=s.weather;v.lightness=s.lightness;v.blurBg=s.blurBg
  if(withRoom){v.room=i*10;v.objects=[];v.timeOfDay=0;v.lightness=100;v.weather=0;v.blurBg=0}
  inheritFace8(v,keepFace)}
  else if(part===1)setItem(v,'heads',o.heads)
  else if(part===3)setItem(v,'shoes',o.shoes)
- else setItem(v,k,20)
+ else setItem(v,k,o[k])
  cat=part===3?'shoes':part===1?'heads':k;favoritesOnly=false;lens='auto';zoomK=1;panX=panY=0;modal.close();swap(v);sfx('cloth')
 }
 function themes(){
@@ -1486,7 +1493,7 @@ offlineLabel='그림을 모두 받으면 준비돼요';navigator.serviceWorker.r
 const hairExtras=['bonnet','band','barrette','animal'];const jewels={bonnet:['모자',30],band:['머리띠',30],barrette:['머리핀',30],animal:['동물핀',20],bag:['가방',30],glove:['장갑',20],plush:['인형',20],wand:['마법봉',30],pet:['친구',20],earring:['귀걸이',30],necklace:['목걸이',30],bracelet:['팔찌',20],watch:['시계',20],crown:['왕관',20],wings:['날개',20],mic:['마이크',20],shades:['선글라스',20]}
 let jewelKeys=Object.keys(jewels)
 for(let [k,[title]]of Object.entries(jewels))labels[k]=title
-function countFor(k){if(k==='shoes')return 23;if(k==='heads')return 33;if(dresses.includes(k))return 21;return jewels[k]?.[1]||(['room','heads','glass'].includes(k)?30:20)}
+function countFor(k){if(k==='shoes')return 23;if(k==='heads')return 33;if(dresses.includes(k))return 22;return jewels[k]?.[1]||(['room','heads','glass'].includes(k)?30:20)}
 function trinket(o,k,fn){
 let i=o[k];if(!Number.isInteger(i)||i<0)return
 let [x,y,r,m,side]=o.adjust?.[k]||[0,0,0,100,1]
@@ -1547,25 +1554,38 @@ ctx.drawImage(inked(bonnets[i],'bonnet',i),0,0,500,340)
 if(edge&&!back){ctx.shadowBlur=9;ctx.shadowOffsetY=6;ctx.shadowColor='#451628aa';path(edge,null,'#5f351c81',3)}
 ctx.restore()
 }))}
+const capSource=new WeakMap()
+let capId=0
 function underCap(o,front,vol){
 if(!front&&separatingHair)splitWindLayer('under')
 let im=front?fringe(o):tuckedHair(o)
 ctx.save()
-if(o.bonnet>=0){
-let {width,hem}=capFit(o),[x,y,angle,m]=o.adjust?.bonnet||[0,0,0,100],w=Math.min(110,width*.467)*vol
-if(brimEdges[o.bonnet]&&m>=85){let b=hem+y-(o.bonnet===7?17:o.bonnet===11?39:28),z=Math.min(95,width*.425)*vol;let line=new Path2D('M-170 180L-170 3Q-117 0 -'+z+' '+b+'Q0 '+(b-34)+' '+z+' '+b+' Q117 0 170 3 V180Z');ctx.clip(line)}
-if(m>=90&&Math.abs(angle)<18&&Math.abs(x)<13&&Math.abs(y)<16&&[2,5,9,16,25].includes(o.heads)&&width>180){
-let base=hem+y-14;if(o.heads===5)w+=5
-if(o.heads!==5&&o.heads<20){ctx.beginPath();ctx.ellipse(0,-4,106*vol,120,0,0,Math.PI*2);ctx.clip()}
-let p=new Path2D('M-170 175L-170 -8C-132 -11 -111 '+(base+26)+' -'+w+' '+base+' Q0 '+(base-123)+' '+w+' '+base+' C111 '+(base+26)+' 132 -11 170 -8 V175Z')
-ctx.clip(p)
-}}
-if(o.bonnet>=0&&brimEdges[o.bonnet]&&!(o.adjust?.bonnet)){
 ctx.scale(vol,1)
-let h=HAIR_H,unit=im.height/h
-for(let y=0;y<125;y+=5){let span=320-13*clamp((123-y)/64);ctx.drawImage(im,0,y*unit,im.width,5*unit,-span/2,y-160,span,5.15)}
-ctx.drawImage(im,0,125*unit,im.width,(h-125)*unit,-160,-35,320,h-125)
-}else{ctx.scale(vol,1);ctx.drawImage(im,-160,-160,320,HAIR_H)};ctx.restore();if(!front&&separatingHair)splitWindLayer('locks')}
+if(o.bonnet>=0&&o.bonnet!==29){
+ let {width,hem}=capFit(o),[x,y,angle,m]=o.adjust?.bonnet||[0,0,0,100]
+ let brim=hem+y-([7,11].includes(o.bonnet)?22:12)
+ let strength=clamp((m-72)/22)*clamp((35-Math.abs(angle))/18)*clamp((24-Math.abs(x))/12)
+ let ratio=clamp((width/vol)*m/100/([2,5,9,11,16,25,26].includes(o.heads)?299:251))
+ let narrow=(1-ratio)*strength
+ if(o.bonnet===21)narrow*=.35
+ if(narrow>.01||strength>.2){
+ if(!capSource.has(im))capSource.set(im,++capId)
+ let liner=texture("bonnetFit"+[capSource.get(im),o.bonnet,brim,narrow,strength,x],im.width,im.height,g=>{
+ g.scale(im.height/HAIR_H,im.height/HAIR_H);g.translate(160,160)
+ let unit=im.height/HAIR_H,stop=Math.min(210,Math.round(brim+208))
+ let lift=clamp((brim+64)/50)*strength*(o.bonnet===21?0:53)
+ for(let row=0;row<stop;row+=2){
+ let t=clamp((brim+208-row)/86),ease=t*t*(3-2*t),span=320*(1-narrow*ease)
+ let n=Math.min(2,stop-row)
+ let from=row+lift*(1-row/stop)**2,to=row+n+lift*(1-(row+n)/stop)**2
+ g.drawImage(im,0,row*unit,im.width,n*unit,-span/2+x*ease,from-160,span,to-from+.18)
+ }
+ g.drawImage(im,0,stop*unit,im.width,(HAIR_H-stop)*unit,-160,stop-160,320,HAIR_H-stop)
+ })
+ ctx.drawImage(liner,-160,-160,320,HAIR_H)
+ }else ctx.drawImage(im,-160,-160,320,HAIR_H)
+}else ctx.drawImage(im,-160,-160,320,HAIR_H)
+ctx.restore();if(!front&&separatingHair)splitWindLayer('locks')}
 function headExtras(o){
 let scale=(o.hairPaint?.[o.heads]?.vol||100)/100
 accessory(o,'band',0,-88,0,scale)
@@ -1679,13 +1699,13 @@ let n=o.socks;if(!(n>=0))return
 let color=colorOf(o,'socks')?hueColor(o,'socks'):sockTones[n%10],height=[10,30,53,75][n%4]
 let a=texture('sockBand'+[color,i,n],228,402,g=>{g.scale(3,3);
 let prev=ctx;ctx=g;ctx.lineJoin='round'
-let y=93-height,w=[15,17,18.7,20][n%4],cx=[37.5,36.5,36,36.5][n%4],p='M'+(cx-w)+' '+y+' Q'+(cx-w)+' '+(y+height*.46)+' 25 110 L51 110 Q'+(cx+w)+' '+(y+height*.46)+' '+(cx+w)+' '+y+'Z'
+let y=93-height,w=[15.5,18.6,19.5,20.6][n%4],cx=[37.5,36.5,36,36.5][n%4],p='M'+(cx-w)+' '+y+' Q'+(cx-w)+' '+(y+height*.46)+' 25.7 110 L50.3 110 Q'+(cx+w)+' '+(y+height*.46)+' '+(cx+w)+' '+y+'Z'
 let shade=g.createLinearGradient(19,0,57,0);shade.addColorStop(0,blend(color,'#643c39',.25));shade.addColorStop(.42,blend(color,'#fffaf0',.3));shade.addColorStop(1,blend(color,'#573c38',.25))
 path(p,shade,blend(color,'#593331',.63),.85);g.save();g.clip(new Path2D(p));g.globalAlpha=.85
 if(n%3===0)for(let x=21;x<58;x+=3)path('M'+x+' '+y+'v100',null,'#fff7ef69',1)
 if(n%3===1)for(let j=y+7;j<96;j+=8)for(let x=22;x<56;x+=8)oval(x+(j%16>7?4:0),j,1.5,1.5,'#fff8e2ae')
 if(n%3===2)for(let j=y+8;j<100;j+=10)path('M18 '+j+'q19 5 40 0',null,'#fff8e272',4)
-g.restore();g.save();g.clip(new Path2D(p));let trans=g.createLinearGradient(0,87,0,104);trans.addColorStop(0,color+'00');trans.addColorStop(1,blend(color,'#86534c',.14));g.fillStyle=trans;g.fillRect(0,87,76,23);for(let x=17;x<56;x+=1.8)path('M'+x+' '+y+'v100',null,'#71433121',.42);g.restore();
+g.restore();g.save();g.clip(new Path2D(p));let trans=g.createLinearGradient(0,88,0,106);trans.addColorStop(0,color+'00');trans.addColorStop(1,blend(color,'#fff2dc',.045));g.fillStyle=trans;g.fillRect(0,87,76,23);for(let x=17;x<56;x+=1.8)path('M'+x+' '+y+'v100',null,'#71433121',.42);g.restore();
 if(n<10)for(let x=cx-w;x<=cx+w;x+=4)pearl(x,y+1+Math.sin(x*.58),3.6,0)
 else{path('M'+(cx-w)+' '+y+'q'+w+' 3 '+w*2+' 0',null,blend(color,'#784736',.22),6);path('M'+(cx-w)+' '+y+'q'+w+' 3 '+w*2+' 0',null,'#fff8eb',1)}
 at(cx,y+5,0,()=>gem(n,.7))
@@ -1704,9 +1724,10 @@ for(let k=0;k<a.length;k+=4){
 let y=k/4/w/h,x=Math.abs(k/4%w/w-.5);if(y<(i===22?.148:.205)){a[k+3]=0;continue}
 if(y>end||x>.231+.13*y)continue
 let weight=clamp((end-y)/.038)*clamp((a[k+1]-115)/64)*clamp((80-Math.abs(a[k]-a[k+2]))/31)
-for(let j=0;j<3;j++)a[k+j]=a[k+j]*(1-weight)+a[k+j]/245*rgb[j]*weight
+for(let j=0;j<3;j++)a[k+j]=a[k+j]*(1-weight)+(rgb[j]*(.62+.38*a[k+j]/245)+Math.max(0,a[k+j]-191)*.29)*weight
 }let u=h/262;for(let y=0;y<24*u;y++){let j=Math.floor(h*(i===22?.148:.205))+y;for(let x=0;x<w;x++)a[(j*w+x)*4+3]*=Math.min(1,y/9/u)}g.putImageData(data,0,0)})
 sockTop(o,i)
+soft(39,i===22?538:543,14,3,'#4e2623',.16)
 at(39,572,0,()=>ctx.drawImage(tex,-28.5,-48,57,84),-1,1)
 }
 

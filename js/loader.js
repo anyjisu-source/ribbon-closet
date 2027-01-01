@@ -16,7 +16,7 @@ for(let i=0;i<3;i++){
  img.shoes.push(lazyArt('runway-shoe'+i))
  let locks=lazyArt('couture'+(i+3))
  img.heads.push(locks);img.headback.push(locks)
- img[['day','gown','idol'][i]].push(lazyArt('couture'+i))
+ img[['day','gown','idol'][i]].push(lazyArt('couture'+i),lazyArt('season83-'+i))
 }
 const bootImages=artSet('boots',20),bonnets=artSet('hat',30),pets=artSet('pet',20),purses=artSet('purse',30),furnishings=artSet('prop',20),wingImages=artSet('wing',20)
 // 장신구 그림. ink는 색상표로 물들일 자리를 표시한 그림(한 칸 128px, 가로 10칸)입니다
