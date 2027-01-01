@@ -79,8 +79,13 @@ hdStyles.delete(id);hdStyles.set(id,im)
 if(hdStyles.size>3)hdStyles.delete(hdStyles.keys().next().value)
 return im
 }
+const editions84=Object.fromEntries(['day','gown','idol'].map((key,n)=>[key,{0:lazyArt('ribbon84-'+n),2:lazyArt('ribbon84-'+(n+3))}]))
+function fabricImage(k,i){
+ let im=editions84[k]?.[i]
+ return !prefs.classicDress&&im?.ok?im:img[k][i]
+}
 function needs(o,scene=true){
-let a=[img.heads[o.heads],fiberArt],mix=o.hairPaint?.[o.heads],add=(k,i)=>{if(i>=0&&artOf(k)[i])a.push(artOf(k)[i]);if(k==='heads'&&freshPage(i))a.push(freshPage(i));else if(k==='heads'&&coutureCells[i]&&!prefs.light&&!navigator.connection?.saveData)a.push(coutureCells[i].im);if(k==='heads'&&i>=20)a.push(img.headback[i-20])}
+let a=[img.heads[o.heads],fiberArt],mix=o.hairPaint?.[o.heads],add=(k,i)=>{if(!prefs.classicDress&&editions84[k]?.[i])a.push(editions84[k][i]);if(i>=0&&artOf(k)[i])a.push(artOf(k)[i]);if(k==='heads'&&freshPage(i))a.push(freshPage(i));else if(k==='heads'&&coutureCells[i]&&!prefs.light&&!navigator.connection?.saveData)a.push(coutureCells[i].im);if(k==='heads'&&i>=20)a.push(img.headback[i-20])}
 if(!freshPage(o.heads)&&o.heads<30&&scene&&prefs.hd&&!prefs.light&&!navigator.connection?.saveData&&!mix&&!o.tint?.['heads:'+o.heads])a.push(hairSheet(o.heads))
 add('heads',o.heads);add('heads',mix?.bangs);add('heads',mix?.sides)
 if(scene){a.push(img.room[o.room]);for(let p of o.objects||[])a.push(furnishings[p.i])}
