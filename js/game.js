@@ -104,8 +104,6 @@ for(let step of [1,w,1,w]){for(let n=2*step;n<w*h-2*step;n++)b[n]=(f[n-2*step]+f
 return (x,y)=>{let i=Math.max(0,Math.min(w-2,x-.5|0)),j=Math.max(0,Math.min(h-2,y-.5|0)),u=clamp(x-.5-i),k=clamp(y-.5-j),n=j*w+i;return clamp(((f[n]*(1-u)+f[n+1]*u)*(1-k)+(f[n+w]*(1-u)+f[n+w+1]*u)*k)*2)}}
 // 귀 옆에서 묶은 머리와 짧은 머리는 턱 옆이 이미 비어 있습니다
 const keepsInside=i=>[20,21,22,26,28,29].includes(i)
-// 턱 옆으로 내려오는 단발과 긴 머리. 얼굴과 떨어져 사이로 배경이 보입니다
-const airy=i=>[1,3,4,10,12,13,15,17,19,20,21,23,24,25,27].includes(i)
 // 앞머리와 뒷머리는 같은 원화에서 나누므로, 방금 풀어 둔 원화를 한 번 더 씁니다
 let rawHair={}
 function strands(o,front){
@@ -140,7 +138,7 @@ v[p+3]*=(1-a)*Math.max(side,bangs)*clamp((10-y)/9)
 // 얼굴 뒤에 완전히 가려지는 높이만 머리색으로 메웁니다
 let k=u<69?1:clamp((a-.04)*4);v[p]+=(94-v[p])*k;v[p+1]+=(48-v[p+1])*k;v[p+2]+=(33-v[p+2])*k
 }
-// 볼과 머리카락 사이는 비워서 뒤 배경이 보이게 합니다. 경계는 매끈하게, 원화의 귀와 목 피부도 함께 지웁니다
+// 원화의 귀와 목 피부를 먼저 제거하고 tuckedHair에서 안쪽 머릿결을 복원합니다
 if(!front&&y>=3&&y<96&&u<90&&!keepsInside(i)){
 let jaw=y<61?73*Math.sqrt(Math.max(0,1-((y-6)/55)**2)):0
 
@@ -164,24 +162,48 @@ for(let n=0;n<=60;n++){let t=n/60,u=1-t;line.push([u*u*u*w+3*u*u*t*a+3*u*t*t*j,u
 return y=>{if(y<=5)return w;for(let n=1;n<line.length;n++)if(line[n][1]>=y){let [x0,y0]=line[n-1],[x1,y1]=line[n];return x0+(x1-x0)*(y-y0)/(y1-y0||1)}return 0}}
 // 땋은 머리와 옆으로 흘러내린 잔머리는 갸름한 얼굴에서 허공에 떠 보이므로 턱선까지 당겨 붙입니다
 function tuckedHair(o){
-let base=strands(o,false),jaw=jawWidths(o),pull=[]
-if(keepsInside(o.heads)||airy(o.heads))return base
-let gap=y=>{let was=y<6?69:Math.min(69,73*Math.sqrt(Math.max(0,1-((y-6)/55)**2)));return was-Math.max(17,Math.min(was,jaw(y)-4))}
-for(let y=-6;y<120;y++)pull[y+6]=y<0?0:y<42?gap(y)*clamp(y/10):gap(42)*(1-clamp((y-42)/70)**2*(3-2*clamp((y-42)/70)))
-if(Math.max(...pull)<1)return base
+let base=strands(o,false)
+if(longHair(o))return base
 let W=base.width,H=base.height,S=W/320,vol=JSON.stringify(o.hairPaint?.[o.heads]||0)
-return texture('tuck'+[o.heads,colorOf(o,'heads'),S,vol,pull.map(x=>x.toFixed(1))],W,H,g=>{
+return texture('tuck'+[o.heads,colorOf(o,'heads'),S,vol,o.shape,o.chinLength,o.chinWidth,o.cheekWidth,o.earX,o.earSize],W,H,g=>{
+let loose=[2,5,6,7,8,9,11,16,22,26,28,29].includes(o.heads),end=loose?40:56
+let jaw=jawWidths(o),pull=[],hv=(o.hairPaint?.[o.heads]?.vol||100)/100
+let rim=y=>y<6?69:Math.min(69,73*Math.sqrt(Math.max(0,1-((Math.min(y,56)-6)/55)**2)))
+let gap=y=>Math.max(0,rim(y)-Math.max(16/hv,jaw(y)/hv-5-(loose?0:5*Math.exp(-(((y-24)/10)**2)))))
+for(let y=-6;y<120;y++){
+let t=clamp((y-end)/56)
+pull[y+6]=y<0?0:y<=end?gap(y)*clamp(y/8):gap(end)*(1-t*t*(3-2*t))
+}
+// 턱 끝이나 귀 아래에서 머리카락이 꺾이지 않게 이동량을 부드럽게 이어 줍니다.
+let envelope=pull.map((v,i)=>Math.max(...pull.map((w,j)=>w-.05*(i-j)**2)))
+pull=envelope.map((v,i)=>{let sum=0;for(let j=-6;j<=6;j++)sum+=(envelope[i+j]||0)*(7-Math.abs(j));return sum/49*clamp(i/9)})
 g.drawImage(base,0,0)
 let top=Math.round(154*S),rows=Math.min(H,Math.round(278*S))-top
 let from=base.getContext('2d').getImageData(0,top,W,rows),to=g.createImageData(W,rows),a=from.data,b=to.data
 for(let r=0;r<rows;r++){
 let y=(r+top)/S-160,q=y+6,n=Math.max(0,Math.min(pull.length-2,Math.floor(q))),d=pull[n]+(pull[n+1]-pull[n])*(q-n)
-let was=y<6?69:Math.min(69,73*Math.sqrt(Math.max(0,1-((Math.min(y,42)-6)/55)**2))),edge=was-d
+let edge=Math.max(14,69-.012*Math.max(0,Math.min(y,58)-8)**2-d)
 for(let x=0;x<W;x++){
-let u=(x+.5)/S-160,m=Math.abs(u),t=clamp((m-edge)/(98-edge)),src=m+d*(1-t)*(m<edge?m/edge:1)
+let u=(x+.5)/S-160,m=Math.abs(u),t=clamp((m-edge)/(99-edge)),src=m+d*(1-t*t*(3-2*t))*(m<edge?m/edge:1)
 let px=Math.max(0,Math.min(W-1.001,(Math.sign(u)*src+160)*S-.5)),i=px|0,f=px-i,A=4*(r*W+i),B=A+4,P=4*(r*W+x),wa=a[A+3]*(1-f),wb=a[B+3]*f,sum=wa+wb
 if(sum){for(let c=0;c<3;c++)b[P+c]=(a[A+c]*wa+a[B+c]*wb)/sum;b[P+3]=sum}}}
-g.putImageData(to,0,top)})}
+g.putImageData(to,0,top)
+// 귀 뒤쪽의 작은 삼각형 틈은 같은 쪽 머리의 안쪽 색으로 연결합니다.
+g.globalCompositeOperation='destination-over'
+g.scale(S,S);g.translate(160,160)
+for(let d of [-1,1]){
+let rgb=[0,0,0],count=0
+for(let y=-4;y<9;y++)for(let x=65;x<88;x++){
+let p=4*(Math.floor((160+y)*S-top)*W+Math.floor((160+x*d)*S))
+if(a[p+3]>220&&a[p]<230){for(let c=0;c<3;c++)rgb[c]+=a[p+c];count++}
+}
+if(!count)continue
+g.save();g.scale(d/hv,1)
+let ear=68+(o.earX||0),endY=loose?29:41
+g.fillStyle='rgb('+rgb.map(v=>Math.round(.73*v/count)).join(',')+')'
+g.beginPath();g.moveTo(30,-4);g.lineTo(ear+3,-4);g.lineTo(ear+3,17)
+g.quadraticCurveTo(ear+(loose?-3:o.heads===19?9:0),loose?25:32,jaw(endY)-2,endY);g.lineTo(25,18);g.closePath();g.fill();g.restore()
+}})}
 // 원화에서 눈동자만 오려 씁니다. 원화 속눈썹까지 쓰면 아래에서 그리는 속눈썹과 겹쳐 두 겹이 됩니다
 function irisTexture(o){return dollIris(o)}
 // 속눈썹 한 가닥: 뿌리는 도톰하고 끝은 가늘게
@@ -493,7 +515,7 @@ at(w/2,zoom?h*.20:h*.134,0,()=>doll(o),scale,scale);sceneProps(o,w,h,true)
 }
 let undoForward=[],prefs={},lens='auto',zoomK=1,panX=0,panY=0,hold=new Map(),gesture=null,lockSet=new Set()
 try{prefs=JSON.parse(localStorage[previewMode?'ribbonDevPrefs':'ribbonPrefs']||'{}')||{}}catch{}
-const VERSION='6.1.2'
+const VERSION='6.1.3'
 function savePrefs(){if(!wiping)try{localStorage[previewMode?'ribbonDevPrefs':'ribbonPrefs']=JSON.stringify(prefs)}catch{}}
 function preference(key){prefs[key]=!prefOn(key);if(key==='light'){layers.clear();layers.bytes=0;dyed.clear();dyed.bytes=0}savePrefs();document.body.classList.toggle('quiet',!!prefs.quiet||!!prefs.light);settings();redraw()}
 function play(){
