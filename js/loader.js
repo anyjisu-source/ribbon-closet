@@ -63,7 +63,7 @@ const hdStyles=new Map()
 function hairSheet(id){
 let im=hdStyles.get(id)
 if(!im){
-im=new Image();im.path='hair616/'+id;im.sheet=true
+im=new Image();im.path='hair620/'+id;im.sheet=true
 }
 hdStyles.delete(id);hdStyles.set(id,im)
 if(hdStyles.size>3)hdStyles.delete(hdStyles.keys().next().value)
@@ -91,6 +91,6 @@ async function keepOffline(){
 if(previewMode||!('caches'in window)||!navigator.serviceWorker)return
 try{await navigator.serviceWorker.ready;let c=await caches.open('ribbon-art-v4'),paths=[...allArt.map(im=>artUrl(im.path)),...pictures,...soundFiles()],n=0
 // 예전 버전에서 받아 둔 음원과 그림은 지웁니다
-let keep=new Set(paths.map(p=>new URL(p,location.href).href));for(let r of await c.keys())if(!keep.has(r.url)&&!r.url.includes('/art/v4/hair616/'))await c.delete(r)
+let keep=new Set(paths.map(p=>new URL(p,location.href).href));for(let r of await c.keys())if(!keep.has(r.url)&&!r.url.includes('/art/v4/hair620/'))await c.delete(r)
 for(let p of paths){let url=new URL(p,location.href).href;if(!await c.match(url))await c.add(url);offlineLabel='그림 보관 중 '+Math.round(++n/paths.length*100)+'%'}
 offlineLabel='준비 완료 · 인터넷 없이도 열려요'}catch(e){offlineLabel=e.name==='QuotaExceededError'?'저장 공간이 부족해요':'오프라인 준비 실패 · 연결 후 다시 열어 주세요'}}

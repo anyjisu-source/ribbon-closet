@@ -7,16 +7,45 @@ let windId=0,windTimer=0,windSet=null,windStart=0,windLast=0,windGap=42,windCoun
 const windPages={}
 function windAllowed(){return !document.hidden&&!calm()&&prefOn('breeze')&&!windTired&&!modal.open&&$('lobby').hidden&&!hold.size}
 function windPage(name,w,h){let c=windPages[name]??=document.createElement('canvas');if(c.width!==w||c.height!==h){c.width=w;c.height=h}else c.getContext('2d').clearRect(0,0,w,h);let g=c.getContext('2d');g.lineCap=g.lineJoin='round';g.imageSmoothingQuality='high';return g}
+// 몸과 얼굴 사이의 실제 뒷머리만 분리해 목선과 뿌리는 고정하고 끝단으로 갈수록 늦게 움직입니다.
+let separatingHair=false
+function splitWindLayer(name){
+let g=ctx,c=g.canvas
+if(!shutPaint)windPage(name,c.width,c.height).drawImage(c,0,0)
+g.save();g.resetTransform();g.clearRect(0,0,c.width,c.height);g.restore()
+}
+const hairTravel=[4.5,3,2,8,4,6,1,4,6,4,2,8,2,3,4,6,3,5,2,4,7,6,8,4,6,8,5,4,5,1]
+// 뿌리의 이동은 0이고 가닥이 길어질수록 진폭과 지연이 커집니다.
+function lockFlow(h,t,amp,strength,d){
+let k=clamp((h-34)/((hairTravel[s.heads]||3)>4?97:52)),fall=k*k*(3-2*k)
+let phase=t*2.48-h*.016
+return amp*fall*((.78*Math.sin(phase)+.32*Math.sin(t*3.87-h*.025+.62))*strength+d*Math.sin(t*2.32-h*.014)*1.6)
+}
+function windLocks(g,q,t,amp,dx,dy,r,n){
+let {x,y,z,left}=q,src=windPages.locks,split=Math.max(0,Math.min(src.width,Math.round(x-left)))
+let h=(r-y)/z-173,strength=(hairTravel[s.heads]||3)*(prefs.strongWind?1.72:1)
+if(h<30){g.drawImage(src,0,r,src.width,n,left+dx,r+dy,src.width,n);return}
+let gap=Math.max(2,Math.round(z*1.55))
+for(let d of [-1,1]){
+let a=d<0?0:split,w=d<0?split:src.width-split
+if(!w)continue
+for(let j=0;j<n-1;j+=gap){
+let m=Math.min(gap,n-1-j),offset=lockFlow(h+(j+m*.5)/z,t,amp,strength,d)
+let scale=1+d*offset/93
+g.drawImage(src,a,r+j,w,m+1,left+dx+split+(a-split)*scale,r+dy+j,w*scale,m+1)
+}
+}
+}
 function buildWind(){
-let w=scene.width,h=scene.height;if(!w||!h||!needs(s).every(im=>!im||im.ok))return null
+let w=scene.width,h=scene.height;if(!w||!h||!needs(s).every(im=>!im||im.ok||im.sheet&&im.lost))return null
 let {x,y,z}=sceneView(),left=Math.max(0,Math.floor(x-235*z)),right=Math.min(w,Math.ceil(x+235*z)),outer=ctx;if(right-left<4)return null
-stagePaint=true
+stagePaint=separatingHair=true
 try{
 ctx=windPage('back',w,h);depthPaint(s,w,h);farProps(s,w,h,false)
 let front=(s.objects||[]).some(p=>p.front);if(front){ctx=windPage('front',w,h);farProps(s,w,h,true)}
 for(let k of prefOn('blink')?['open','shut']:['open']){ctx=windPage(k,right-left,h);ctx.save();ctx.translate(-left,0);shutPaint=k==='shut';at(x,y,0,()=>doll(s),z,z);ctx.restore()}
 return {w,h,x,y,z,left,front,blink:prefOn('blink')}}
-finally{ctx=outer;stagePaint=shutPaint=false}}
+finally{ctx=outer;stagePaint=shutPaint=separatingHair=false}}
 // 발은 바닥에 붙고 위로 갈수록 조금 더 흔들립니다. 치맛단에는 물결이 하나 더 지나갑니다
 function swayAt(y,t,hem){
 let breath=clamp((450-y)/210)*Math.sin(t*1.66),tilt=clamp((215-y)/185)*Math.sin(t*.94),up=clamp((560-y)/520)**1.4,wave=hem&&y>hem-110?clamp((y-hem+110)/90)*clamp((hem+16-y)/16):0
@@ -25,27 +54,37 @@ function windFrame(t,amp=1){
 windSet??=buildWind();let q=windSet;if(!q)return
 let cv=$('wind'),{w,h,x,y,z,left}=q;if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
 let g=cv.getContext('2d'),body=windPages[windShut&&q.blink?'shut':'open'],hem=s.suit==='gown'?536:s.suit==='idol'?446:s.suit||s.bottom==='skirts'?486:0
-let step=Math.max(4,Math.round(6*z)),still=Math.min(h,Math.ceil(y+572*z)),top=Math.max(0,Math.floor(y-70*z)),pad=Math.ceil(4*z),x0=Math.max(0,left-pad),wide=Math.min(w-x0,body.width+pad*2),tall=still-top
+let step=Math.max(4,Math.round(5*z)),still=Math.min(h,Math.ceil(y+572*z)),top=Math.max(0,Math.floor(y-70*z)),pad=Math.ceil(4*z),x0=Math.max(0,left-pad),wide=Math.min(w-x0,body.width+pad*2),tall=still-top
 // 움직이는 자리만 배경부터 다시 그립니다. 그 밖은 아래의 무대 그림이 그대로 보입니다
 if(tall<2)return
 g.clearRect(0,0,w,h);g.drawImage(windPages.back,0,0);g.save();animateRoom(g,s,w,h,t)
-if(top>0)g.drawImage(body,0,0,body.width,top,left,0,body.width,top)
-if(still<h)g.drawImage(body,0,still,body.width,h-still,left,still,body.width,h-still)
-for(let r=top;r<still;r+=step){let n=Math.min(step,still-r),[dx,dy]=swayAt((r-y)/z,t,hem);g.drawImage(body,0,r,body.width,Math.min(n+2,h-r),left+dx*z*amp,r+dy*z*amp,body.width,Math.min(n+2,h-r))}
+g.imageSmoothingQuality='high'
+for(let src of [windPages.under,windPages.locks,body]){
+if(top>0)g.drawImage(src,0,0,src.width,top,left,0,src.width,top)
+if(still<h)g.drawImage(src,0,still,src.width,h-still,left,still,src.width,h-still)
+for(let r=top;r<still;r+=step){
+let n=Math.min(step,still-r),[dx,dy]=swayAt((r-y)/z,t,hem)
+dx*=z*amp;dy=Math.round(dy*z*amp)
+let rows=Math.min(n+1,h-r)
+if(src===windPages.locks){
+if(r<y+380*z)windLocks(g,q,t,amp,dx,dy,r,rows)
+}else g.drawImage(src,0,r,src.width,rows,left+dx,r+dy,src.width,rows)
+}
+}
 if(q.front)g.drawImage(windPages.front,0,0)
 g.restore()}
 function wakeWind(){
 clearTimeout(windTimer);cancelAnimationFrame(windId);windSet=null;windShut=false
 let cv=$('wind');cv.getContext('2d').clearRect(0,0,cv.width,cv.height)
-if(windAllowed())windTimer=setTimeout(()=>{if(!windAllowed())return;windStart=windLast=0;windId=requestAnimationFrame(windTick)},900)}
+if(windAllowed())windTimer=setTimeout(()=>{if(!windAllowed())return;windStart=windLast=0;windId=requestAnimationFrame(windTick)},420)}
 function windTick(now){
 if(!windAllowed())return wakeWind()
 windId=requestAnimationFrame(windTick)
 if(windLast&&now-windLast<(prefs.hd?32:42))return
 if(!windStart){windStart=now;windLast=now;windFrame(0,0);return}
 // 느린 기기에서는 이번에 켜 둔 동안 바람을 쉽니다
-windGap=windGap*.94+Math.min(400,now-windLast)*.06;if(++windCount>60&&windGap>70){windTired=true;return wakeWind()}
-windLast=now;let t=(now-windStart)/1000;windFrame(t,Math.min(1,t/1.6))}
+windGap=windGap*.94+Math.min(400,now-windLast)*.06;if(++windCount>60&&windGap>70){windTired=true;hairWindLabel();return wakeWind()}
+windLast=now;let t=(now-windStart)/1000;windFrame(t,Math.min(1,t/.8))}
 document.addEventListener('visibilitychange',wakeWind);modal.addEventListener('close',wakeWind)
 function blinkNext(){
 clearTimeout(blinkTimer)
