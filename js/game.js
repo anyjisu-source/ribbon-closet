@@ -187,6 +187,45 @@ for(let x=0;x<W;x++){
 let u=(x+.5)/S-160,m=Math.abs(u),t=clamp((m-edge)/(99-edge)),src=m+d*(1-t*t*(3-2*t))*(m<edge?m/edge:1)
 let px=Math.max(0,Math.min(W-1.001,(Math.sign(u)*src+160)*S-.5)),i=px|0,f=px-i,A=4*(r*W+i),B=A+4,P=4*(r*W+x),wa=a[A+3]*(1-f),wb=a[B+3]*f,sum=wa+wb
 if(sum){for(let c=0;c<3;c++)b[P+c]=(a[A+c]*wa+a[B+c]*wb)/sum;b[P+3]=sum}}}
+// 턱 아래는 목선에 맞춰 안쪽 머릿결을 잇고 원화의 각진 절단면을 걷어 냅니다.
+if([1,3,10,12,13,17,19,23,24,25,27].includes(o.heads)){
+let chin=shapes[o.shape][4]+(o.chinLength||0)
+for(let r=0;r<rows;r++){
+let y=(r+top+.5)/S-160
+if(y<38||y>105)continue
+let neck=14.8+.013*Math.min(15,Math.max(0,y-54))**2,fade=clamp((y-38)/6)*clamp((105-y)/30)
+for(let d of [-1,1]){
+let mid=r*W+W/2+(d<0?-1:0),start=Math.floor(12*S/hv),stop=Math.ceil(49*S/hv)
+// 긴 옆머리는 끝을 잘라내지 않고 목선을 따라 바깥으로 옮깁니다.
+if((o.heads===3||o.heads===25)&&y>55){
+let t=clamp((y-55)/9),v=clamp((y-68)/35),shift=(o.heads===3?5:8)*t*t*(3-2*t)*(1-v*v*(3-2*v))*S/hv
+for(let j=54*S|0;j>=0;j--){
+let u=clamp((j*hv/S-20)/34),src=Math.max(0,j-shift*(1-u*u*(3-2*u))),a0=Math.floor(src),f=src-a0
+let P=4*(mid+d*j),A=4*(mid+d*a0),B=A+4*d,wa=b[A+3]*(1-f),wb=b[B+3]*f,sum=wa+wb
+if(sum)for(let c=0;c<3;c++)b[P+c]=(b[A+c]*wa+b[B+c]*wb)/sum
+b[P+3]=sum
+}
+}
+let x=start
+while(x<stop&&b[4*(mid+d*x)+3]<190)x++
+let flow=o.heads===25,contact=Math.max(neck+(flow? .017*Math.max(0,y-55)**2:0),jaw(y)-4),dist=x/S*hv-contact
+if(x<stop&&dist>0&&y<(flow?71:61)&&(flow||y<chin+7)){
+let opacity=fade*clamp(((flow?71:chin+7)-y)/5)
+for(let j=Math.floor(contact*S/hv);j<x;j++){
+let P=4*(mid+d*j),A=4*(mid+d*(x+Math.floor((x-j)*.52+S))),weight=opacity*clamp(((j+.5)*hv/S-contact)*1.5+.5)*(1-b[P+3]/255),alpha=b[P+3]/255+weight
+if(!alpha)continue
+if(b[A+3]<128)A=4*(mid+d*x)
+for(let c=0;c<3;c++)b[P+c]=(b[P+c]*b[P+3]/255+b[A+c]*weight*(1-.2*clamp((x-j)/(6*S))))/alpha
+b[P+3]=255*alpha
+}
+}
+for(let j=0;j<Math.ceil((neck+1)*S/hv);j++){
+let P=4*(mid+d*j),u=(j+.5)*hv/S
+b[P+3]*=1-fade*clamp((neck-u)*1.4+.5)
+}
+}
+}
+}
 g.putImageData(to,0,top)
 // 귀 뒤쪽의 작은 삼각형 틈은 같은 쪽 머리의 안쪽 색으로 연결합니다.
 g.globalCompositeOperation='destination-over'
@@ -515,7 +554,7 @@ at(w/2,zoom?h*.20:h*.134,0,()=>doll(o),scale,scale);sceneProps(o,w,h,true)
 }
 let undoForward=[],prefs={},lens='auto',zoomK=1,panX=0,panY=0,hold=new Map(),gesture=null,lockSet=new Set()
 try{prefs=JSON.parse(localStorage[previewMode?'ribbonDevPrefs':'ribbonPrefs']||'{}')||{}}catch{}
-const VERSION='6.1.3'
+const VERSION='6.1.4'
 function savePrefs(){if(!wiping)try{localStorage[previewMode?'ribbonDevPrefs':'ribbonPrefs']=JSON.stringify(prefs)}catch{}}
 function preference(key){prefs[key]=!prefOn(key);if(key==='light'){layers.clear();layers.bytes=0;dyed.clear();dyed.bytes=0}savePrefs();document.body.classList.toggle('quiet',!!prefs.quiet||!!prefs.light);settings();redraw()}
 function play(){
