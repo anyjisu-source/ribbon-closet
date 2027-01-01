@@ -42,7 +42,7 @@ function drawPapers(){modal.querySelectorAll('[data-paper]').forEach(async cv=>{
 function collection(t=theme){
 let n=journal.discovered.length
 pop('코디 도감 · '+n+' / 60','<p>세트 의상을 입고 코디를 저장하면 도감에 기록돼요. 모을수록 사진 액자가 열려요.</p><progress max="60" value="'+n+'" aria-label="모은 코디"></progress><div class="strip paperRow">'+PAPERS.map((v,i)=>v[4]===undefined||/^v/.test(v[4])?'':paperCard(i)).join('')+'</div><div class="line">'+dresses.map((k,i)=>'<button class="'+(i===t?'selected':'')+'" onclick="collection('+i+')">'+labels[k]+' '+setCount(k)+'/20</button>').join('')+'</div><div class="shelf">'+Array.from({length:20},(_,i)=>'<button data-set-no="'+i+'" onclick="play();go(\''+dresses[t]+'\');if(s[\''+dresses[t]+'\']!=='+i+'||s.suit!==\''+dresses[t]+'\')choose('+i+')"><canvas></canvas>'+(journal.discovered.includes(t*20+i)?'✓ 완성':'입어 보기')+'</button>').join('')+'</div>')
-modal.querySelectorAll('[data-set-no] canvas').forEach((cv,i)=>preview(cv,dresses[t],i));drawPapers()}
+modal.querySelectorAll('[data-set-no] canvas').forEach((cv,i)=>previewLater(cv,dresses[t],i));drawPapers()}
 function paperGift(list){pop('새 액자를 받았어요!','<div class="strip paperRow">'+list.map(paperCard).join('')+'</div><p>도감을 '+journal.discovered.length+'벌 모았어요.<br>코디 스튜디오의 액자에서 쓸 수 있어요.</p><div class="line"><button onclick="collection()">도감 보기</button><button class="accent" onclick="photoBox.mode=0;photoBox.cut=false;photoBox.one.paper='+list[0]+';photo(\'paper\')">액자 써 보기</button></div>');drawPapers()}
 
 // 백업 알림: 새 코디가 3벌 넘게 쌓였고 백업한 지 2주가 지났을 때만, 저장한 직후 한 번 묻습니다

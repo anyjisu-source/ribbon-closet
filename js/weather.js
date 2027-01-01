@@ -66,7 +66,7 @@ let f=g.createRadialGradient(0,0,r*.3,0,0,r);f.addColorStop(0,'#000000e0');f.add
 // 인물을 그린 자리(x, y)와 배율(z)에서 얼굴이 있는 곳
 const faceSpot=(x,y,z)=>({x,y:y+155*z,r:118*z})
 // 화면: 배경 꾸미기에서 고른 효과를 1초에 30번 그립니다. 움직임 줄이기와 저사양 모드에서는 쉽니다
-let skyId=0,skyLast=0,skyScale=1.5,skyCost=0
+let skyId=0,skyLast=0,skyScale=1.5,skyCost=0,skyGap=0,skyRest=31
 const skyTime=()=>performance.now()/1000
 const skyKind=()=>calm()||!$('lobby').hidden?0:s.weather||0
 function skyFrame(cv,w,h,t=skyTime()){
@@ -76,7 +76,9 @@ g.clearRect(0,0,w,h);paintWeather(g,w,h,skyKind(),t,{faces:[faceSpot(x*k,y*k,z*k
 function skyTick(now){
 let cv=$('weather');if(!skyKind()||document.hidden){skyId=0;cv.getContext('2d').clearRect(0,0,cv.width,cv.height);return}
 skyId=requestAnimationFrame(skyTick)
-if(now-skyLast<31||!scene.clientWidth)return
+if(now-skyLast<skyRest||!scene.clientWidth)return
+// 그림판이 버거워 프레임 간격이 벌어지면 해상도를 낮추고, 그래도 느리면 1초에 20번만 그립니다
+let gap=now-skyLast;if(gap<400)skyGap=skyGap*.9+gap*.1;if(skyGap>skyRest+17&&skyRest<48){if(skyScale>1)skyScale=1;else if(skyScale>.7)skyScale=.7;else skyRest=48;skyGap=0}
 skyLast=now;let k=skyKind()===4?.6:Math.min(skyScale,devicePixelRatio||1),start=performance.now()
 skyFrame(cv,Math.round(scene.clientWidth*k),Math.round(scene.clientHeight*k))
 // 느린 기기에서는 효과만 조금 덜 촘촘하게 그립니다

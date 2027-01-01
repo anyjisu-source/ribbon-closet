@@ -22,24 +22,29 @@ const pictures=Array.from({length:16},(_,i)=>artUrl('icon/'+i))
 const headSpot=[[36,38],[295,42],[556,44],[823,38],[31,325],[307,309],[578,316],[857,326],[34,592],[290,596],[556,595],[819,593],[34,866],[293,861],[575,863],[834,864],[24,1140],[286,1126],[575,1139],[836,1135]]
 const BLANK='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'
 let totalLoaded=0
-function fetchArt(im){
+// 지금 화면에 필요한 그림(urgent)을 받는 동안에는 뒤에서 받던 것을 잠시 멈춥니다
+const urgent=new Set()
+function fetchArt(im,later=false){
 if(im.ok)return Promise.resolve(im)
+if(!later)urgent.add(im)
 return im.job??=new Promise(done=>{
-let tries=0,finish=()=>{im.ok=true;im.job=null;totalLoaded++;done(im)}
+let tries=0,finish=()=>{im.ok=true;urgent.delete(im);im.job=null;totalLoaded++;done(im)}
 im.onload=finish
 im.onerror=()=>{
 if(++tries<3){setTimeout(()=>{im.src=artUrl(im.path)+'?again='+tries},450*tries*tries);return}
-im.lost=true;im.onerror=null;im.src=BLANK;if(typeof note==='function')note('그림을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.')}
-im.src=artUrl(im.path)})}
+urgent.delete(im);im.lost=true;im.onerror=null;im.src=BLANK;if(typeof note==='function')note('그림을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.')}
+im.fetchPriority=later===true?'low':'high';im.src=artUrl(im.path)})}
+// 압축된 그림을 푸는 일은 화면을 멈추지 않는 곳에서 미리 해 둡니다
+function warmArt(im){return im.warm?Promise.resolve(im):fetchArt(im).then(()=>im.decode().catch(()=>{})).then(()=>{im.warm=true;return im})}
 // 연결이 돌아오면 실패했던 그림만 다시 받습니다
 window.addEventListener('online',()=>{
 let lost=allArt.filter(im=>im.lost);if(!lost.length)return
 for(let im of lost){im.lost=im.ok=false}
-Promise.all(lost.map(fetchArt)).then(()=>{layers.clear();layers.bytes=0;dyed.clear();dyed.bytes=0;refresh()})})
+Promise.all(lost.map(im=>fetchArt(im))).then(()=>{layers.clear();layers.bytes=0;dyed.clear();dyed.bytes=0;refresh()})})
 // list가 모두 준비되면 fn 실행. 이미 준비돼 있으면 그 자리에서 바로 실행하고 true를 돌려줍니다
 function withArt(list,fn){
 let miss=list.filter(im=>im&&!im.ok);if(!miss.length){fn();return true}
-Promise.all(miss.map(fetchArt)).then(fn);return false}
+Promise.all(miss.map(im=>fetchArt(im))).then(fn);return false}
 function artOf(k){return {bag:purses,bonnet:bonnets,glass:img.frames,shades:img.frames,boots:bootImages,plush:pets,pet:pets,animal:pets,wings:wingImages}[k]||jewelArt[k]||img[k]||[]}
 const armKind=(o,d)=>d===1?o.wand>=0?'wand':'open':o.bag>=0||o.plush>=0?'bag':'open'
 // 코디 하나를 그리는 데 필요한 그림 목록
@@ -56,9 +61,9 @@ return a}
 async function restInBackground(){
 if(navigator.connection?.saveData)return
 let t=theme,first=[...img[dresses[t]],...img.heads,...img.shoes,...img.roomThumb],queue=[...new Set([...first,...img.room.slice(t*10,t*10+10),...allArt])]
-let worker=async()=>{while(queue.length){let im=queue.shift();if(!im.ok)await fetchArt(im)}}
+let worker=async()=>{while(queue.length){while(urgent.size)await new Promise(r=>setTimeout(r,120));let im=queue.shift();if(im&&!im.ok)await fetchArt(im,true)}}
 await Promise.all([worker(),worker(),worker(),worker()]);keepOffline()}
-function loadAll(){return Promise.all(allArt.map(fetchArt))}
+function loadAll(){return Promise.all(allArt.map(im=>fetchArt(im)))}
 // 받은 그림을 기기에 보관해 인터넷 없이도 열리게 합니다
 async function keepOffline(){
 if(previewMode||!('caches'in window)||!navigator.serviceWorker?.controller)return

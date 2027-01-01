@@ -35,7 +35,7 @@ g.restore()}
 function wakeWind(){
 clearTimeout(windTimer);cancelAnimationFrame(windId);windSet=null;windShut=false
 let cv=$('wind');cv.getContext('2d').clearRect(0,0,cv.width,cv.height)
-if(windAllowed())windTimer=setTimeout(()=>{if(!windAllowed())return;windStart=windLast=0;windId=requestAnimationFrame(windTick)},450)}
+if(windAllowed())windTimer=setTimeout(()=>{if(!windAllowed())return;windStart=windLast=0;windId=requestAnimationFrame(windTick)},900)}
 function windTick(now){
 if(!windAllowed())return wakeWind()
 windId=requestAnimationFrame(windTick)

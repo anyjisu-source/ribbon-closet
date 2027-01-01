@@ -106,20 +106,24 @@ return (x,y)=>{let i=Math.max(0,Math.min(w-2,x-.5|0)),j=Math.max(0,Math.min(h-2,
 const keepsInside=i=>[22,26,28,29].includes(i)
 // 턱 옆으로 내려오는 단발과 긴 머리. 얼굴과 떨어져 사이로 배경이 보입니다
 const airy=i=>[1,3,4,10,12,13,15,17,19,20,21,23,24,25,27].includes(i)
+// 앞머리와 뒷머리는 같은 원화에서 나누므로, 방금 풀어 둔 원화를 한 번 더 씁니다
+let rawHair={}
 function strands(o,front){
 let i=o.heads,layered=i>=20,im=layered&&!front?img.headback[i-20]:img.heads[i],h=colorOf(o,'heads')
 let treatment=o.hairPaint?.[i],rgb=treatment&&rgbOf(treatment.color),S=detail(),W=320*S,H=HAIR_H*S;return texture('hair'+[i,h,front,S,JSON.stringify(treatment)],W,H,g=>{
 g.imageSmoothingQuality='high'
 if(layered)g.drawImage(im,0,0,W,H);else g.drawImage(im,(160+headSpot[i][0]-eyeX[i]-HEAD_PAD)*S,(160+headSpot[i][1]-eyeY[i]-HEAD_PAD)*S,im.width*S/HEAD_SCALE,im.height*S/HEAD_SCALE)
-let data=g.getImageData(0,0,W,H),v=data.data,skinAt=front&&!layered?skinArea(v,W,S):null
+let raw=[i,S,layered&&!front].join(),data
+if(rawHair.key===raw){data=rawHair.data;rawHair={}}else{data=g.getImageData(0,0,W,H);if(!layered)rawHair={key:raw,data:new ImageData(data.data.slice(),W,H)}}
+let v=data.data,skinAt=front&&!layered?skinArea(v,W,S):null
 let t=validHex(h)?rgbOf(h).map((v,j)=>.15+v/[148,88,64][j]):[[1,1,1],[1.48,1.62,1.29],[1.44,1,1.52],[1.19,.72,.79],[1.08,1,1.84],[.73,1.13,1.82],[.74,1.28,1.03],[.46,.57,.66]][h]
 for(let p=0;p<v.length;p+=4){
 if(!v[p+3])continue
 let x=(p/4%W)/S-160,u=Math.abs(x),y=Math.floor(p/4/W)/S-160
+if(front&&!layered&&y>10){v[p+3]=0;continue}
 // 피부인지: 밝고, 파랑이 빨강에 가까워야 합니다. 머리 윤기는 밝아도 금빛이라 걸러집니다
 let a=clamp((v[p+1]-108)/68)*clamp((v[p]-168)/55)*clamp((v[p+2]/v[p]-.55)/.07)
 if(layered){}else if(front){
-if(y>10){v[p+3]=0;continue}
 if(y< -96)a=0;else if(a>0&&y< -60)a*=1-clamp((-60-y)/9)*(1-skinAt(x+160,y+160))
 let side=clamp((u-(74+y*.75))/7+.68)
 let bangs=clamp((-19-y)/6)
@@ -143,10 +147,10 @@ if(layered)jaw=Math.max(jaw,i<22?63:0)
 v[p+3]*=clamp((u-Math.min(69,y<6?69:jaw))*1.2+.5)
 if(!layered&&y<58)v[p+3]*=1-clamp((a-.04)*4)
 }
+if(!treatment){for(let j=0;j<3;j++)v[p+j]*=t[j];continue}
 let light=(v[p]+v[p+1]+v[p+2])/3
-let grain=(treatment?.grain||0)*.1*Math.cos(x*1.67+5*Math.sin(y*.064)+y*x*.005),shine=(treatment?.glow||0)*.67*clamp(1-Math.abs(y+83-.004*u*u-3*Math.sin(.48*x))/16)*clamp((light-46)/100)
-let amount=0
-if(treatment)amount=treatment.mix/100*[clamp((y+52)/86),clamp(1-Math.abs(u-(68+11*Math.sin(y*.029)))/21),x<0?clamp(1-Math.abs(u-70-10*Math.sin(y*.025))/24):0,clamp((-y-12)/40)*clamp((70-u)/21),clamp((x+5)/10)][treatment.mode]
+let grain=(treatment.grain||0)*.1*Math.cos(x*1.67+5*Math.sin(y*.064)+y*x*.005),shine=(treatment.glow||0)*.67*clamp(1-Math.abs(y+83-.004*u*u-3*Math.sin(.48*x))/16)*clamp((light-46)/100)
+let amount=treatment.mix/100*[clamp((y+52)/86),clamp(1-Math.abs(u-(68+11*Math.sin(y*.029)))/21),x<0?clamp(1-Math.abs(u-70-10*Math.sin(y*.025))/24):0,clamp((-y-12)/40)*clamp((70-u)/21),clamp((x+5)/10)][treatment.mode]
 for(let j=0;j<3;j++){let original=v[p+j]*t[j];v[p+j]=original*(1-amount)+(rgb?rgb[j]*light/110:0)*amount+grain+shine*(1-j*.12)}
 }
 g.putImageData(data,0,0)
@@ -501,7 +505,7 @@ at(w/2,zoom?h*.20:h*.134,0,()=>doll(o),scale,scale);sceneProps(o,w,h,true)
 }
 let undoForward=[],prefs={},lens='auto',zoomK=1,panX=0,panY=0,hold=new Map(),gesture=null,lockSet=new Set()
 try{prefs=JSON.parse(localStorage[previewMode?'ribbonDevPrefs':'ribbonPrefs']||'{}')||{}}catch{}
-const VERSION='5.3'
+const VERSION='5.3.1'
 function savePrefs(){if(!wiping)try{localStorage[previewMode?'ribbonDevPrefs':'ribbonPrefs']=JSON.stringify(prefs)}catch{}}
 function preference(key){prefs[key]=!prefOn(key);if(key==='light'){layers.clear();layers.bytes=0;dyed.clear();dyed.bytes=0}savePrefs();document.body.classList.toggle('quiet',!!prefs.quiet||!!prefs.light);settings();redraw()}
 function play(){
@@ -514,7 +518,7 @@ function updates(){pop('리본 옷장 '+VERSION,'<ul class="news"><li><b>장신�
 function profileCard(){
 let list=[...(s.suit?[s.suit]:['tops',s.bottom]),'coats','heads','hats','glass',s.boots>=0?'boots':'shoes','socks','tights',...jewelKeys].filter(k=>s[k]>=0)
 pop('내 캐릭터','<div class="profileCard"><canvas id="myImage" width="500" height="720"></canvas><div><strong>'+names[theme]+'</strong><p>착용한 아이템 '+list.length+'개</p><div class="profileList">'+list.map(k=>'<button data-part="'+k+'"><canvas></canvas><span>'+itemTitle(k,s[k])+'</span></button>').join('')+'</div></div></div><div class="line"><button onclick="play()">이어서 꾸미기</button><button onclick="play();photo()">사진 찍기</button><button onclick="play();saveLook()">코디 저장</button></div>')
-render($('myImage'),s);for(let b of modal.querySelectorAll('[data-part]')){let k=b.dataset.part;preview(b.firstChild,k,s[k]);b.onclick=()=>{play();favoritesOnly=false;go(k)}}}
+render($('myImage'),s);for(let b of modal.querySelectorAll('[data-part]')){let k=b.dataset.part;previewLater(b.firstChild,k,s[k]);b.onclick=()=>{play();favoritesOnly=false;go(k)}}}
 function profileIcon(){
 let icon=$('profileIcon');if(!icon)return;$('profileTheme').textContent=names[theme]
 withArt(needs(s,false),()=>{let keep=ctx;ctx=icon.getContext('2d');ctx.clearRect(0,0,160,160)
@@ -679,6 +683,28 @@ if(['tops','skirts','pants'].includes(k)){o.suit=null;if(k!=='tops')o.bottom=k}
 if(k==='expr'&&!o.lockLip)o.lip=-1;if(k==='lip')o.lockLip=true
 }
 function choose(i){snapshot();softCut=cat==='room'||'look';if(['hats','glass','coats',...jewelKeys,...legwear].includes(cat)&&s[cat]===i)i=-1;setItem(s,cat,i);rememberItem(cat,i);store();redraw();highlight();colors();sfx('cloth');if(i>=0&&[...wear,'heads',...hairExtras].includes(cat))celebrate(cat)}
+// 목록 그림은 한꺼번에 그리면 화면이 멈춥니다. 보이는 칸은 바로 이어서, 안 보이는 칸은 틈날 때 조금씩 그립니다
+let paintList=[],paintId=0
+const paintSoon=()=>{paintId||=requestAnimationFrame(()=>paintSome())}
+function paintLater(cv,art,fn){
+// 아직 받지 못한 그림이 있을 때만 반짝이는 대기 표시를 합니다
+cv.classList.add('soon');cv.classList.toggle('wait',art.some(im=>im&&!im.ok));paintList.push({cv,art,fn});paintSoon()}
+function previewLater(cv,k,i){
+let o={...s};setItem(o,k,i);cv.width=216;cv.height=faceKeys.includes(k)&&k!=='glass'||k==='room'?216:164
+paintLater(cv,k==='room'?[img.roomThumb[i]]:needs(o,false),()=>preview(cv,k,i))}
+function paintNow(p){p.cv.classList.remove('soon','wait');p.fn()}
+function paintSome(){
+cancelAnimationFrame(paintId);paintId=0
+paintList=paintList.filter(p=>p.cv.isConnected);if(!paintList.length)return
+// 0: 보이는 칸, 1: 보이는 작은 탭 그림, 2: 화면 밖
+let box=$('grid').getBoundingClientRect(),near=p=>{let b=p.cv.getBoundingClientRect(),shelf=!modal.open&&$('grid').contains(p.cv);return b.width&&b.bottom>(shelf?box.top:0)&&b.top<(shelf?box.bottom:innerHeight)&&b.right>0&&b.left<innerWidth?p.cv.closest('#sub')?1:0:2}
+let order=paintList.map(p=>[near(p),p]).sort((a,b)=>a[0]-b[0]),busy=order.filter(v=>v[1].busy).length,start=performance.now(),did=false
+for(let [far,p] of order){
+if(p.art.every(im=>!im||im.warm)){if(did&&performance.now()-start>(far===2?7:45))break;did=true;paintList.splice(paintList.indexOf(p),1);paintNow(p)}
+else if(!p.busy&&busy<8){busy++;p.busy=true;Promise.all(p.art.filter(Boolean).map(warmArt)).then(()=>{p.busy=false;paintSoon()})}}
+if(paintList.some(p=>!p.busy&&p.art.every(im=>!im||im.warm)))paintSoon()}
+// 남은 칸을 기다리지 않고 모두 그립니다(검사용)
+function paintAll(){for(let p of paintList.splice(0))if(p.cv.isConnected)paintNow(p)}
 function preview(cv,k,i){
 let o={...s};setItem(o,k,i);cv.width=216;cv.height=faceKeys.includes(k)&&k!=='glass'||k==='room'?216:164
 if(!withArt(k==='room'?[img.roomThumb[i]]:needs(o,false),()=>{cv.classList.remove('wait');paintThumb(cv,k,i,o)}))cv.classList.add('wait')}
@@ -702,8 +728,11 @@ let a=img[k][i],w=Math.min(195,150*a.width/a.height);if(k==='heads')return at(10
 function symbol(k){return art(['wardrobe','shoes','heads','face','iris','make','room','album','photo','back','reset',,,'jewel'].indexOf(k))}
 function tabGroups(){
 return [['wardrobe','의상',[dresses[theme],'tops','skirts','pants','coats',...dresses.filter((k,i)=>i!==theme)]],['shoes','신발',['shoes','boots','socks','tights']],['heads','헤어',['heads','hats',...hairExtras]],['face','얼굴',['expr','shape','skin','nose']],['iris','눈매',['iris','eyeform','brow','glass']],['make','화장',['make','lip','blush','shadow','glitter']],['jewel','장식',jewelKeys.filter(k=>!hairExtras.includes(k))]]}
+// 작은 탭 그림은 캐릭터 모습이 그대로인 동안 다시 그리지 않고 씁니다
+let tabIcons={}
 function tabs(){
 let groups=tabGroups()
+let look=JSON.stringify(s);if(tabIcons.look!==look)tabIcons={look}
 let row=groups.find(g=>g[2].includes(cat))||(dresses.includes(cat)?groups[0]:null)
 let tab=(k,title,link,selected,mark=symbol(k))=>'<button type="button" aria-pressed="'+selected+'" class="'+(selected?'active':'')+'" onclick="go(\''+link+'\')">'+mark+'<span>'+title+(isNew(k)?'<sup> N</sup>':'')+'</span></button>'
 $('tabs').innerHTML=groups.map(g=>tab(g[0],g[1],g[2][0],row===g)).join('')
@@ -714,7 +743,7 @@ let ks=row[2]
 sub.innerHTML=ks.map(k=>tab(k,labels[k],k,cat===k,'<i></i>')).join('')
 for(let [i,b] of Array.from(sub.children).entries()){
 let k=ks[i];{
-let cv=document.createElement('canvas');preview(cv,k,{glitter:19,shadow:9,expr:1,shape:3,skin:5,nose:4,brow:4,make:4,lip:9,blush:10,iris:9}[k]||0);b.firstElementChild.replaceWith(cv)
+let old=tabIcons.look===look&&tabIcons[k],cv=old||document.createElement('canvas');tabIcons[k]=cv;if(!old||cv.classList.contains('soon'))previewLater(cv,k,{glitter:19,shadow:9,expr:1,shape:3,skin:5,nose:4,brow:4,make:4,lip:9,blush:10,iris:9}[k]||0);b.firstElementChild.replaceWith(cv)
 }}
 let active=sub.querySelector('.active');if(active){let x=active.offsetLeft,w=active.offsetWidth;if(x<sub.scrollLeft||x+w>sub.scrollLeft+sub.clientWidth)sub.scrollLeft=x-(sub.clientWidth-w)/2}
 }else sub.innerHTML='<span>✦　'+labels[cat]+'　·　'+(cat==='room'?'30':countFor(cat))+'종　✦</span>'
@@ -760,13 +789,13 @@ let fav=liked.has(cat+i);if(favoritesOnly&&!fav)continue
 let tile=document.createElement('div'),btn=document.createElement('button'),cv=document.createElement('canvas'),f=document.createElement('button')
 tile.className='tile';btn.className='item';btn.dataset.i=i;btn.title=itemTitle(cat,i);btn.setAttribute('aria-label',btn.title);btn.append(cv);if(itemNames[cat]||['expr','eyeform','heads'].includes(cat)){let tag=document.createElement('span');tag.className='tagName';tag.textContent=btn.title;btn.append(tag)}btn.onclick=()=>choose(i)
 f.innerHTML=heart;f.className='fav'+(fav?' active':'');f.setAttribute('aria-label',btn.title+' 즐겨찾기');f.setAttribute('aria-pressed',fav);f.onclick=()=>like(i,f)
-tile.append(btn,f);grid.append(tile);preview(cv,cat,i)}
+tile.append(btn,f);grid.append(tile);previewLater(cv,cat,i)}
 $('count').textContent=grid.children.length+'개'
 if(!grid.children.length)grid.innerHTML='<div id="empty">아직 찜한 '+labels[cat]+' 아이템이 없어요.<br><button class="primary" style="border-radius:2em;padding:.4em 1.2em;margin-top:1em" onclick="toggleLikes()">전체 보기</button></div>'
 highlight();grid.scrollTop=0
 let pick=grid.querySelector('.pick');if(pick&&pick.parentNode.offsetTop+pick.offsetHeight>grid.clientHeight)grid.scrollTop=pick.parentNode.offsetTop-3
 let active=$('sub').querySelector('.active');if(active)$('sub').scrollLeft=active.offsetLeft-$('sub').offsetLeft-$('sub').clientWidth/2+active.clientWidth/2
-colors()
+colors();paintSome()
 }
 // 아이템 목록을 옆으로 밀면 다음 분류로 넘어갑니다. 위아래 스크롤은 그대로입니다
 let swipe=null,swiped=false
@@ -1022,7 +1051,7 @@ let anim=el.animate([{transform:'translate('+dx*6+'vmin,'+dy*6+'vmin) scale(.3)'
 function favouriteShelf(recent=false){
 let items=(recent?recently:[...liked]).map(k=>/^([a-z]+)(\d+)$/.exec(k)).filter(m=>m&&[...wear,'heads',...faceKeys,...jewelKeys,...legwear,'room'].includes(m[1])&&+m[2]<countFor(m[1]))
 pop(recent?'최근 입어 본 아이템':'전체 즐겨찾기','<div class="line"><button onclick="favouriteShelf(false)">모든 하트</button><button onclick="favouriteShelf(true)">최근 사용</button></div>'+(items.length?'<div class="shelf">'+items.map((m,i)=>'<button data-index="'+i+'"><canvas></canvas>'+labels[m[1]]+' '+(+m[2]+1)+(itemNames[m[1]]?'<br>'+itemTitle(m[1],+m[2]):'')+'</button>').join('')+'</div>':'<p>여기에 표시할 아이템이 없어요.</p>'))
-modal.querySelectorAll('.shelf button').forEach((b,i)=>{let [,k,n]=items[i];preview(b.firstChild,k,+n);b.onclick=()=>{favoritesOnly=false;go(k);if(s[k]!==+n||!equipped(s,k))choose(+n)}})}
+modal.querySelectorAll('.shelf button').forEach((b,i)=>{let [,k,n]=items[i];previewLater(b.firstChild,k,+n);b.onclick=()=>{favoritesOnly=false;go(k);if(s[k]!==+n||!equipped(s,k))choose(+n)}})}
 let recently=[]
 try{recently=JSON.parse(localStorage[previewMode?'recentDev':'recentCloset']||'[]').filter(x=>typeof x==='string').slice(0,32)}catch{}
 function rememberItem(k,i){if(i<0)return;let key=k+i;recently=[key,...recently.filter(v=>v!==key)].slice(0,32);try{localStorage[previewMode?'recentDev':'recentCloset']=JSON.stringify(recently)}catch{}}
@@ -1359,7 +1388,13 @@ let old=s.hairPaint?.[s.heads]||{},tone=old.color||'#ff91b2'
 pop('리본 미용실','<canvas id="hairDemo" width="480" height="410"></canvas><div class="line">'+hairChoice('bangs','앞머리',old.bangs)+hairChoice('sides','옆머리',old.sides)+'</div><div class="line"><select id="colorMode" onchange="showHair()"><option>끝부분 투톤</option><option>양옆 브릿지</option><option>왼쪽 브릿지</option><option>앞머리 포인트</option><option>반반 염색</option></select><input id="hairInk" type="color" value="'+tone+'" oninput="showHair()" aria-label="부분 염색 색상"></div><label class="tone">농도<input id="toneMix" type="range" value="'+(old.mix??70)+'" min="0" max="100" oninput="showHair()"></label><label class="tone">머릿결<input id="grain" type="range" min="0" max="100" value="'+(old.grain??0)+'" oninput="showHair()"></label><label class="tone">윤기<input id="glow" type="range" min="0" max="100" value="'+(old.glow??0)+'" oninput="showHair()"></label><label class="tone">볼륨<input id="volume" type="range" value="'+(old.vol??100)+'" min="96" max="109" oninput="showHair()"></label><div class="line"><button onclick="setHair(true)">기본값</button><button onclick="setHair(false)">적용</button></div>')
 $('colorMode').selectedIndex=old.mode||0;showHair()}
 function hairInput(){return {bangs:+$('bangs').value,sides:+$('sides').value,grain:+$('grain').value,glow:+$('glow').value,mode:$('colorMode').selectedIndex,color:$('hairInk').value,mix:+$('toneMix').value,vol:+$('volume').value}}
-function showHair(){let o=clone(s);o.hairPaint??={};o.hairPaint[o.heads]=hairInput();let cv=$('hairDemo');withArt(needs(o,false),()=>{ctx=cv.getContext('2d');ctx.lineCap=ctx.lineJoin='round';ctx.clearRect(0,0,480,410);at(240,217,0,()=>portrait(o),1.49,1.49)})}
+// 손잡이를 끄는 동안에는 가볍게 그리고, 멈추면 곱게 다시 그립니다
+let hairFrame=0,hairRest=0
+function showHair(){
+if(!$('hairDemo').drawn)return paintHair()
+if(!hairFrame)hairFrame=requestAnimationFrame(()=>{hairFrame=0;if($('hairDemo')){quickDraw=true;try{paintHair()}finally{quickDraw=false}}})
+clearTimeout(hairRest);hairRest=setTimeout(()=>{if($('hairDemo'))paintHair()},220)}
+function paintHair(){let o=clone(s);o.hairPaint??={};o.hairPaint[o.heads]=hairInput();let cv=$('hairDemo');cv.drawn=true;withArt(needs(o,false),()=>{ctx=cv.getContext('2d');ctx.lineCap=ctx.lineJoin='round';ctx.clearRect(0,0,480,410);at(240,217,0,()=>portrait(o),1.49,1.49)})}
 function setHair(reset){snapshot();s.hairPaint??={};if(reset)delete s.hairPaint[s.heads];else s.hairPaint[s.heads]=hairInput();store();modal.close();refresh()}
 function safePaint(o,a){
 a.paint={};a.hairPaint={}
@@ -1419,22 +1454,13 @@ const shadesList=['빨강','주황','노랑','초록','하늘','파랑','보라'
 const stylesList=['일상복','공주풍','무대 의상','발랄한 운동화','리본 구두','부츠','헤어 장식','모자','안경','가방','동물 친구','장신구','장갑·양말','날개·마법봉','머리 모양']
 const searchKeys=()=>[...Object.keys(itemNames),'heads']
 const styleOf={gown:1,idol:2,boots:5,hats:6,band:6,barrette:6,crown:6,bonnet:7,glass:8,shades:8,bag:9,pet:10,plush:10,animal:10,earring:11,necklace:11,bracelet:11,watch:11,mic:11,glove:12,socks:12,tights:12,wings:13,wand:13,heads:14}
+// 아이템마다 어느 색 묶음인지 미리 재어 둔 값(shadesList 순서). 그림을 바꾸거나 늘리면 이 줄도 다시 만들어야 합니다
+const searchTints={'day':'00501011012818112811','skirts':'09058719150167108111','coats':'18001117118181012110','hats':'01101182011101181108','idol':'18079028712680718121','gown':'71811098018117481891','shoes':'01011111111121011111','tops':'18018180088181280108','pants':'80171880710818121870','glass':'110101081818098181711001821889','bag':'018181801112180810102101511027','bonnet':'119708120111897502170110181511','earring':'712276147278427684721111711171','necklace':'112276147278427684721111711171','crown':'11111111118888888888','bracelet':'11111111118888888872','barrette':'111111111188827684721111111111','band':'758276147275427614727531771472','watch':'11111111111682761102','mic':'11211111111882781802','wand':'111111111288827884781111111111','shades':'78817684787881818179','pet':'81811111818011108081','plush':'81811111818011108081','animal':'81811111818011108081','wings':'81881121818811882108','glove':'11111171198765247189','socks':'10000100111011021010','tights':'10080180181005013018','boots':'07182091710509871020','heads':'111111111111111111111111111111'}
 let searchWord='',searchList=[],queryOpts=[-1,-1,-1],catalogPage=0
 function inventory(){
 if(searchList.length)return
 for(let k of searchKeys())for(let i=0;i<countFor(k);i++){
-// 그림 파일이 없는 장신구는 목록에 나오는 모습으로 색을 가늠합니다
-let a=['wand','shades','heads'].includes(k)||!artOf(k)[i]?(()=>{let c=document.createElement('canvas');preview(c,k,i);return c})():artOf(k)[i],cv=document.createElement('canvas');cv.width=cv.height=48
-let g=cv.getContext('2d');g.drawImage(a,0,0,48,48)
-let p=g.getImageData(0,0,48,48).data,nums=Array(10).fill(0)
-for(let j=0;j<p.length;j+=4){if(p[j+3]<170)continue
-let r=p[j]/255,l=p[j+1]/255,b=p[j+2]/255,m=Math.max(r,l,b),d=m-Math.min(r,l,b)
-if(m<.39){nums[9]+=1;continue}
-if(d<.14){nums[8]+=.39;continue}
-let hue=(((m===r?(l-b)/d:m===l?2+(b-r)/d:4+(r-l)/d)*60)+360)%360
-let n=hue<14||hue>=353?0:hue<39?1:hue<72?2:hue<164?3:hue<203?4:hue<244?5:hue<301?6:7
-nums[n]+=d+.3}
-let color=nums.indexOf(Math.max(...nums)),style=k==='shoes'?[2,4,7,9,14,15,17].includes(i)?3:[5,11].includes(i)?5:4:styleOf[k]||0
+let color=+(searchTints[k]?.[i]??8),style=k==='shoes'?[2,4,7,9,14,15,17].includes(i)?3:[5,11].includes(i)?5:4:styleOf[k]||0
 let themes=k==='day'?[0]:k==='gown'?[1]:k==='idol'?[2]:[0,1,2]
 searchList.push({color,k,i,style,themes,name:itemTitle(k,i)})}}
 function finder(page=0){
@@ -1444,7 +1470,7 @@ inventory();catalogPage=page;let lists=[shadesList,names,stylesList]
 let found=searchList.filter(v=>(v.name+labels[v.k]).replaceAll(' ','').includes(searchWord.replaceAll(' ',''))&&(queryOpts[0]<0||v.color===queryOpts[0])&&(queryOpts[1]<0||v.themes.includes(queryOpts[1]))&&(queryOpts[2]<0||v.style===queryOpts[2]))
 let part=found.slice(page*12,page*12+12)
 pop('옷장 둘러보기 · '+found.length,'<form class="line" id="findForm"><input type="search" id="findName" maxlength="28" aria-label="이름 검색" placeholder="딸기, 장미, 운동화…"><button class="accent" type="submit">검색</button></form><div class="line">'+lists.map((opts,j)=>'<select aria-label="'+['색상','테마','스타일'][j]+'" onchange="queryOpts['+j+']=+this.value;finder()"><option value="-1">모든 '+['색상','테마','스타일'][j]+'</option>'+opts.map((n,i)=>'<option value="'+i+'" '+(queryOpts[j]===i?'selected':'')+'>'+n+'</option>').join('')+'</select>').join('')+'<button onclick="queryOpts=[-1,-1,-1];searchWord=String();finder()">필터 초기화</button></div><div class="shelf">'+part.map(v=>'<button><canvas></canvas>'+v.name+'</button>').join('')+'</div>'+(part.length?'':'<p>이 조합에 맞는 옷이 없어요. 필터를 바꿔 보세요.</p>')+'<div class="line">'+(page?'<button onclick="finder(catalogPage-1)">이전</button>':'')+(found.length>(page+1)*12?'<button onclick="finder(catalogPage+1)">다음</button>':'')+'</div><small>원래 색을 기준으로 찾아요. 공용 아이템은 세 테마에 모두 보여요.</small>')
-$('findName').value=searchWord;$('findForm').onsubmit=e=>{e.preventDefault();searchWord=$('findName').value.trim();finder()};modal.querySelectorAll('.shelf button').forEach((b,i)=>{let v=part[i];preview(b.firstChild,v.k,v.i);b.onclick=()=>{play();favoritesOnly=false;go(v.k);if(s[v.k]!==v.i||!equipped(s,v.k))choose(v.i)}})}
+$('findName').value=searchWord;$('findForm').onsubmit=e=>{e.preventDefault();searchWord=$('findName').value.trim();finder()};modal.querySelectorAll('.shelf button').forEach((b,i)=>{let v=part[i];previewLater(b.firstChild,v.k,v.i);b.onclick=()=>{play();favoritesOnly=false;go(v.k);if(s[v.k]!==v.i||!equipped(s,v.k))choose(v.i)}})}
 function clearNew(k){try{let prev=JSON.parse(localStorage[previewMode?'newTest':'newLive']||'[]');if(Array.isArray(prev)&&!prev.includes(k))localStorage[previewMode?'newTest':'newLive']=JSON.stringify([...prev,k])}catch{}}
 function isNew(k){if(![...jewelKeys,...legwear].includes(k))return false;try{return !JSON.parse(localStorage[previewMode?'newTest':'newLive']||'[]').includes(k)}catch{return false}}
 
@@ -1459,7 +1485,7 @@ if(existed){let result=recoverWardrobe({looks,book});if(result.errors){try{local
 looks=result.outfits;book=result.album;s=looks[theme];cat=s.suit||'tops'}
 $('enter').textContent='옷장 준비 중…'
 // 첫 화면 그림까지 받고 여는데, 그것이 늦으면 기다리지 않습니다
-let cover=decode(ART+(innerWidth/innerHeight>1.1?'cover':'portrait')+'.webp').catch(()=>{}),jobs=[14,13,12,0].map(i=>decode(pictures[i])),arts=needs(s).map(fetchArt)
+let cover=decode(ART+(innerWidth/innerHeight>1.1?'cover':'portrait')+'.webp').catch(()=>{}),jobs=[14,13,12,0].map(i=>decode(pictures[i])),arts=needs(s).map(im=>fetchArt(im))
 loadingSteps([...jobs,...arts,cover])
 stampImgs=await Promise.all(jobs)
 await Promise.all(arts)

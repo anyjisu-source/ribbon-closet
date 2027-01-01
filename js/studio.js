@@ -240,7 +240,7 @@ stickList=stickersIn(photoBox.group,photoBox.color)
 if(photoBox.group==='say')stickList=stickList.map(([id,n],i)=>['say:'+(photoBox.sayShape<0?i%sayShapes.length:photoBox.sayShape)+':'+photoBox.color+':'+n,n])
 box.className='stickGrid '+photoBox.group
 box.innerHTML=stickList.map(([id,n,lock],i)=>{let im=stickerSource(id),drawn=!im||/^(medal|zoo)/.test(id);return '<button data-stick="'+i+'" title="'+esc(lock||n)+'" aria-label="'+esc(n)+(lock?' (잠김)':'')+'"'+(lock?' class="locked"':'')+'>'+(id.startsWith('icon')?'<img alt="" loading="lazy" src="'+pictures[id.split(':')[1]]+'">':drawn?'<canvas data-i="'+i+'"></canvas>':'<img alt="" loading="lazy" src="'+artUrl(im.path)+'">')+(lock?'<em>?</em>':'')+'</button>'}).join('')
-box.querySelectorAll('canvas').forEach(async cv=>{let im=await loadSticker(stickList[+cv.dataset.i][0]).catch(()=>null);if(!im||!cv.isConnected)return;let k=Math.min(1,220/Math.max(im.width,im.height));cv.width=im.width*k;cv.height=im.height*k;let g=cv.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(im,0,0,cv.width,cv.height)})}
+let list=stickList;box.querySelectorAll('canvas').forEach(cv=>paintLater(cv,[],async()=>{let im=await loadSticker(list[+cv.dataset.i][0]).catch(()=>null);if(!im||!cv.isConnected)return;let k=Math.min(1,220/Math.max(im.width,im.height));cv.width=im.width*k;cv.height=im.height*k;let g=cv.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(im,0,0,cv.width,cv.height)}))}
 function syncStudio(){
 let body=$('studioBody');if(!body)return
 let p=studioPage(),shot=studioShot(),on=(b,v)=>{b.classList.toggle('on',v);b.setAttribute('aria-pressed',v)}
