@@ -12,7 +12,7 @@ const previewMode=location.pathname.endsWith('tablet-preview.html');let existed=
 const slot=previewMode?'ribbonDev3':'ribbonWardrobe3'
 function readSlot(raw){try{let o=JSON.parse(raw);if(o&&Array.isArray(o.looks)&&o.looks.length===3&&Array.isArray(o.book)&&[0,1,2].includes(o.theme))return o}catch{}return null}
 let usedBackup=false
-try{let raw=localStorage[slot],o=readSlot(raw);if(!o&&raw){o=readSlot(localStorage[slot+'Last']);usedBackup=true;try{localStorage[slot+'Broken']=raw}catch{}}if(o){existed=true;looks=o.looks;theme=o.theme;book=o.book}}catch{}
+try{let raw=localStorage[slot],o=readSlot(raw);if(!o&&(raw||localStorage[slot+'Last'])){o=readSlot(localStorage[slot+'Last']);usedBackup=true;try{if(raw)localStorage[slot+'Broken']=raw}catch{}}if(o){existed=true;looks=o.looks;theme=o.theme;book=o.book}}catch{}
 s=looks[theme]||fresh(theme);cat=s.suit||'tops'
 let wiping=false
 function store(){if(wiping)return true;try{let v=JSON.stringify({looks,theme,book});try{localStorage[slot]=v}catch{localStorage.removeItem(slot+'Last');localStorage[slot]=v}try{localStorage[slot+'Last']=v}catch{}return true}catch{note('저장할 공간이 부족해요. 앨범에서 백업해 주세요.');return false}}
@@ -505,7 +505,7 @@ at(w/2,zoom?h*.20:h*.134,0,()=>doll(o),scale,scale);sceneProps(o,w,h,true)
 }
 let undoForward=[],prefs={},lens='auto',zoomK=1,panX=0,panY=0,hold=new Map(),gesture=null,lockSet=new Set()
 try{prefs=JSON.parse(localStorage[previewMode?'ribbonDevPrefs':'ribbonPrefs']||'{}')||{}}catch{}
-const VERSION='5.3.1'
+const VERSION='5.3.2'
 function savePrefs(){if(!wiping)try{localStorage[previewMode?'ribbonDevPrefs':'ribbonPrefs']=JSON.stringify(prefs)}catch{}}
 function preference(key){prefs[key]=!prefOn(key);if(key==='light'){layers.clear();layers.bytes=0;dyed.clear();dyed.bytes=0}savePrefs();document.body.classList.toggle('quiet',!!prefs.quiet||!!prefs.light);settings();redraw()}
 function play(){
@@ -514,7 +514,7 @@ let ghost=$('lobby').cloneNode(true);ghost.removeAttribute('id');ghost.classList
 document.querySelector('main').append(ghost);ghost.animate([{opacity:1,transform:'none'},{opacity:0,transform:'scale(1.06)'}],{duration:380,easing:'ease-in-out'}).onfinish=()=>ghost.remove()}
 modal.close();$('stage').inert=false;$('panel').inert=false;$('lobby').hidden=true;redraw();playSong()}
 function homeScreen(){if($('lobby').hidden&&!calm())$('lobby').animate([{opacity:0,transform:'scale(1.04)'},{opacity:1,transform:'none'}],{duration:320,easing:'ease-out'});profileIcon();modal.close();$('stage').inert=true;$('panel').inert=true;$('lobby').hidden=false;$('enter').textContent=existed||historyList.length?'이어서 꾸미기  ›':'시작하기  ›';playSong()}
-function updates(){pop('리본 옷장 '+VERSION,'<ul class="news"><li><b>장신구 200가지를 새로 그렸어요</b>왕관, 머리띠, 머리핀, 귀걸이, 목걸이, 팔찌, 시계, 마이크가 더 반짝여요.</li><li><b>한 세트로 맞춰 보세요</b>이름이 같은 장신구끼리 보석과 장식이 어울려요.</li><li><b>날씨 소리가 들려요</b>비, 눈, 꽃잎, 단풍잎, 비눗방울, 별빛, 무대 조명을 고르면 잔잔하게 들려요. 크기는 설정에서 바꿔요.</li></ul><div class="line"><button onclick="help()">사용법 보기</button></div>')}
+function updates(){pop('리본 옷장 '+VERSION,'<ul class="news"><li><b>사진첩을 옮길 수 있어요</b>사진첩에서 사진 전체 백업과 사진 복원을 이용해 주세요. 코디 파일은 따로 저장해요.</li><li><b>랜덤 잠금을 고쳤어요</b>다른 장식을 뽑아도 잠근 아이템은 그대로예요.</li><li><b>옷장 검색이 빨라졌어요</b>검색한 페이지부터 그림을 불러와요.</li></ul><div class="line"><button onclick="help()">사용법 보기</button></div>')}
 function profileCard(){
 let list=[...(s.suit?[s.suit]:['tops',s.bottom]),'coats','heads','hats','glass',s.boots>=0?'boots':'shoes','socks','tights',...jewelKeys].filter(k=>s[k]>=0)
 pop('내 캐릭터','<div class="profileCard"><canvas id="myImage" width="500" height="720"></canvas><div><strong>'+names[theme]+'</strong><p>착용한 아이템 '+list.length+'개</p><div class="profileList">'+list.map(k=>'<button data-part="'+k+'"><canvas></canvas><span>'+itemTitle(k,s[k])+'</span></button>').join('')+'</div></div></div><div class="line"><button onclick="play()">이어서 꾸미기</button><button onclick="play();photo()">사진 찍기</button><button onclick="play();saveLook()">코디 저장</button></div>')
@@ -653,9 +653,12 @@ function shuffle(one=false,seed=null){
 let o=clone(s),rand=n=>seed===null?Math.floor(Math.random()*n):((seed=(seed*1664525+1013904223)>>>0)%n)
 for(let k of one?[cat]:[s.suit||'tops',...(!s.suit?[s.bottom]:[]),'heads','hats','shoes','iris','expr','blush','room']){
 if(lockSet.has(k))continue
+let before=clone(o)
 if(k==='hats'&&['bonnet','band','crown'].some(t=>o[t]>=0&&lockSet.has(t)))continue;if(k==='expr'&&lockSet.has('lip')&&o.lip<0)o.lip=o.expr;let i=k==='room'?theme*10+rand(10):rand(countFor(k))
 if(k==='shoes'&&o.boots>=0&&lockSet.has('boots'))continue;if(!one&&dresses.includes(k)){o[k]=i;continue}
-let keepLip=o.lip;setItem(o,k,i);if(k==='expr'&&lockSet.has('lip'))o.lip=keepLip}
+let keepLip=o.lip;setItem(o,k,i);if(k==='expr'&&lockSet.has('lip'))o.lip=keepLip
+if([...lockSet].some(t=>before[t]!==o[t]||equipped(before,t)!==equipped(o,t))){
+o=before;if(one)note('잠근 아이템과 함께 쓸 수 없어요')}}
 snapshot();swap(o);modal.close()}
 const toolArt={
 sky:'M8 15H17A3.800 3.800 0 0 0 17.300 7.500A5.600 5.600 0 0 0 6.700 8.200A3.500 3.500 0 0 0 8 15M8 18.500L7 21M12.500 18.500L11.500 21M17 18.500L16 21',
@@ -690,7 +693,7 @@ function paintLater(cv,art,fn){
 // 아직 받지 못한 그림이 있을 때만 반짝이는 대기 표시를 합니다
 cv.classList.add('soon');cv.classList.toggle('wait',art.some(im=>im&&!im.ok));paintList.push({cv,art,fn});paintSoon()}
 function previewLater(cv,k,i){
-let o={...s};setItem(o,k,i);cv.width=216;cv.height=faceKeys.includes(k)&&k!=='glass'||k==='room'?216:164
+let o={...s};setItem(o,k,i);if(k==='socks')o.boots=-1;cv.width=216;cv.height=faceKeys.includes(k)&&k!=='glass'||k==='room'?216:164
 paintLater(cv,k==='room'?[img.roomThumb[i]]:needs(o,false),()=>preview(cv,k,i))}
 function paintNow(p){p.cv.classList.remove('soon','wait');p.fn()}
 function paintSome(){
@@ -700,13 +703,13 @@ paintList=paintList.filter(p=>p.cv.isConnected);if(!paintList.length)return
 let box=$('grid').getBoundingClientRect(),near=p=>{let b=p.cv.getBoundingClientRect(),shelf=!modal.open&&$('grid').contains(p.cv);return b.width&&b.bottom>(shelf?box.top:0)&&b.top<(shelf?box.bottom:innerHeight)&&b.right>0&&b.left<innerWidth?p.cv.closest('#sub')?1:0:2}
 let order=paintList.map(p=>[near(p),p]).sort((a,b)=>a[0]-b[0]),busy=order.filter(v=>v[1].busy).length,start=performance.now(),did=false
 for(let [far,p] of order){
-if(p.art.every(im=>!im||im.warm)){if(did&&performance.now()-start>(far===2?7:45))break;did=true;paintList.splice(paintList.indexOf(p),1);paintNow(p)}
+if(p.art.every(im=>!im||im.warm||im.lost&&!im.job)){if(did&&performance.now()-start>(far===2?7:45))break;did=true;paintList.splice(paintList.indexOf(p),1);paintNow(p)}
 else if(!p.busy&&busy<8){busy++;p.busy=true;Promise.all(p.art.filter(Boolean).map(warmArt)).then(()=>{p.busy=false;paintSoon()})}}
-if(paintList.some(p=>!p.busy&&p.art.every(im=>!im||im.warm)))paintSoon()}
+if(paintList.some(p=>!p.busy&&p.art.every(im=>!im||im.warm||im.lost&&!im.job)))paintSoon()}
 // 남은 칸을 기다리지 않고 모두 그립니다(검사용)
 function paintAll(){for(let p of paintList.splice(0))if(p.cv.isConnected)paintNow(p)}
 function preview(cv,k,i){
-let o={...s};setItem(o,k,i);cv.width=216;cv.height=faceKeys.includes(k)&&k!=='glass'||k==='room'?216:164
+let o={...s};setItem(o,k,i);if(k==='socks')o.boots=-1;cv.width=216;cv.height=faceKeys.includes(k)&&k!=='glass'||k==='room'?216:164
 if(!withArt(k==='room'?[img.roomThumb[i]]:needs(o,false),()=>{cv.classList.remove('wait');paintThumb(cv,k,i,o)}))cv.classList.add('wait')}
 function paintThumb(cv,k,i,o){
 ctx=cv.getContext('2d');ctx.lineCap=ctx.lineJoin='round';ctx.imageSmoothingQuality='high';if(cv.height===216&&k!=='room')ctx.translate(0,26)
@@ -924,7 +927,7 @@ let ids=book.map((o,i)=>i).filter(i=>filter==='all'||(filter==='star'?book[i].st
 page=albumPage=Math.max(0,Math.min(page,Math.ceil(ids.length/6)-1))
 let tabs=['전체','♥',...names].map((n,i)=>{let k=['all','star','0','1','2'][i];return '<button class="'+(k===filter?'selected':'')+'" onclick="album(\''+k+'\')">'+n+'</button>'}).join('')
 let rows=ids.slice(page*6,page*6+6)
-pop('코디 앨범','<div class="line">'+tabs+'</div><div id="themes">'+rows.map(i=>'<div><button onclick="recall('+i+')"><canvas width="300" height="360"></canvas>'+esc(book[i].name||names[book[i].theme])+'</button><small style="display:block">'+esc(book[i].date||'')+'</small><div class="line"><button aria-label="즐겨찾기" onclick="starLook('+i+')">'+(book[i].star?'♥':'♡')+'</button><button onclick="compareLook('+i+')">비교</button><button onclick="removeLook('+i+')">삭제</button></div></div>').join('')+'</div>'+(rows.length?'':'<p>이곳에 저장한 코디가 없어요.</p>')+'<div class="line">'+(page?'<button onclick="album(albumMode,'+(page-1)+')">이전</button>':'')+(ids.length>(page+1)*6?'<button onclick="album(albumMode,'+(page+1)+')">다음</button>':'')+'</div><div class="line"><button onclick="gallery()">사진첩</button><button onclick="codeBox()">코디 코드</button><button onclick="sendBackup()">다른 기기로 보내기</button><button onclick="backup()">백업 내려받기</button><button onclick="document.getElementById(\'restore\').click()">백업 불러오기</button><input type="file" hidden accept=".json,.txt" id="restore" onchange="importLooks(this.files[0])"></div><p class="fine">마지막 백업 · '+backupWord()+'</p>')
+pop('코디 앨범','<div class="line">'+tabs+'</div><div id="themes">'+rows.map(i=>'<div><button onclick="recall('+i+')"><canvas width="300" height="360"></canvas>'+esc(book[i].name||names[book[i].theme])+'</button><small style="display:block">'+esc(book[i].date||'')+'</small><div class="line"><button aria-label="즐겨찾기" onclick="starLook('+i+')">'+(book[i].star?'♥':'♡')+'</button><button onclick="compareLook('+i+')">비교</button><button onclick="removeLook('+i+')">삭제</button></div></div>').join('')+'</div>'+(rows.length?'':'<p>이곳에 저장한 코디가 없어요.</p>')+'<div class="line">'+(page?'<button onclick="album(albumMode,'+(page-1)+')">이전</button>':'')+(ids.length>(page+1)*6?'<button onclick="album(albumMode,'+(page+1)+')">다음</button>':'')+'</div><div class="line"><button onclick="gallery()">사진첩</button><button onclick="codeBox()">코디 코드</button><button onclick="sendBackup()">다른 기기로 보내기</button><button onclick="backup()">백업 내려받기</button><button onclick="document.getElementById(\'restore\').click()">백업 불러오기</button><input type="file" hidden accept=".json,.txt" id="restore" onchange="importLooks(this.files[0])"></div><p class="fine">사진은 사진첩에서 따로 백업해 주세요.<br>마지막 코디 백업 · '+backupWord()+'</p>')
 modal.querySelectorAll('canvas').forEach((cv,j)=>render(cv,book[rows[j]]))}
 function compareLook(i){pop('지금 코디와 저장한 코디','<div class="compare"><canvas width="480" height="600"></canvas><canvas width="480" height="600"></canvas></div><div class="line"><button onclick="album(albumMode,albumPage)">앨범으로</button><button onclick="recall('+i+')">불러오기</button></div>');modal.querySelectorAll('canvas').forEach((cv,j)=>render(cv,j?book[i]:s))}
 function recall(i){changeTheme(book[i].theme);snapshot();editing=i;cat=book[i].suit||'tops';swap(clone(book[i]))}
@@ -963,19 +966,40 @@ for(let [k,[lo,hi]]of Object.entries(options21))if(Number.isInteger(o[k])&&o[k]>
 for(let [key,v] of Object.entries(o.tint||{}))if(/^[a-z]+:\d{1,2}$/.test(key)&&(validHex(v)||Number.isInteger(v)&&v>=0&&v<8))a.tint[key]=v
 return a}
 let pendingRestore
-async function importLooks(f){if(!f)return;try{if(f.size>8e6)throw Error();let d=JSON.parse(await f.text());if(d.format!=='ribbon-2'||!Array.isArray(d.looks)||d.looks.length!==3||!Array.isArray(d.book)||!Array.isArray(d.liked)||![0,1,2].includes(d.theme))throw Error()
+async function importLooks(f){if(!f)return;try{if(f.size>24e6)throw Error();let d=JSON.parse(await f.text());if(d.format!=='ribbon-2'||!Array.isArray(d.looks)||d.looks.length!==3||!Array.isArray(d.book)||!Array.isArray(d.liked)||![0,1,2].includes(d.theme))throw Error()
 pendingRestore={journal:d.journal?cleanJournal(d.journal):null,palette:d.libraryColors,looks:d.looks.map(validateLook),theme:d.theme,book:d.book.map(validateLook),liked:d.liked.filter(k=>typeof k==='string'&&/^[a-z]+\d{1,2}$/.test(k))}
 if(pendingRestore.looks.some((o,i)=>o.theme!==i))throw Error()
-pop('백업 불러오기','<p>코디 '+d.book.length+'개를 앨범에 추가하고 테마별 현재 모습을 백업으로 바꿔요. 기존 모습도 앨범에 보관합니다.</p><button class="accent" onclick="restoreNow()">불러오기</button>')
+let plan=restorePlan(pendingRestore)
+if(plan.friends.length>12){pendingRestore=null;return pop('친구 옷장 공간 부족','<p>합치면 친구가 '+plan.friends.length+'명이 돼요. 12명까지 보관할 수 있어 불러오기를 멈췄어요. 기존 기록은 그대로예요.</p>')}
+pop('백업 불러오기','<p>테마별 모습을 백업으로 바꾸고, 이전 모습과 백업 중 새 코디 '+plan.add.length+'개를 앨범에 추가해요. 친구는 총 '+plan.friends.length+'명이 돼요. 사진첩은 그대로예요.</p><button class="accent" onclick="restoreNow()">불러오기</button>')
 }catch{pendingRestore=null;pop('파일 확인','리본 옷장에서 저장한 백업 파일을 선택해 주세요.')}}
+function restorePlan(d){
+let key=o=>JSON.stringify(validateLook(o),function(k,v){
+if(v&&typeof v==='object'&&!Array.isArray(v))return Object.fromEntries(Object.keys(v).sort().map(n=>[n,v[n]]))
+return v})
+// 같은 파일을 다시 읽어도 중복되지 않게 하되 원본의 같은 이름 코디 수도 보존합니다.
+function merge(existing,incoming){
+let counts=new Map(),extra=[]
+for(let o of existing){let id=key(o);counts.set(id,(counts.get(id)||0)+1)}
+for(let o of incoming){let id=key(o),n=counts.get(id)||0;if(n)counts.set(id,n-1);else extra.push(o)}
+return extra}
+let add=merge(book,d.book),previous=looks.filter((o,i)=>key(o)!==key(d.looks[i]))
+add.push(...merge([...book,...add],previous))
+return {add,friends:[...journal.friends,...merge(journal.friends,d.journal?.friends||[])]}}
 function restoreNow(){
 if(!pendingRestore)return
-let d=pendingRestore,old=[looks,book,theme,liked];pendingRestore=null;book=[...d.book,...looks.map(clone),...book];looks=d.looks;theme=d.theme;liked=new Set([...liked,...d.liked])
-if(!store()){[looks,book,theme,liked]=old;pop('복원 중단','저장 공간이 부족해 기존 상태를 유지했어요.');return}
-try{localStorage[previewMode?'ribbonDevHearts':'ribbonHearts']=JSON.stringify([...liked])}catch{}
-if(d.journal){for(let k of ['badges','days','discovered','done'])journal[k]=[...new Set([...journal[k],...d.journal[k]])];journal.friends=[...journal.friends,...d.journal.friends].slice(0,12);keepJournal()}
-if(d.palette){for(let k of ['star','recent'])if(Array.isArray(d.palette[k]))libraryColors[k]=[...new Set([...libraryColors[k],...d.palette[k].filter(validHex)])].slice(0,k==='star'?32:12);try{localStorage[customKey]=JSON.stringify(libraryColors)}catch{}}
-changeTheme(theme);note('백업을 불러왔어요')}
+let d=pendingRestore;pendingRestore=null
+let plan=restorePlan(d)
+if(plan.friends.length>12)return pop('복원 중단','친구 옷장에 자리가 부족해요.')
+let nextBook=[...plan.add,...book],nextLiked=new Set([...liked,...d.liked]),nextJournal={...journal,friends:plan.friends},palette=clone(libraryColors)
+if(d.journal)for(let k of ['badges','days','discovered','done'])nextJournal[k]=[...new Set([...journal[k],...d.journal[k]])]
+for(let k of ['star','recent'])if(Array.isArray(d.palette?.[k]))palette[k]=[...new Set([...palette[k],...d.palette[k].filter(validHex)])].slice(0,k==='star'?32:12)
+let entries=[[journalKey,nextJournal],[customKey,palette],[previewMode?'ribbonDevHearts':'ribbonHearts',[...nextLiked]],[slot,{looks:d.looks,theme:d.theme,book:nextBook}]],undoWrites=[]
+try{for(let [k,value] of entries){let old=localStorage.getItem(k);localStorage.setItem(k,JSON.stringify(value));undoWrites.push([k,old])}}
+catch{for(let [k,v] of undoWrites.reverse())try{if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch{}
+return pop('복원 중단','기기에 저장할 수 없어요. 저장 공간과 브라우저 설정을 확인해 주세요.')}
+book=nextBook;looks=d.looks;liked=nextLiked;journal=nextJournal;libraryColors=palette
+changeTheme(d.theme);note('백업을 불러왔어요')}
 
 function decode(src){return new Promise((ok,no)=>{let im=new Image;im.onload=()=>{totalLoaded++;ok(im)};im.onerror=no;im.src=src})}
 const moodNames=['기본 미소','발랄한 윙크','눈웃음','깜짝','수줍은 윙크','울먹임','새침','장난','감동','활짝 웃음','뽀뽀','자신만만','반가움','두근두근','졸림','메롱','걱정','눈물','기대','애교']
@@ -1464,8 +1488,7 @@ let color=+(searchTints[k]?.[i]??8),style=k==='shoes'?[2,4,7,9,14,15,17].include
 let themes=k==='day'?[0]:k==='gown'?[1]:k==='idol'?[2]:[0,1,2]
 searchList.push({color,k,i,style,themes,name:itemTitle(k,i)})}}
 function finder(page=0){
-let miss=[...searchKeys().flatMap(artOf),...img.headback,...needs(s,false)].filter(im=>!im.ok)
-if(miss.length){pop('옷장 둘러보기','<p>옷장에서 옷을 꺼내고 있어요…</p><progress id="artBar"></progress>');withArt(miss,()=>{if(modal.open&&$('artBar'))finder(page)});return}
+// 검색은 목록 데이터만 사용하고 화면의 썸네일만 요청합니다.
 inventory();catalogPage=page;let lists=[shadesList,names,stylesList]
 let found=searchList.filter(v=>(v.name+labels[v.k]).replaceAll(' ','').includes(searchWord.replaceAll(' ',''))&&(queryOpts[0]<0||v.color===queryOpts[0])&&(queryOpts[1]<0||v.themes.includes(queryOpts[1]))&&(queryOpts[2]<0||v.style===queryOpts[2]))
 let part=found.slice(page*12,page*12+12)

@@ -25,22 +25,31 @@ let totalLoaded=0
 // 지금 화면에 필요한 그림(urgent)을 받는 동안에는 뒤에서 받던 것을 잠시 멈춥니다
 const urgent=new Set()
 function fetchArt(im,later=false){
-if(im.ok)return Promise.resolve(im)
+if(im.ok||im.lost&&Date.now()<im.retryAfter)return Promise.resolve(im)
 if(!later)urgent.add(im)
 return im.job??=new Promise(done=>{
-let tries=0,finish=()=>{im.ok=true;urgent.delete(im);im.job=null;totalLoaded++;done(im)}
+let tries=0,finish=()=>{
+let recovered=im.lost
+im.lost=false;im.ok=true;urgent.delete(im);im.job=null;totalLoaded++
+if(recovered){layers.clear();layers.bytes=0;dyed.clear();dyed.bytes=0;scheduleArtRefresh()}
+done(im)}
 im.onload=finish
 im.onerror=()=>{
 if(++tries<3){setTimeout(()=>{im.src=artUrl(im.path)+'?again='+tries},450*tries*tries);return}
-urgent.delete(im);im.lost=true;im.onerror=null;im.src=BLANK;if(typeof note==='function')note('그림을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.')}
-im.fetchPriority=later===true?'low':'high';im.src=artUrl(im.path)})}
+im.onerror=null
+im.onload=()=>{urgent.delete(im);im.lost=true;im.ok=im.warm=false;im.job=null;im.retryAfter=Date.now()+4000;done(im)}
+im.src=BLANK;if(typeof note==='function')note('그림을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.')}
+im.fetchPriority=later===true?'low':'high';im.src=artUrl(im.path)+(im.lost?"?retry="+Date.now():"")})}
 // 압축된 그림을 푸는 일은 화면을 멈추지 않는 곳에서 미리 해 둡니다
-function warmArt(im){return im.warm?Promise.resolve(im):fetchArt(im).then(()=>im.decode().catch(()=>{})).then(()=>{im.warm=true;return im})}
-// 연결이 돌아오면 실패했던 그림만 다시 받습니다
-window.addEventListener('online',()=>{
-let lost=allArt.filter(im=>im.lost);if(!lost.length)return
-for(let im of lost){im.lost=im.ok=false}
-Promise.all(lost.map(im=>fetchArt(im))).then(()=>{layers.clear();layers.bytes=0;dyed.clear();dyed.bytes=0;refresh()})})
+function warmArt(im){return im.warm?Promise.resolve(im):fetchArt(im).then(()=>im.decode().catch(()=>{})).then(()=>{im.warm=im.ok;return im})}
+let recoveryFrame=0
+function scheduleArtRefresh(){
+if(!recoveryFrame)recoveryFrame=requestAnimationFrame(()=>{recoveryFrame=0;if(window.ready){if($('edits')||modal.open)redraw();else{let top=$('grid').scrollTop;refresh();$('grid').scrollTop=top}}})}
+window.addEventListener('online',async()=>{
+let queue=allArt.filter(im=>im.lost)
+for(let im of queue)im.retryAfter=0
+async function retry(){while(queue.length)await fetchArt(queue.shift(),true)}
+await Promise.all([retry(),retry(),retry(),retry()])})
 // list가 모두 준비되면 fn 실행. 이미 준비돼 있으면 그 자리에서 바로 실행하고 true를 돌려줍니다
 function withArt(list,fn){
 let miss=list.filter(im=>im&&!im.ok);if(!miss.length){fn();return true}
@@ -59,16 +68,16 @@ for(let k in jewelArt)if(o[k]>=0){add(k,o[k]);if(colorOf(o,k))a.push(jewelInks[k
 return a}
 // 남은 그림: 지금 테마의 옷 → 머리·신발 → 나머지 순서로 4개씩 받습니다
 async function restInBackground(){
-if(navigator.connection?.saveData)return
+if(navigator.connection?.saveData){offlineLabel='데이터 절약 중 · 선택한 그림만 받아요';return}
 let t=theme,first=[...img[dresses[t]],...img.heads,...img.shoes,...img.roomThumb],queue=[...new Set([...first,...img.room.slice(t*10,t*10+10),...allArt])]
 let worker=async()=>{while(queue.length){while(urgent.size)await new Promise(r=>setTimeout(r,120));let im=queue.shift();if(im&&!im.ok)await fetchArt(im,true)}}
 await Promise.all([worker(),worker(),worker(),worker()]);keepOffline()}
 function loadAll(){return Promise.all(allArt.map(im=>fetchArt(im)))}
 // 받은 그림을 기기에 보관해 인터넷 없이도 열리게 합니다
 async function keepOffline(){
-if(previewMode||!('caches'in window)||!navigator.serviceWorker?.controller)return
-try{let c=await caches.open('ribbon-art-v4'),paths=[...allArt.map(im=>artUrl(im.path)),...pictures,...soundFiles()],n=0
+if(previewMode||!('caches'in window)||!navigator.serviceWorker)return
+try{await navigator.serviceWorker.ready;let c=await caches.open('ribbon-art-v4'),paths=[...allArt.map(im=>artUrl(im.path)),...pictures,...soundFiles()],n=0
 // 예전 버전에서 받아 둔 음원과 그림은 지웁니다
 let keep=new Set(paths.map(p=>new URL(p,location.href).href));for(let r of await c.keys())if(!keep.has(r.url))await c.delete(r)
 for(let p of paths){let url=new URL(p,location.href).href;if(!await c.match(url))await c.add(url);offlineLabel='그림 보관 중 '+Math.round(++n/paths.length*100)+'%'}
-offlineLabel='준비 완료 · 인터넷 없이도 열려요'}catch{offlineLabel='저장 공간이 부족해 온라인으로만 열려요'}}
+offlineLabel='준비 완료 · 인터넷 없이도 열려요'}catch(e){offlineLabel=e.name==='QuotaExceededError'?'저장 공간이 부족해요':'오프라인 준비 실패 · 연결 후 다시 열어 주세요'}}

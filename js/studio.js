@@ -336,7 +336,7 @@ const PHOTO_MAX=200,photoDB=()=>previewMode?'ribbonPhotosDev':'ribbonPhotos'
 let photoOpen=null,photoUrls=[]
 function openPhotos(){return photoOpen??=new Promise((ok,no)=>{
 let r=indexedDB.open(photoDB(),1);r.onupgradeneeded=()=>r.result.createObjectStore('photos',{keyPath:'id',autoIncrement:true})
-r.onsuccess=()=>{r.result.onversionchange=()=>{r.result.close();photoOpen=null};ok(r.result)};r.onerror=r.onblocked=()=>{photoOpen=null;no(r.error||Error('db'))}})}
+r.onsuccess=()=>{r.result.onversionchange=()=>{r.result.close();photoOpen=null};ok(r.result)};r.onerror=r.onblocked=e=>{photoOpen=null;no(e.type==='blocked'?Error('blocked'):r.error||Error('db'))}})}
 async function photoStore(mode,fn){let db=await openPhotos();return new Promise((ok,no)=>{let t=db.transaction('photos',mode),q=fn(t.objectStore('photos'));t.oncomplete=()=>ok(q.result);t.onerror=t.onabort=()=>no(t.error)})}
 async function keepPhoto(cv,clear=false){
 if(await photoStore('readonly',o=>o.count())>=PHOTO_MAX){note('사진첩이 가득 찼어요. 사진첩에서 몇 장 지워 주세요.');return false}
@@ -351,7 +351,7 @@ galleryPick=pick;let ids
 try{ids=(await photoStore('readonly',o=>o.getAllKeys())).reverse()}catch{return pop('사진첩','<p>이 브라우저에서는 사진첩을 쓸 수 없어요. 시크릿 창이면 일반 창에서 열어 주세요.</p>')}
 let per=12,last=Math.max(0,Math.ceil(ids.length/per)-1);page=galleryPage=Math.max(0,Math.min(page,last))
 let rows=await Promise.all(ids.slice(page*per,page*per+per).map(id=>photoStore('readonly',o=>o.get(id))));dropUrls()
-pop(pick?'넣을 사진 고르기':'사진첩 · '+ids.length+'장',(rows.length?'<div class="photoGrid">'+rows.map(v=>'<button data-id="'+v.id+'"><img alt="'+new Date(v.date).toLocaleDateString('ko-KR')+' 사진" src="'+photoUrl(v.thumb)+'"></button>').join('')+'</div>':'<p>아직 담은 사진이 없어요.<br>사진을 저장하면 여기에도 모여요.</p>')+'<div class="line">'+(page?'<button onclick="gallery('+(page-1)+','+pick+')">이전</button>':'')+(page<last?'<button onclick="gallery('+(page+1)+','+pick+')">다음</button>':'')+(pick?'<button onclick="photo()">돌아가기</button>':'<button class="accent" onclick="play();photo()">사진 찍으러 가기</button>')+'</div>'+(pick?'':'<p class="fine">사진은 이 기기 안에만 있어요. 오래 간직할 사진은 눌러서 기기에 저장해 주세요.</p>'))
+pop(pick?'넣을 사진 고르기':'사진첩 · '+ids.length+'장',(rows.length?'<div class="photoGrid">'+rows.map(v=>'<button data-id="'+v.id+'"><img alt="'+new Date(v.date).toLocaleDateString('ko-KR')+' 사진" src="'+photoUrl(v.thumb)+'"></button>').join('')+'</div>':'<p>아직 담은 사진이 없어요.<br>사진을 저장하면 여기에도 모여요.</p>')+'<div class="line">'+(page?'<button onclick="gallery('+(page-1)+','+pick+')">이전</button>':'')+(page<last?'<button onclick="gallery('+(page+1)+','+pick+')">다음</button>':'')+(pick?'<button onclick="photo()">돌아가기</button>':'<button class="accent" onclick="play();photo()">사진 찍으러 가기</button>')+'</div>'+(pick?'':'<p class="fine">코디 백업과 별도로 사진 원본을 보관해요. 같은 사진은 한 번만 불러와요.</p><div class="line"><button onclick="exportPhotos()">사진 전체 백업</button><button onclick="document.getElementById(\'photoArchive\').click()">사진 복원</button><input hidden id="photoArchive" type="file" accept=".rphotos" onchange="importPhotos(this.files[0]);this.value=\'\'"></div>'))
 for(let b of modal.querySelectorAll('[data-id]'))b.onclick=()=>galleryPick?usePhoto(+b.dataset.id):photoDetail(+b.dataset.id)}
 async function photoImage(id){let v=await photoStore('readonly',o=>o.get(id));let u=URL.createObjectURL(v.blob);try{return await decode(u)}finally{setTimeout(()=>URL.revokeObjectURL(u),5000)}}
 async function usePhoto(id){let shot=studioShot();shot.photo=asPhoto(await photoImage(id));Object.assign(shot,{zoom:100,dx:0,dy:0});if(!photoBox.mode)photoBox.shape=3;photo('shot')}
@@ -364,3 +364,52 @@ if(!yes)return pop('이 사진을 지울까요?','<p>지운 사진은 되돌릴 
 await photoStore('readwrite',o=>o.delete(id));gallery()}
 async function erasePhotoBook(){try{let db=await Promise.race([openPhotos(),new Promise(r=>setTimeout(r,800))]);db?.close()}catch{}photoOpen=null
 await new Promise(done=>{try{let r=indexedDB.deleteDatabase(photoDB());r.onsuccess=r.onerror=r.onblocked=done}catch{done()}setTimeout(done,1200)})}
+
+// 큰 사진은 문자열로 변환하지 않고 헤더 뒤에 Blob으로 이어 붙입니다.
+async function photoArchive(){
+let rows=await photoStore('readonly',o=>o.getAll())
+if(!rows.length)return null
+let manifest=rows.map(p=>[p.date,p.blob.type,p.blob.size,p.thumb.size])
+let header=new TextEncoder().encode(JSON.stringify(manifest))
+return new Blob(['RPH1',String(header.length).padStart(6,'0'),header,...rows.flatMap(p=>[p.blob,p.thumb])],{type:'application/octet-stream'})}
+async function exportPhotos(){
+try{let archive=await photoArchive()
+if(!archive)return note('사진첩에 사진이 없어요.')
+saveFile(archive,'RibbonPhotos-'+Date.now()+'.rphotos')}
+catch{note('사진을 읽지 못했어요. 기기 저장 공간을 확인해 주세요.')}}
+async function parsePhotos(file){
+let start=await file.slice(0,10).text()
+if(!/^RPH1[0-9]{6}$/.test(start))throw Error('format')
+let pos=10+Number(start.slice(4))
+let list=JSON.parse(await file.slice(10,pos).text())
+if(!Array.isArray(list)||!list.length||list.length>PHOTO_MAX)throw Error('count')
+let rows=[]
+for(let [date,type,size,small] of list){
+if(!Number.isSafeInteger(date)||date<0||date>8640000000000000||!['image/jpeg','image/png'].includes(type)||
+!Number.isInteger(size)||size<1||size>64*1024*1024||!Number.isInteger(small)||small<1||small>2*1024*1024||pos+size+small>file.size)throw Error('data')
+let blob=file.slice(pos,pos+size,type),thumb=file.slice(pos+size,pos+size+small,type)
+pos+=size+small
+for(let part of [blob,thumb]){
+let image=await createImageBitmap(part,{resizeWidth:32,resizeHeight:32})
+image.close()}
+rows.push({date,blob,thumb})}
+if(pos!==file.size)throw Error('length')
+return rows}
+async function mergePhotos(rows){
+let db=await openPhotos()
+return new Promise((resolve,reject)=>{
+let tx=db.transaction('photos','readwrite'),table=tx.objectStore('photos'),q=table.getAll(),added=0,full=false
+tx.oncomplete=()=>resolve(added)
+tx.onabort=()=>reject(full?Error('full'):tx.error)
+q.onsuccess=()=>{
+let key=p=>[p.date,p.blob.type,p.blob.size,p.thumb.size].join('-'),seen=new Set(q.result.map(key))
+let add=rows.filter(p=>{let k=key(p);if(seen.has(k))return false;seen.add(k);return true})
+if(q.result.length+add.length>PHOTO_MAX){full=true;tx.abort();return}
+for(let p of add)table.add(p)
+added=add.length}})}
+async function importPhotos(file){
+if(!file)return
+let rows
+try{rows=await parsePhotos(file)}catch{return note('리본 옷장 사진 백업 파일을 확인해 주세요.')}
+try{let count=await mergePhotos(rows);await gallery(0);note(count?count+'장을 추가했어요.':'모두 사진첩에 있는 사진이에요.')}
+catch(e){note(e.message==='full'?'200장을 초과해 복원을 중단했어요.':'사진을 복원하지 못했어요. 저장 공간을 확인해 주세요.')}}
