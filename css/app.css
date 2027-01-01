@@ -151,7 +151,7 @@ progress{align-self:center;width:60%;accent-color:var(--ink)}
 #themes button{background:#fff;box-shadow:var(--card);padding:0 0 .7em}#themes canvas{margin-bottom:.5em}
 #themes>button:hover{box-shadow:var(--float)}
 @media(max-aspect-ratio:11/10){#lobby:before{background-size:cover}}
-@media(max-width:600px){.setRow small{display:none}dialog{padding-inline:1em}}
+@media(max-width:600px){.setRow small{display:none}dialog{padding-inline:1em}dialog>h2{margin-inline:-.75em!important}}
 .item.pick:before{content:"";position:absolute;inset:0;z-index:1;border-radius:inherit;box-shadow:inset 0 0 0 3px var(--pop),inset 0 0 0 5px #fffc;pointer-events:none}
 .item.pick:after{z-index:2}
 dialog:focus{outline:none}

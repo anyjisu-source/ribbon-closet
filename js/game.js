@@ -103,7 +103,7 @@ let f=Float32Array.from(m),b=new Float32Array(w*h)
 for(let step of [1,w,1,w]){for(let n=2*step;n<w*h-2*step;n++)b[n]=(f[n-2*step]+f[n-step]+f[n]+f[n+step]+f[n+2*step])/5;[f,b]=[b,f]}
 return (x,y)=>{let i=Math.max(0,Math.min(w-2,x-.5|0)),j=Math.max(0,Math.min(h-2,y-.5|0)),u=clamp(x-.5-i),k=clamp(y-.5-j),n=j*w+i;return clamp(((f[n]*(1-u)+f[n+1]*u)*(1-k)+(f[n+w]*(1-u)+f[n+w+1]*u)*k)*2)}}
 // 귀 옆에서 묶은 머리와 짧은 머리는 턱 옆이 이미 비어 있습니다
-const keepsInside=i=>[22,26,28,29].includes(i)
+const keepsInside=i=>[20,21,22,26,28,29].includes(i)
 // 턱 옆으로 내려오는 단발과 긴 머리. 얼굴과 떨어져 사이로 배경이 보입니다
 const airy=i=>[1,3,4,10,12,13,15,17,19,20,21,23,24,25,27].includes(i)
 // 앞머리와 뒷머리는 같은 원화에서 나누므로, 방금 풀어 둔 원화를 한 번 더 씁니다
@@ -143,7 +143,7 @@ let k=u<69?1:clamp((a-.04)*4);v[p]+=(94-v[p])*k;v[p+1]+=(48-v[p+1])*k;v[p+2]+=(3
 // 볼과 머리카락 사이는 비워서 뒤 배경이 보이게 합니다. 경계는 매끈하게, 원화의 귀와 목 피부도 함께 지웁니다
 if(!front&&y>=3&&y<96&&u<90&&!keepsInside(i)){
 let jaw=y<61?73*Math.sqrt(Math.max(0,1-((y-6)/55)**2)):0
-if(layered)jaw=Math.max(jaw,i<22?63:0)
+
 v[p+3]*=clamp((u-Math.min(69,y<6?69:jaw))*1.2+.5)
 if(!layered&&y<58)v[p+3]*=1-clamp((a-.04)*4)
 }
@@ -505,7 +505,7 @@ at(w/2,zoom?h*.20:h*.134,0,()=>doll(o),scale,scale);sceneProps(o,w,h,true)
 }
 let undoForward=[],prefs={},lens='auto',zoomK=1,panX=0,panY=0,hold=new Map(),gesture=null,lockSet=new Set()
 try{prefs=JSON.parse(localStorage[previewMode?'ribbonDevPrefs':'ribbonPrefs']||'{}')||{}}catch{}
-const VERSION='5.3.2'
+const VERSION='5.3.3'
 function savePrefs(){if(!wiping)try{localStorage[previewMode?'ribbonDevPrefs':'ribbonPrefs']=JSON.stringify(prefs)}catch{}}
 function preference(key){prefs[key]=!prefOn(key);if(key==='light'){layers.clear();layers.bytes=0;dyed.clear();dyed.bytes=0}savePrefs();document.body.classList.toggle('quiet',!!prefs.quiet||!!prefs.light);settings();redraw()}
 function play(){
@@ -514,7 +514,7 @@ let ghost=$('lobby').cloneNode(true);ghost.removeAttribute('id');ghost.classList
 document.querySelector('main').append(ghost);ghost.animate([{opacity:1,transform:'none'},{opacity:0,transform:'scale(1.06)'}],{duration:380,easing:'ease-in-out'}).onfinish=()=>ghost.remove()}
 modal.close();$('stage').inert=false;$('panel').inert=false;$('lobby').hidden=true;redraw();playSong()}
 function homeScreen(){if($('lobby').hidden&&!calm())$('lobby').animate([{opacity:0,transform:'scale(1.04)'},{opacity:1,transform:'none'}],{duration:320,easing:'ease-out'});profileIcon();modal.close();$('stage').inert=true;$('panel').inert=true;$('lobby').hidden=false;$('enter').textContent=existed||historyList.length?'이어서 꾸미기  ›':'시작하기  ›';playSong()}
-function updates(){pop('리본 옷장 '+VERSION,'<ul class="news"><li><b>사진첩을 옮길 수 있어요</b>사진첩에서 사진 전체 백업과 사진 복원을 이용해 주세요. 코디 파일은 따로 저장해요.</li><li><b>랜덤 잠금을 고쳤어요</b>다른 장식을 뽑아도 잠근 아이템은 그대로예요.</li><li><b>옷장 검색이 빨라졌어요</b>검색한 페이지부터 그림을 불러와요.</li></ul><div class="line"><button onclick="help()">사용법 보기</button></div>')}
+function updates(){pop('리본 옷장 '+VERSION,'<ul class="news"><li><b>긴 머리를 다듬었어요</b>턱 아래로 머릿결이 자연스럽게 이어져요.</li><li><b>옷을 빠르게 골라 보세요</b>연달아 누르면 마지막에 고른 모습을 먼저 보여 줘요.</li><li><b>사진첩을 옮길 수 있어요</b>사진첩에서 사진 전체 백업과 사진 복원을 이용해 주세요. 코디 파일은 따로 저장해요.</li><li><b>랜덤 잠금을 고쳤어요</b>다른 장식을 뽑아도 잠근 아이템은 그대로예요.</li><li><b>옷장 검색이 빨라졌어요</b>검색한 페이지부터 그림을 불러와요.</li></ul><div class="line"><button onclick="help()">사용법 보기</button></div>')}
 function profileCard(){
 let list=[...(s.suit?[s.suit]:['tops',s.bottom]),'coats','heads','hats','glass',s.boots>=0?'boots':'shoes','socks','tights',...jewelKeys].filter(k=>s[k]>=0)
 pop('내 캐릭터','<div class="profileCard"><canvas id="myImage" width="500" height="720"></canvas><div><strong>'+names[theme]+'</strong><p>착용한 아이템 '+list.length+'개</p><div class="profileList">'+list.map(k=>'<button data-part="'+k+'"><canvas></canvas><span>'+itemTitle(k,s[k])+'</span></button>').join('')+'</div></div></div><div class="line"><button onclick="play()">이어서 꾸미기</button><button onclick="play();photo()">사진 찍기</button><button onclick="play();saveLook()">코디 저장</button></div>')
@@ -595,7 +595,12 @@ let origin=mode==='face'?h*.16:mode==='feet'?h*.62-510*z:h*.134
 return {x:w*.5+panX*k,y:(origin-h/2)*zoomK+h/2+panY*k,z:z*zoomK,k}
 }
 let drawTicket=0
+// 한 화면 갱신 사이에 연달아 선택하면 마지막 코디만 그립니다.
+let choiceFrame=0
+function queueChoice(){
+if(!choiceFrame)choiceFrame=requestAnimationFrame(()=>{choiceFrame=0;redraw()})}
 function redraw(){
+if(choiceFrame){cancelAnimationFrame(choiceFrame);choiceFrame=0}
 let ticket=++drawTicket,now=withArt(needs(s),()=>{if(ticket===drawTicket){$('stage').classList.remove('busy');paintScene()}})
 if(!now)$('stage').classList.add('busy')}
 let softCut=false,lastScene=null,lastMove=null
@@ -685,7 +690,7 @@ if(dresses.includes(k)){o.suit=k;o.coats=-1}
 if(['tops','skirts','pants'].includes(k)){o.suit=null;if(k!=='tops')o.bottom=k}
 if(k==='expr'&&!o.lockLip)o.lip=-1;if(k==='lip')o.lockLip=true
 }
-function choose(i){snapshot();softCut=cat==='room'||'look';if(['hats','glass','coats',...jewelKeys,...legwear].includes(cat)&&s[cat]===i)i=-1;setItem(s,cat,i);rememberItem(cat,i);store();redraw();highlight();colors();sfx('cloth');if(i>=0&&[...wear,'heads',...hairExtras].includes(cat))celebrate(cat)}
+function choose(i){snapshot();softCut=cat==='room'||'look';if(['hats','glass','coats',...jewelKeys,...legwear].includes(cat)&&s[cat]===i)i=-1;setItem(s,cat,i);rememberItem(cat,i);store();queueChoice();highlight();colors();sfx('cloth');if(i>=0&&[...wear,'heads',...hairExtras].includes(cat))celebrate(cat)}
 // 목록 그림은 한꺼번에 그리면 화면이 멈춥니다. 보이는 칸은 바로 이어서, 안 보이는 칸은 틈날 때 조금씩 그립니다
 let paintList=[],paintId=0
 const paintSoon=()=>{paintId||=requestAnimationFrame(()=>paintSome())}
@@ -703,7 +708,7 @@ paintList=paintList.filter(p=>p.cv.isConnected);if(!paintList.length)return
 let box=$('grid').getBoundingClientRect(),near=p=>{let b=p.cv.getBoundingClientRect(),shelf=!modal.open&&$('grid').contains(p.cv);return b.width&&b.bottom>(shelf?box.top:0)&&b.top<(shelf?box.bottom:innerHeight)&&b.right>0&&b.left<innerWidth?p.cv.closest('#sub')?1:0:2}
 let order=paintList.map(p=>[near(p),p]).sort((a,b)=>a[0]-b[0]),busy=order.filter(v=>v[1].busy).length,start=performance.now(),did=false
 for(let [far,p] of order){
-if(p.art.every(im=>!im||im.warm||im.lost&&!im.job)){if(did&&performance.now()-start>(far===2?7:45))break;did=true;paintList.splice(paintList.indexOf(p),1);paintNow(p)}
+if(p.art.every(im=>!im||im.warm||im.lost&&!im.job)){if(did&&performance.now()-start>(far===2?6:12))break;did=true;paintList.splice(paintList.indexOf(p),1);paintNow(p)}
 else if(!p.busy&&busy<8){busy++;p.busy=true;Promise.all(p.art.filter(Boolean).map(warmArt)).then(()=>{p.busy=false;paintSoon()})}}
 if(paintList.some(p=>!p.busy&&p.art.every(im=>!im||im.warm||im.lost&&!im.job)))paintSoon()}
 // 남은 칸을 기다리지 않고 모두 그립니다(검사용)
