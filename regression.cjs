@@ -3,7 +3,24 @@ const fs=require('node:fs'), path=require('node:path'), os=require('node:os'), {
 const browser=process.argv[2]||process.env.BROWSER_BIN||(process.platform==='win32'?'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe':'chromium')
 const run=async()=>{let issues=[];/* 목록은 아래에서 paintAll로 동기 검사합니다. */paintSome=()=>{paintList=paintList.filter(p=>p.cv.isConnected)};let test=(v,k)=>{if(!v)issues.push(k)};let rest=async()=>{layers.clear();layers.bytes=0;dyed.clear();dyed.bytes=0;globalThis.gc?.();await new Promise(r=>{let c=new MessageChannel;c.port1.onmessage=r;c.port2.postMessage(0)})}
 test(journal.friends.length===1&&journal.friends[0].name==='민지'&&journal.badges.length===1,'journal reload')
-try{let savedCtx=ctx,fitErrors=[];let model=document.createElement('canvas');model.width=360;model.height=540;ctx=model.getContext('2d',{willReadFrequently:true});ctx.translate(180,-90);ctx.lineJoin=ctx.lineCap='round'
+try{
+{
+let last=ctx,wasStage=stagePaint,wasLook=lookDirection
+let cv=document.createElement('canvas');cv.width=170;cv.height=160
+let g=cv.getContext('2d',{willReadFrequently:true});ctx=g;stagePaint=true
+for(let k=0;k<20;k++)for(let d of [-1,1])for(let dir of [-1.25,0,1.25]){
+let [ew,eh,et]=eyeForms[k]
+g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,170,160);g.translate(85,80);g.rotate(et);g.scale(3*ew,3*eh);g.translate(-35,0)
+g.lineWidth=1;g.fillStyle=g.strokeStyle='white';g.fill(eyeOpening);g.stroke(eyeOpening)
+let pixels=()=>g.getImageData(0,0,170,160).data,mask=pixels()
+lookDirection=dir;let o={...fresh(1),iris:0,irisGlow:5,spark:2}
+let draw=()=>{g.save();g.resetTransform();g.clearRect(0,0,170,160);g.restore();openEye(o,d);return pixels()}
+let a=draw();o.iris=12;let b=draw(),outside=0,inside=0
+for(let i=0;i<a.length;i+=4)if(a[i]!==b[i]||a[i+1]!==b[i+1]||a[i+2]!==b[i+2]){if(mask[i+3])inside++;else outside++}
+test(outside===0&&inside>500,'eye boundary '+[k,d,dir,outside,inside])}
+ctx=last;stagePaint=wasStage;lookDirection=wasLook
+}
+let savedCtx=ctx,fitErrors=[];let model=document.createElement('canvas');model.width=360;model.height=540;ctx=model.getContext('2d',{willReadFrequently:true});ctx.translate(180,-90);ctx.lineJoin=ctx.lineCap='round'
 function alpha(x,y,w,h){return ctx.getImageData(x+180,y-90,w,h).data}
 function testModel(o,desc){ctx.clearRect(-180,90,360,540);doll(o)
 for(let [x,y,w,h] of [[-5,225,10,130],[-42,390,6,202],[36,390,6,202]]){

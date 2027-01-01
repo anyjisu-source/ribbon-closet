@@ -188,13 +188,21 @@ function irisTexture(o){return dollIris(o)}
 function lashHair(x,y,dx,dy,w=1.5){
 let n=Math.hypot(dx,dy),a=-dy/n*w,b=dx/n*w
 path('M'+(x-a)+' '+(y-b)+'Q'+(x+dx*.5-a*.2)+' '+(y+dy*.38-b*.2)+' '+(x+dx)+' '+(y+dy)+'Q'+(x+dx*.55+a*.9)+' '+(y+dy*.5+b*.9)+' '+(x+a)+' '+(y+b)+'Z','#46211b')}
+const eyeOpening=new Path2D('M21.500 -5C24 -13 30 -16 37 -16C46 -16 51.500 -11 52.600 -3.500C53 1.500 48 8 43 10.500C36 13.500 26 12 22.300 6C21 3 20.800 -1 21.500 -5Z')
 function openEye(o,d){
-let white=new Path2D('M21.500 -5C24 -13 30 -16 37 -16C46 -16 51.500 -11 52.600 -3.500C53 1.500 48 8 43 10.500C36 13.500 26 12 22.300 6C21 3 20.800 -1 21.500 -5Z')
-ctx.save();ctx.fillStyle='#fffdfa';ctx.fill(white);ctx.clip(white);soft(37,-14,25,10,'#a8736f',.46);soft(50.500,-3,6,11,'#c99a92',.32);ctx.restore()
-// 눈동자는 눈꺼풀 아래로만 보이고, 아래쪽은 온전히 둥글게 둡니다
-ctx.save();ctx.clip(new Path2D('M19 24V-4C22 -13 29 -16.600 37 -16.600C46 -16.600 52 -12 54 -5V24Z'))
-at(35.300,-.2,0,()=>ctx.drawImage(irisTexture(o),-17.600+(stagePaint||ctx.canvas===scene?lookDirection:0),-17.600,35.200,35.200),d,1)
-soft(36,-14,15,6,'#2c1110',.4);ctx.restore()}
+ctx.save();ctx.fillStyle='#fffdfa';ctx.fill(eyeOpening);ctx.clip(eyeOpening);soft(37,-14,25,10,'#a8736f',.46);soft(50.500,-3,6,11,'#c99a92',.32);ctx.restore()
+// 눈동자와 반사광은 같은 좌표계에서 흰자 윤곽 안에만 그립니다.
+ctx.save();ctx.clip(eyeOpening)
+ctx.translate(d*(stagePaint||ctx.canvas===scene?lookDirection:0)+.6,-1.1)
+at(35,0,0,()=>ctx.drawImage(irisTexture(o),-15.65,-15.65,31.3,31.3),d,1)
+soft(36,-12,15,6,'#2c1110',.40)
+eyeLight(o,d)
+if(o.spark)ctx.drawImage(stampImgs[o.spark-1],31-4*d,-9,8,8)
+ctx.restore()
+path('M23 7C27 12 36 13.5 43 10.5',null,'#92534348',.65)
+eyelid(o)
+if(o.underEye??1){soft(35,16,15,2.5,'#fff5d9',.16*(o.underEye??1));soft(36,18,13,1.6,'#b65747',.09*(o.underEye??1))}
+}
 function eyelid(o){
 let lash=o.lashes??2,pen=o.liner??1,t=2.300+pen*1.250,y=-17.300
 path('M19.300 -3.800C21.500 -12.800 28.500 '+y+' 37 '+y+'C46 '+y+' 52.300 -12.500 56.800 -6.800Q54 -5 53 .2C52 -5 46.500 '+(y+t+1.300)+' 37 '+(y+t)+'C30 '+(y+t)+' 23.500 '+(-12+t*.5)+' 19.300 -3.800Z','#46211b')
@@ -283,19 +291,15 @@ ctx.save();ctx.shadowColor='#4e1a1259';ctx.shadowBlur=2;ctx.shadowOffsetY=1.4;sp
 
 })
 }
-function eyeFinish(o,d,closed){
+function eyeLight(o,d){
 let shine=o.irisGlow??2,fill=o.pupil??2
-if(closed)return
 if(fill)soft(35,-1,5+fill*1.15,6+fill*1.1,'#2d1017',.13*fill)
 if(shine){
 ctx.save();ctx.globalCompositeOperation='screen'
 soft(35,8,10,5,iris[o.iris],.11*shine)
 for(let j=0;j<10;j++){let a=.56+j*.218;at(35+10*Math.cos(a),10*Math.sin(a),a,()=>oval(0,0,1.34,.43,'rgba(255,213,143,'+shine*.096+')'))}
-soft(35-5*d,-4,4.5,4.5,'#fff4de',.15*shine);oval(35-5*d,-4,1.3+shine*.3,1.4+shine*.3,'#fffff4dd');oval(35+6*d,6,1.3,1.2,'#fff0c8ba')
-ctx.restore()}
-eyelid(o)
-if(o.underEye??1){soft(35,16,15,2.5,'#fff5d9',.16*(o.underEye??1));soft(36,18,13,1.6,'#b65747',.09*(o.underEye??1))}
-}
+soft(35-6*d,-6,4.5,4.5,'#fff4de',.12*shine);oval(35-6*d,-6,1.3+shine*.3,1.4+shine*.3,'#fffff4dd');oval(35+6*d,6,1.1,1,'#fff0c8aa')
+ctx.restore()}}
 function teardrop(x,y){
 at(x,y,0,()=>{let g=ctx.createLinearGradient(0,-3,0,6);g.addColorStop(0,'#fffaff30');g.addColorStop(.6,'#92d9ecaa');g.addColorStop(1,'#eaffffff');soft(0,4,4,3,'#9f584b',.2);path('M0 -4C1 0 5 3 2 5Q0 6 -2 5C-5 3 -1 0 0 -4',g,'#8799b390',.5);oval(-1,2,.8,1,'#fff')})
 }
@@ -327,9 +331,7 @@ let down=[5,14,17].includes(e),lash=o.lashes??2,w=1.200+(o.liner??1)*.450
 if(down){path('M18.500 -3Q35 '+(8+w)+' 52 -4Q35 '+(5.500-w)+' 18.500 -3Z','#46211b');let hairs=[[49.500,-2.300,4.600,2.600],[44.500,.6,3.400,4],[38.500,2.300,1.400,4.200],[32,2.500,-.8,4],[26,1.200,-2.400,3.400]];for(let j=0;j<lash;j++)lashHair(...hairs[j],1)}
 else{path('M18.500 3Q34 '+(-13-w)+' 52 1.500Q34 '+(-9.500+w)+' 18.500 3Z','#46211b');let hairs=[[50,-.2,5,-2.600],[45.500,-3.600,4.200,-3.800],[40,-5.600,2.600,-4.400],[33.500,-6.200,.6,-4.400],[27,-4.300,-1.600,-3.900]];for(let j=0;j<lash;j++)lashHair(...hairs[j],1)}
 }else openEye(o,d)
-eyeFinish(o,d,closed)
 
-if(!closed&&o.spark)ctx.drawImage(stampImgs[o.spark-1],31-4*d,-9,8,8)
 ctx.restore()
 if(o.tear===2||o.tear===1&&d===1||[5,8,17].includes(e))teardrop(42,16+(o.eyeYOffset||0))
 },d,1)
@@ -468,7 +470,7 @@ at(w/2,zoom?h*.20:h*.134,0,()=>doll(o),scale,scale);sceneProps(o,w,h,true)
 }
 let undoForward=[],prefs={},lens='auto',zoomK=1,panX=0,panY=0,hold=new Map(),gesture=null,lockSet=new Set()
 try{prefs=JSON.parse(localStorage[previewMode?'ribbonDevPrefs':'ribbonPrefs']||'{}')||{}}catch{}
-const VERSION='6.1.0'
+const VERSION='6.1.1'
 function savePrefs(){if(!wiping)try{localStorage[previewMode?'ribbonDevPrefs':'ribbonPrefs']=JSON.stringify(prefs)}catch{}}
 function preference(key){prefs[key]=!prefOn(key);if(key==='light'){layers.clear();layers.bytes=0;dyed.clear();dyed.bytes=0}savePrefs();document.body.classList.toggle('quiet',!!prefs.quiet||!!prefs.light);settings();redraw()}
 function play(){
@@ -477,7 +479,7 @@ let ghost=$('lobby').cloneNode(true);ghost.removeAttribute('id');ghost.classList
 document.querySelector('main').append(ghost);ghost.animate([{opacity:1,transform:'none'},{opacity:0,transform:'scale(1.06)'}],{duration:380,easing:'ease-in-out'}).onfinish=()=>ghost.remove()}
 modal.close();$('stage').inert=false;$('panel').inert=false;$('lobby').hidden=true;redraw();playSong()}
 function homeScreen(){if($('lobby').hidden&&!calm())$('lobby').animate([{opacity:0,transform:'scale(1.04)'},{opacity:1,transform:'none'}],{duration:320,easing:'ease-out'});profileIcon();modal.close();$('stage').inert=true;$('panel').inert=true;$('lobby').hidden=false;$('enter').textContent=existed||historyList.length?'이어서 꾸미기  ›':'시작하기  ›';playSong()}
-function updates(){pop('리본 옷장 '+VERSION,'<ul class="news"><li><b>인형을 새로 그렸어요</b>눈동자와 얼굴선, 손, 다리를 다듬고 눈가 펄을 뺐어요.</li><li><b>배경마다 다른 움직임</b>물결과 분수, 등불, 무대 조명을 찾아보세요.</li><li><b>기기 성능 확인</b>설정에서 30분 동안 화면 갱신과 배터리 변화를 살펴볼 수 있어요.</li></ul><div class="line"><button onclick="help()">사용법 보기</button></div>')}
+function updates(){pop('리본 옷장 '+VERSION,'<ul class="news"><li><b>눈동자 위치를 고쳤어요</b>시선을 움직일 때도 눈동자가 눈꺼풀 안에 머물러요.</li><li><b>인형을 새로 그렸어요</b>눈동자와 얼굴선, 손, 다리를 다듬고 눈가 펄을 뺐어요.</li><li><b>배경마다 다른 움직임</b>물결과 분수, 등불, 무대 조명을 찾아보세요.</li><li><b>기기 성능 확인</b>설정에서 30분 동안 화면 갱신과 배터리 변화를 살펴볼 수 있어요.</li></ul><div class="line"><button onclick="help()">사용법 보기</button></div>')}
 function profileCard(){
 let list=[...(s.suit?[s.suit]:['tops',s.bottom]),'coats','heads','hats','glass',s.boots>=0?'boots':'shoes','socks','tights',...jewelKeys].filter(k=>s[k]>=0)
 pop('내 캐릭터','<div class="profileCard"><canvas id="myImage" width="500" height="720"></canvas><div><strong>'+names[theme]+'</strong><p>착용한 아이템 '+list.length+'개</p><div class="profileList">'+list.map(k=>'<button data-part="'+k+'"><canvas></canvas><span>'+itemTitle(k,s[k])+'</span></button>').join('')+'</div></div></div><div class="line"><button onclick="play()">이어서 꾸미기</button><button onclick="play();photo()">사진 찍기</button><button onclick="play();saveLook()">코디 저장</button></div>')
