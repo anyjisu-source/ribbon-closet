@@ -89,7 +89,7 @@ const HAIR_H=360
 const longHair=o=>[20,21].includes(o.heads)
 function skinArea(v,W,S){
 let w=320,h=324,m=new Uint8Array(w*h),t=new Uint8Array(w*h)
-for(let y=0;y<h;y++)for(let x=0;x<w;x++){let p=4*(Math.floor((y+.5)*S)*W+Math.floor((x+.5)*S));m[y*w+x]=v[p+3]>90&&v[p+1]>122&&v[p]>180?1:0}
+for(let y=0;y<h;y++)for(let x=0;x<w;x++){let p=4*(Math.floor((y+.5)*S)*W+Math.floor((x+.5)*S));m[y*w+x]=v[p+3]>90&&v[p+1]>122&&v[p]>180&&v[p+2]>v[p]*.6?1:0}
 // want=0: 주변에 빈칸이 있으면 깎기, want=1: 주변에 피부가 있으면 넓히기
 let pass=(src,dst,r,want,dx)=>{
 let step=dx?1:w
@@ -110,13 +110,14 @@ function strands(o,front){
 let i=o.heads,layered=i>=20,im=layered&&!front?img.headback[i-20]:img.heads[i],h=colorOf(o,'heads')
 let treatment=o.hairPaint?.[i],rgb=treatment&&rgbOf(treatment.color),S=detail(),W=320*S,H=HAIR_H*S;return texture('hair'+[i,h,front,S,JSON.stringify(treatment)],W,H,g=>{
 g.imageSmoothingQuality='high'
-if(layered)g.drawImage(im,0,0,W,H);else g.drawImage(im,(160+headSpot[i][0]-eyeX[i])*S,(160+headSpot[i][1]-eyeY[i])*S,im.width*S/ART_SCALE,im.height*S/ART_SCALE)
+if(layered)g.drawImage(im,0,0,W,H);else g.drawImage(im,(160+headSpot[i][0]-eyeX[i]-HEAD_PAD)*S,(160+headSpot[i][1]-eyeY[i]-HEAD_PAD)*S,im.width*S/HEAD_SCALE,im.height*S/HEAD_SCALE)
 let data=g.getImageData(0,0,W,H),v=data.data,skinAt=front&&!layered?skinArea(v,W,S):null
 let t=validHex(h)?rgbOf(h).map((v,j)=>.15+v/[148,88,64][j]):[[1,1,1],[1.48,1.62,1.29],[1.44,1,1.52],[1.19,.72,.79],[1.08,1,1.84],[.73,1.13,1.82],[.74,1.28,1.03],[.46,.57,.66]][h]
 for(let p=0;p<v.length;p+=4){
 if(!v[p+3])continue
 let x=(p/4%W)/S-160,u=Math.abs(x),y=Math.floor(p/4/W)/S-160
-let a=clamp((v[p+1]-108)/68)*clamp((v[p]-168)/55)
+// 피부인지: 밝고, 파랑이 빨강에 가까워야 합니다. 머리 윤기는 밝아도 금빛이라 걸러집니다
+let a=clamp((v[p+1]-108)/68)*clamp((v[p]-168)/55)*clamp((v[p+2]/v[p]-.55)/.07)
 if(layered){}else if(front){
 if(y>10){v[p+3]=0;continue}
 if(y< -96)a=0;else if(a>0&&y< -60)a*=1-clamp((-60-y)/9)*(1-skinAt(x+160,y+160))
@@ -181,7 +182,7 @@ g.putImageData(to,0,top)})}
 function irisTexture(o){
 let S=detail(),W=32*S,H=32*S;return texture('iris'+[o.iris,S],W,H,g=>{
 g.imageSmoothingQuality='high';let im=img.heads[0]
-g.drawImage(im,(16.7-35-eyeX[0]+headSpot[0][0])*S,(15.4-eyeY[0]+headSpot[0][1])*S,im.width*S/ART_SCALE,im.height*S/ART_SCALE)
+g.drawImage(im,(16.7-35-eyeX[0]+headSpot[0][0]-HEAD_PAD)*S,(15.4-eyeY[0]+headSpot[0][1]-HEAD_PAD)*S,im.width*S/HEAD_SCALE,im.height*S/HEAD_SCALE)
 let a=g.getImageData(0,0,W,H),v=a.data,col=rgbOf(iris[o.iris])
 for(let p=0;p<v.length;p+=4){
 let x=(p/4%W+.5)/S-16,y=(Math.floor(p/4/W)+.5)/S-16,light=v[p+1],red=v[p]
@@ -548,7 +549,7 @@ at(w/2,zoom?h*.20:h*.134,0,()=>doll(o),scale,scale);sceneProps(o,w,h,true)
 }
 let undoForward=[],prefs={},lens='auto',zoomK=1,panX=0,panY=0,hold=new Map(),gesture=null,lockSet=new Set()
 try{prefs=JSON.parse(localStorage[previewMode?'ribbonDevPrefs':'ribbonPrefs']||'{}')||{}}catch{}
-const VERSION='4.7'
+const VERSION='4.8'
 function savePrefs(){if(!wiping)try{localStorage[previewMode?'ribbonDevPrefs':'ribbonPrefs']=JSON.stringify(prefs)}catch{}}
 function preference(key){prefs[key]=!prefs[key];if(key==='light'){layers.clear();layers.bytes=0;dyed.clear();dyed.bytes=0}savePrefs();document.body.classList.toggle('quiet',!!prefs.quiet||!!prefs.light);settings();redraw()}
 function play(){
@@ -557,13 +558,13 @@ let ghost=$('lobby').cloneNode(true);ghost.removeAttribute('id');ghost.classList
 document.querySelector('main').append(ghost);ghost.animate([{opacity:1,transform:'none'},{opacity:0,transform:'scale(1.06)'}],{duration:380,easing:'ease-in-out'}).onfinish=()=>ghost.remove()}
 modal.close();$('stage').inert=false;$('panel').inert=false;$('lobby').hidden=true;redraw();playSong()}
 function homeScreen(){if($('lobby').hidden&&!calm())$('lobby').animate([{opacity:0,transform:'scale(1.04)'},{opacity:1,transform:'none'}],{duration:320,easing:'ease-out'});profileIcon();modal.close();$('stage').inert=true;$('panel').inert=true;$('lobby').hidden=false;$('enter').textContent=existed||historyList.length?'이어서 꾸미기  ›':'시작하기  ›';playSong()}
-function updates(){pop('리본 옷장 '+VERSION,'<ul class="news"><li><b>옷 그림을 새로 그렸어요</b>공주복, 원피스, 무대복, 상의, 치마, 바지, 겉옷이 모두 또렷해졌어요.</li><li><b>팔과 손도 그림으로 바뀌었어요</b>가방과 마법봉을 꼭 쥐어요.</li><li><b>배경도 새로워졌어요</b>30곳의 배경을 모두 선명한 그림으로 바꿨어요.</li></ul><div class="line"><button onclick="help()">사용법 보기</button></div>')}
+function updates(){pop('리본 옷장 '+VERSION,'<ul class="news"><li><b>첫 화면이 새로워졌어요</b>제목과 로딩 화면, 앱 아이콘을 새로 만들었어요.</li><li><b>옷장 고르기가 새로워졌어요</b>세 옷장을 예쁜 그림을 보고 골라요.</li><li><b>머리와 신발도 새 그림이에요</b>머리 20가지, 머리핀 20가지, 신발과 부츠 40켤레를 모두 바꿨어요.</li></ul><div class="line"><button onclick="help()">사용법 보기</button></div>')}
 function profileCard(){
 let list=[...(s.suit?[s.suit]:['tops',s.bottom]),'coats','heads','hats','glass',s.boots>=0?'boots':'shoes','socks','tights',...jewelKeys].filter(k=>s[k]>=0)
 pop('내 캐릭터','<div class="profileCard"><canvas id="myImage" width="500" height="720"></canvas><div><strong>'+names[theme]+'</strong><p>착용한 아이템 '+list.length+'개</p><div class="profileList">'+list.map(k=>'<button data-part="'+k+'"><canvas></canvas><span>'+itemTitle(k,s[k])+'</span></button>').join('')+'</div></div></div><div class="line"><button onclick="play()">이어서 꾸미기</button><button onclick="play();photo()">사진 찍기</button><button onclick="play();saveLook()">코디 저장</button></div>')
 render($('myImage'),s);for(let b of modal.querySelectorAll('[data-part]')){let k=b.dataset.part;preview(b.firstChild,k,s[k]);b.onclick=()=>{play();favoritesOnly=false;go(k)}}}
 function profileIcon(){
-let icon=$('profileIcon');if(!icon)return
+let icon=$('profileIcon');if(!icon)return;$('profileTheme').textContent=names[theme]
 withArt(needs(s,false),()=>{let keep=ctx;ctx=icon.getContext('2d');ctx.clearRect(0,0,160,160)
 at(80,106,0,()=>portrait(s),.65,.65);ctx=keep})}
 
@@ -578,11 +579,11 @@ function wearSample(i,style){play();snapshot();setItem(s,'bonnet',i);if(s.adjust
 
 function readyHome(){homeScreen();if(previewMode)$('version').textContent='v'+VERSION+' · 시험판';else $('version').textContent='v'+VERSION;
 document.body.classList.toggle('quiet',!!prefs.quiet||!!prefs.light)
-$('bow').innerHTML=art(12)
+$('bow').innerHTML='<i></i>'.repeat(9)
 $('enter').disabled=false;$('enter').textContent='이어서 꾸미기  ›'
 if(!existed)$('enter').textContent='시작하기  ›'
 soundButton();fullButton();$('profileBtn').hidden=$('homeActions').hidden=$('homeTools').hidden=false
-$('homeActions').innerHTML=[['themes',0,'테마 선택'],['album',7,'코디 앨범'],['activity',13,'놀이방'],['finder',15,'내 옷장']].map(([fn,n,title])=>'<button onclick="'+fn+'()">'+art(n)+title+'</button>').join('')
+$('homeActions').innerHTML=[['themes',0,'옷장 고르기'],['album',7,'코디 앨범'],['activity',13,'놀이방'],['finder',15,'내 옷장']].map(([fn,n,title])=>'<button onclick="'+fn+'()">'+art(n)+title+'</button>').join('')
 }
 function myCloset(){play();favoritesOnly=false;go(s.suit||'tops')}
 function help(){pop('이렇게 꾸며요','<p>원하는 옷을 누르면 바로 갈아입어요. 하트를 누르면 즐겨찾기에 모여요.</p><p>두 손가락으로 캐릭터를 확대하고 한 손가락으로 옮겨 보세요. 컴퓨터에서는 마우스 휠로 확대해요. 얼굴이나 신발을 톡 누르면 해당 옷장이 열려요.</p><p>옷 목록을 옆으로 밀면 다음 옷장으로 넘어가요.</p><p>안경, 겉옷, 머리 장식은 한 번 더 누르면 벗을 수 있어요. 아래의 코디 저장을 누르면 앨범에서 다시 만날 수 있어요.</p>')}
@@ -798,7 +799,7 @@ for(let b of $('grid').querySelectorAll('.item')){let chosen=+b.dataset.i===pick
 }
 function refresh(){$('edits')?.remove();dyeing=null;
 document.body.style.setProperty('--ink',inks[theme]);document.body.style.setProperty('--light',['#ffe4e5','#f2dff8','#ffdeed'][theme])
-$('title').textContent=names[theme]
+$('title').innerHTML=themeMark(theme)+'<span><small>옷장 바꾸기</small><b>'+names[theme]+'</b></span>';$('title').setAttribute('aria-label',names[theme]+', 옷장 바꾸기')
 $('home').innerHTML=art(11);$('photo').innerHTML=art(8);$('back').innerHTML=art(9)+'이전'
 $('favorites').innerHTML=heart+'즐겨찾기';$('favorites').classList.toggle('active',favoritesOnly);$('favorites').setAttribute('aria-pressed',favoritesOnly)
 $('barIcon').innerHTML=art(12);$('category').textContent=labels[cat]
@@ -913,10 +914,11 @@ modal.addEventListener('close',()=>setTimeout(guardBack))
 guardBack()
 function pop(title,body){modal.scrollTop=0;modal.innerHTML='<h2>'+title+'</h2>'+body+'<div class="pop"><button aria-label="닫기" onclick="modal.close()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6L18 18M18 6L6 18"/></svg></button></div>';if(!modal.open){modal.tabIndex=-1;modal.showModal();modal.focus({preventScroll:true})}modal.setAttribute('aria-label',title);modal.scrollTop=0}
 function resetLook(){editing=-1;favoritesOnly=false;snapshot();cat=dresses[theme];swap(fresh(theme));modal.close()}
+const themeMark=i=>'<img class="themeMark" alt="" draggable="false" src="art/theme-'+i+'.webp">'
+const arrow='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5L16 12L9 19"/></svg>'
 function themes(){
-pop('리본 옷장','<div id="themes">'+names.map((n,i)=>'<button onclick="changeTheme('+i+')"><canvas width="320" height="420"></canvas>'+n+'</button>').join('')+'</div><div class="pop"><button onclick="album()">저장한 코디</button></div>')
-$('themes').querySelectorAll('canvas').forEach((cv,i)=>render(cv,looks[i]))
-}
+pop('어디에서 꾸밀까요?','<button class="pickTop back" onclick="modal.close()" aria-label="뒤로"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4M11 5L4 12L11 19"/></svg></button><div class="pickTop right"><button onclick="album()" aria-label="저장한 코디">'+art(7)+'</button><button class="soundBtn" onclick="toggleSound()"></button></div><div id="picker">'+names.map((n,i)=>'<button class="themeCard t'+i+'"'+(i===theme?' aria-current="true"':'')+' onclick="changeTheme('+i+')"><span class="shot"><img src="art/v4/pick'+i+'.webp" alt="" draggable="false"></span>'+(i===theme?'<em>꾸미는 중</em>':'')+'<span class="goTheme"><b>'+n+'</b>'+arrow+'</span></button>').join('')+'</div>')
+soundButton()}
 function changeTheme(t){sfx('theme');editing=-1;play();softCut=true;undoForward=[];zoomK=1;panX=panY=0;lens='auto';favoritesOnly=false;theme=t;historyList=[];cat=looks[t].suit||'tops';swap(looks[t]);modal.close();playSong()}
 let camera={shape:0,cut:false,size:1440,frame:0,stamps:[],stamp:13}
 function photo(){let c=camera
@@ -1579,7 +1581,23 @@ if(usedBackup)note(existed?'예비 저장본에서 복원했어요.':'저장 파
 if(existed){let result=recoverWardrobe({looks,book});if(result.errors){try{localStorage[previewMode?'ribbonRescueDev':'ribbonRescue']=JSON.stringify({looks,book,theme})}catch{}note('읽을 수 없는 코디 '+result.errors+'개를 제외하고 불러왔어요.')}
 looks=result.outfits;book=result.album;s=looks[theme];cat=s.suit||'tops'}
 $('enter').textContent='옷장 준비 중…'
-stampImgs=await Promise.all([14,13,12,0].map(i=>decode(pictures[i])))
-await Promise.all(needs(s).map(fetchArt))
-refresh();readyHome();blinkNext();installOffline();new ResizeObserver(redraw).observe($('stage'));window.ready=true;restInBackground();if(new URLSearchParams(location.search).get('review')==='hats')tryHats()}
-boot().catch(e=>{$('enter').disabled=false;$('enter').textContent='다시 불러오기';$('enter').onclick=()=>location.reload();note('불러오기 오류 '+e.message);console.error(e)})
+// 첫 화면 그림까지 받고 여는데, 그것이 늦으면 기다리지 않습니다
+let cover=decode(ART+(innerWidth/innerHeight>1.1?'cover':'portrait')+'.webp').catch(()=>{}),jobs=[14,13,12,0].map(i=>decode(pictures[i])),arts=needs(s).map(fetchArt)
+loadingSteps([...jobs,...arts,cover])
+stampImgs=await Promise.all(jobs)
+await Promise.all(arts)
+await Promise.race([cover,new Promise(r=>setTimeout(r,2500))])
+refresh();readyHome();openCloset();blinkNext();installOffline();new ResizeObserver(redraw).observe($('stage'));window.ready=true;restInBackground();if(new URLSearchParams(location.search).get('review')==='hats')tryHats()}
+// 시작 로딩 화면: 실제로 받은 그림 수만큼 막대가 찹니다
+const loadTips=['옷을 누르면 바로 갈아입어요','머리와 얼굴도 마음대로 바꿔 보세요','마음에 드는 옷은 하트로 모아 두세요','두 손가락으로 캐릭터를 크게 볼 수 있어요','코디 저장을 누르면 앨범에 담겨요','색상표로 나만의 색을 만들 수 있어요']
+function loadingSteps(list){
+if(!$('loading'))return
+$('loadTip').textContent=loadTips[Math.random()*loadTips.length|0]
+let n=0,step=()=>{let box=$('loadFill');if(!box)return;let part=Math.round(++n/list.length*100);box.style.width=Math.max(7,part)+'%';$('loadNum').textContent=part+'%';$('loadWord').textContent=part>=100?'다 됐어요':part>60?'예쁜 옷을 꺼내고 있어요':'옷장을 열고 있어요'}
+for(let job of list)Promise.resolve(job).then(step,step)}
+function openCloset(){
+let box=$('loading');if(!box)return
+box.inert=true;if(calm()){box.remove();return}
+box.style.pointerEvents='none';box.animate([{opacity:1},{opacity:0}],{duration:420,easing:'ease-in-out',fill:'forwards'}).onfinish=()=>box.remove()
+setTimeout(()=>box.remove(),700)}
+boot().catch(e=>{$('loading')?.remove();$('enter').disabled=false;$('enter').textContent='다시 불러오기';$('enter').onclick=()=>location.reload();note('불러오기 오류 '+e.message);console.error(e)})

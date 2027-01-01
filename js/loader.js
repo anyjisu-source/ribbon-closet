@@ -1,12 +1,13 @@
 // 그림 불러오기: 화면에 필요한 그림을 먼저, 나머지는 조용히 나중에 받습니다.
 // 그림을 교체할 때는 art/v4 안의 같은 이름 파일을 바꾸고 폴더 이름(v5 …)과 ART를 함께 올리세요.
-const ART='art/v4/',ART_SCALE=3
+const ART='art/v4/',ART_SCALE=3,HEAD_SCALE=4,HEAD_PAD=8
 const artUrl=path=>ART+path+'.webp'
 const allArt=[]
 // 새로 그린 그림은 다른 이름으로 넣어, 이미 설치한 기기에서도 새 그림이 보이게 합니다
 // 아래 폴더는 전부 새 그림(번호 뒤에 b)입니다. 한 장만 다시 바꿀 때는 이 목록 대신 파일 이름 규칙을 따로 두세요
-const redrawn=new Set(['day','gown','idol','tops','skirts','pants','coats','room','roomthumb'])
-function lazyArt(path){if(redrawn.has(path.split('/')[0]))path+='b';let im=new Image();im.path=path;im.ok=false;allArt.push(im);return im}
+const redrawn=new Set(['day','gown','idol','tops','skirts','pants','coats','room','roomthumb','hats','shoes','boots'])
+// 머리는 0~19번만 b. 20~29번은 처음부터 새 원화라 그대로입니다
+function lazyArt(path){let [folder,n]=path.split('/');if(redrawn.has(folder)||folder==='heads'&&+n<20)path+='b';let im=new Image();im.path=path;im.ok=false;allArt.push(im);return im}
 const artSet=(folder,n)=>Array.from({length:n},(_,i)=>lazyArt(folder+'/'+i))
 const img={room:artSet('room',30),roomThumb:artSet('roomthumb',30)}
 for(let k of ['heads','day','gown','idol','tops','skirts','pants','coats','hats','shoes','frames'])img[k]=artSet(k,k==='heads'||k==='frames'?30:20)
