@@ -13,6 +13,7 @@ const img={room:artSet('room',30),roomThumb:artSet('roomthumb',30)}
 for(let k of ['heads','day','gown','idol','tops','skirts','pants','coats','hats','shoes','frames'])img[k]=artSet(k,k==='heads'||k==='frames'?30:20)
 img.headback=Array.from({length:10},(_,i)=>lazyArt('headback/'+(i+20)))
 for(let i=0;i<3;i++){
+ img.shoes.push(lazyArt('runway-shoe'+i))
  let locks=lazyArt('couture'+(i+3))
  img.heads.push(locks);img.headback.push(locks)
  img[['day','gown','idol'][i]].push(lazyArt('couture'+i))
