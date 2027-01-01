@@ -4,6 +4,7 @@
 //   테이프 tape:2:0         무늬:색
 //   글자  say:0:1:안녕!     말풍선 모양:색:글자
 //   메달  medal:3           코디 미션 선물
+//   동물  zoo:2             출석 선물
 // 사진에 저장되는 이름이라 도형 이름과 번호 순서는 바꾸지 말고 뒤에 덧붙이세요
 const inkSet=['#ff7fa6','#ee4d78','#ffa05a','#ffd04a','#79cd8c','#67b4ee','#a688e6','#5d4651','#ffffff']
 const fxShapes=['heart','hearts','star','stars','sparkle','sparkles','flower','daisy','tulip','clover','cloud','rainbow','moon','sun','bolt','note','crown','gem','balloon','lips','paw','candy','arrow','burst']
@@ -11,7 +12,7 @@ const fxNames2='하트,두 하트,별,별 셋,반짝,반짝반짝,꽃,데이지,
 const sayWords=['안녕!','좋아!','최고!','사랑해','고마워','생일 축하해','오늘의 주인공','짱!','두근두근','반짝반짝','예쁘다!','찰칵!','행복해','쿨쿨','배고파','우리 우정 영원히','신난다!','메롱']
 const sayShapes=['말풍선','구름','리본 띠','글자만','알약','팡팡']
 const tapeNames=['체크','물방울','줄무늬','하트','민무늬','꽃무늬']
-const stickerGroups=[['fx','하트·별'],['say','글자'],['tape','테이프'],['pet','동물'],['pin','리본·핀'],['prop','소품'],['bonnet','모자'],['purse','가방'],['wing','날개'],['icon','스티커북'],['medal','메달']]
+const stickerGroups=[['fx','하트·별'],['say','글자'],['tape','테이프'],['pet','동물'],['pin','리본·핀'],['prop','소품'],['bonnet','모자'],['purse','가방'],['wing','날개'],['icon','스티커북'],['medal','메달'],['zoo','모자 동물']]
 const stickerArtOf=kind=>({pet:pets,prop:furnishings,pin:img.hats,bonnet:bonnets,purse:purses,wing:wingImages})[kind]
 const starPath=(r,q=.46,n=5)=>{let d='';for(let i=0;i<n*2;i++){let a=i*Math.PI/n-Math.PI/2,k=i%2?r*q:r;d+=(i?'L':'M')+(Math.cos(a)*k).toFixed(2)+' '+(Math.sin(a)*k).toFixed(2)}return d+'Z'}
 const heartPath='M0 40C-62 0 -42 -50 0 -22C42 -50 62 0 0 40Z',twinklePath='M0 -46Q5 -5 46 0Q5 5 0 46Q-5 5 -46 0Q-5 -5 0 -46Z'
@@ -83,18 +84,24 @@ let k=Math.min(148/im.width,148/im.height);g.drawImage(im,-im.width*k/2,-18-im.h
 g.fillStyle='#fffdf0';for(let[x,y,r]of[[-78,-84,15],[84,-66,11],[72,40,13]]){g.save();g.translate(x,y);g.scale(r/46,r/46);g.fill(new Path2D(twinklePath));g.restore()}}
 // 미션 9번부터 차례로 받는 메달 [그림 종류, 번호, 바탕색, 이름]
 const medalArt=[['pet',19,'#7cc0ee','비 오는 날 오리'],['bonnet',19,'#8cb8f0','첫눈 털모자'],['pet',17,'#b9a0f0','별똥별 유니콘'],['pet',13,'#f0a35c','단풍 다람쥐'],['pet',6,'#8fd8d2','비눗방울 강아지'],['purse',14,'#ff8fb0','하트 가방'],['pet',8,'#ffb3c8','꽃잎 토끼'],['bonnet',24,'#c79a6a','탐정 모자'],['prop',7,'#f59ab8','염색 재봉틀'],['bonnet',7,'#86b97c','마법사 모자'],['prop',12,'#f0aa62','노을 마이크'],['pet',18,'#8fb6ee','동물 친구 용'],['prop',17,'#f3b6c8','발레 오르골'],['pet',14,'#e8c08a','졸린 고슴도치'],['pin',9,'#c58ae0','공주 왕관']]
+// 출석 선물: 모자를 쓴 동물 [동물, 모자, 모자 가운데(0~1), 모자 아래 끝(0~1), 모자 너비(0~1), 기울기, 이름]
+const zooArt=[[6,2,.47,.2,.62,-.06,'선장 코기'],[1,24,.47,.19,.66,-.08,'탐정 고양이'],[12,23,.5,.2,.62,-.06,'산타 곰돌이'],[3,18,.45,.18,.6,-.1,'요리사 고양이'],[15,13,.48,.16,.5,-.06,'신사 판다'],[7,29,.4,.17,.4,-.1,'생일 포메라니안'],[16,7,.4,.2,.56,-.12,'마법사 여우'],[9,0,.38,.16,.62,-.08,'소풍 토끼'],[4,3,.45,.14,.56,-.1,'화가 푸들'],[13,26,.36,.22,.5,-.08,'호박 다람쥐'],[18,27,.44,.24,.46,-.06,'경찰 아기 용'],[8,11,.42,.34,.62,-.1,'버섯 토끼'],[0,20,.38,.24,.62,-.06,'토끼 모자 고양이'],[5,21,.42,.14,.44,-.08,'행진하는 강아지']]
+function drawZoo(g,n,im,hat){
+let [,,cx,cy,hw,r]=zooArt[n],k=250/Math.max(im.width,im.height),w=im.width*k,h=im.height*k,z=hw*w/hat.width,top=Math.max(0,hat.height*z-cy*h)
+g.translate(0,top/2);g.drawImage(im,-w/2,-h/2,w,h);g.save();g.translate(-w/2+cx*w,-h/2+cy*h);g.rotate(r);g.shadowColor='#5a2a2a70';g.shadowBlur=5;g.shadowOffsetY=3;g.drawImage(hat,-hat.width*z/2,-hat.height*z,hat.width*z,hat.height*z);g.restore()}
 // 스티커 한 장을 흰 테두리까지 그려 둔 그림. 안쪽 내용의 긴 변이 300칸, 둘레 여백이 30칸입니다
 const stickerCache=new Map()
 function stickerSource(id){
 let [kind,a]=id.split(':');if(kind==='medal')return stickerArtOf(medalArt[a][0])[medalArt[a][1]]
 if(kind==='icon')return null
+if(kind==='zoo')return pets[zooArt[a][0]]
 return stickerArtOf(kind)?.[a]||null}
 function stickerNow(id){return stickerCache.get(id)?.sprite||null}
 function loadSticker(id){
 let old=stickerCache.get(id);if(old){stickerCache.delete(id);stickerCache.set(id,old);return old.job}
 let entry={sprite:null},[kind,a,b,...rest]=id.split(':')
 entry.job=(async()=>{
-let im=stickerSource(id);if(im)await fetchArt(im);if(kind==='icon')im=await decode(pictures[a]);if(kind==='say')await document.fonts?.load?.(sayFont,rest.join(':')).catch(()=>{})
+let im=stickerSource(id);if(im)await fetchArt(im);if(kind==='icon')im=await decode(pictures[a]);if(kind==='zoo')await fetchArt(bonnets[zooArt[a][1]]);if(kind==='say')await document.fonts?.load?.(sayFont,rest.join(':')).catch(()=>{})
 return entry.sprite=makeSticker(kind,a,b,rest.join(':'),im)})().catch(e=>{stickerCache.delete(id);throw e})
 stickerCache.set(id,entry);if(stickerCache.size>90)stickerCache.delete(stickerCache.keys().next().value)
 return entry.job}
@@ -103,6 +110,7 @@ let w=300,h=300,draw
 if(kind==='fx')draw=g=>{g.scale(3,3);drawFx(g,a,inkSet[b])}
 else if(kind==='tape'){h=84;draw=g=>drawTape(g,+a,inkSet[b])}
 else if(kind==='say'){let p=sayParts(+a,inkSet[b],text);[w,h,draw]=p}
+else if(kind==='zoo')draw=g=>drawZoo(g,+a,im,bonnets[zooArt[a][1]])
 else if(kind==='medal')draw=g=>drawMedal(g,+a,im)
 else{let k=300/Math.max(im.width,im.height);w=im.width*k;h=im.height*k;draw=g=>g.drawImage(im,-w/2,-h/2,w,h)}
 let pad=30,W=Math.ceil(w+pad*2),H=Math.ceil(h+pad*2),sheet=()=>{let c=document.createElement('canvas');c.width=W;c.height=H;return c}
@@ -120,5 +128,6 @@ if(group==='tape')return tapeNames.map((n,i)=>['tape:'+i+':'+color,n+' 테이프
 if(group==='say')return sayWords.map((n,i)=>['say:'+i%sayShapes.length+':'+(color||[0,5,2,1,6,4][i%6])+':'+n,n])
 if(group==='icon')return pictures.map((v,i)=>['icon:'+i,'스티커북 '+(i+1),journal.badges.includes(i)||[0,3,12,13,14].includes(i)?'':'출석 선물이나 미션으로 모아요'])
 if(group==='medal')return medalArt.map((v,i)=>['medal:'+i,v[3]+' 메달',journal.done.includes(9+i)?'':'미션 '+MISSIONS[9+i][0]+'에서 받아요'])
+if(group==='zoo')return zooArt.map((v,i)=>['zoo:'+i,v[6],journal.days.length>=visitDay('zoo:'+i)?'':'출석 '+visitDay('zoo:'+i)+'일째 선물이에요'])
 let titles={prop:furnitureNames,pin:itemNames.hats}
 return stickerArtOf(group).map((v,i)=>[group+':'+i,titles[group]?.[i]||itemNames[group==='purse'?'bag':group]?.[i]||stickerGroups.find(v=>v[0]===group)[1]+' '+(i+1)])}

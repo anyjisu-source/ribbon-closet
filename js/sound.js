@@ -34,7 +34,7 @@ async function loadFx(){for(let k of fxNames)try{fxBuffers[k]=await songBuffer(k
 async function songBuffer(name){
 let res=await fetch(songUrl(name));if(!res.ok)throw Error('song')
 let data=await res.arrayBuffer();return new Promise((ok,no)=>audio.decodeAudioData(data,ok,no))}
-function wantedSong(){return $('lobby').hidden?songNames[theme]:'lobby'}
+function wantedSong(){return show?'stage':$('lobby').hidden?songNames[theme]:'lobby'}
 async function playSong(){
 if(!audio)return
 let name=volumeOf('music')>0?wantedSong():'';if(name===songNow)return

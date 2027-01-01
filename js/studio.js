@@ -11,10 +11,11 @@ const shotTones=['원래','화사','따뜻','시원','분홍','필름','흑백',
 const backdrops=[['분홍','#ffb9cb'],['하늘','#a9d8f5'],['크림','#ffe9c4'],['보라','#cdb9f2'],['민트','#b5e6d3'],['빨강','#d9485f'],['남색','#4d5a94'],['하양','#f6f2f0']]
 // 액자와 네컷 종이. [이름, 바탕색, 무늬, 무늬색, 잠금]. 잠금은 숫자면 도감 벌 수, 글자면 그 옷장의 20벌. 순서는 바꾸지 않습니다
 const PAPERS=[['없음','#ffffff'],['딸기','#f998a9'],['라벤더','#b38acb'],['골드','#e3bf75'],['하양','#fffdf8'],['까망','#2f2a35'],['딸기 체크','#fff6f4','check','#f7a3b2'],['하늘 체크','#f6fbff','check','#9fcdf0'],['물방울','#ffc6d4','dots','#ffffff'],['민트 줄무늬','#f3fffa','stripe','#a5dfca'],['하트','#ffe3ea','hearts','#ff9db7'],['구름','#bfe3fa','cloud','#ffffff'],['레몬 꽃','#fff3bf','flower','#ffffff'],
-['별밤','#39386e','stars','#ffe28a',10],['꽃밭','#d8f0cf','flower','#ff9db7',20],['무지개','#ffffff','rainbow','#ffffff',30],['레이스','#f3c1cd','lace','#fffdf8',40],['금빛 왕관','#fff0c9','crown','#e2ab3f',50],['보석 가득','#e6dcff','gem','#a688e6',60],['딸기 옷장','#ffe1e1','mark0','#fff','day'],['달빛 드레스룸','#eadcfb','mark1','#fff','gown'],['아이돌 무대','#ffd9ea','mark2','#fff','idol']]
+['별밤','#39386e','stars','#ffe28a',10],['꽃밭','#d8f0cf','flower','#ff9db7',20],['무지개','#ffffff','rainbow','#ffffff',30],['레이스','#f3c1cd','lace','#fffdf8',40],['금빛 왕관','#fff0c9','crown','#e2ab3f',50],['보석 가득','#e6dcff','gem','#a688e6',60],['딸기 옷장','#ffe1e1','mark0','#fff','day'],['달빛 드레스룸','#eadcfb','mark1','#fff','gown'],['아이돌 무대','#ffd9ea','mark2','#fff','idol'],
+['솜사탕','#ffe3f2','cloud','#ffffff','v7'],['딸기우유','#ffd3db','dots','#fff6f0','v15'],['보랏빛 하트','#6a5596','hearts','#ffb3cf','v22'],['황금 별','#fff1c9','stars','#e8b23a','v30']]
 const setCount=k=>journal.discovered.filter(n=>Math.floor(n/20)===dresses.indexOf(k)).length
-const paperOpen=i=>{let need=PAPERS[i][4];return need===undefined||(typeof need==='number'?journal.discovered.length>=need:setCount(need)>=20)}
-const paperHint=i=>typeof PAPERS[i][4]==='number'?'도감 '+PAPERS[i][4]+'벌':labels[PAPERS[i][4]]+' 20벌'
+const paperOpen=i=>{let need=PAPERS[i][4];return need===undefined||(/^v/.test(need)?journal.days.length>=+need.slice(1):typeof need==='number'?journal.discovered.length>=need:setCount(need)>=20)}
+const paperHint=i=>/^v/.test(PAPERS[i][4])?'출석 '+PAPERS[i][4].slice(1)+'일':typeof PAPERS[i][4]==='number'?'도감 '+PAPERS[i][4]+'벌':labels[PAPERS[i][4]]+' 20벌'
 const markImages={}
 function paintPaper(g,w,h,id,u=Math.min(w,h)/900){
 let [,base,kind,c]=PAPERS[id];g.save();g.fillStyle=base;g.fillRect(0,0,w,h)
@@ -222,7 +223,7 @@ body.innerHTML='<div class="stickTools" id="stickTools">'+[['small','작게'],['
 fillStickers()
 $('sayText').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('studioBody').querySelector('[data-act=say]').click()}}}
 if(tab==='paper'){
-body.innerHTML=strip(photoBox.mode?'종이':'액자',PAPERS.map((v,i)=>photoBox.mode&&!i?'':pageBtn('paper',i,'<canvas width="120" height="120" data-sheet="'+i+'"></canvas><small>'+v[0]+'</small>'+(paperOpen(i)?'':'<em>'+paperHint(i)+'</em>'),'pic'+(paperOpen(i)?'':' locked'))).join(''),'grid')+'<h3>사진 글</h3><div class="line"><input id="captionText" maxlength="18" placeholder="사진에 넣을 글" aria-label="사진에 넣을 글" value="'+esc(p.caption)+'"></div>'+strip('날짜',pageBtn('date',true,'넣기')+pageBtn('date',false,'빼기'),'wrap')+(photoBox.cut&&!photoBox.mode?'<p>투명 배경에는 액자가 붙지 않아요.</p>':'')+'<p>잠긴 액자는 코디 도감을 모으면 열려요. 지금 '+journal.discovered.length+'벌을 모았어요.</p>'
+body.innerHTML=strip(photoBox.mode?'종이':'액자',PAPERS.map((v,i)=>photoBox.mode&&!i?'':pageBtn('paper',i,'<canvas width="120" height="120" data-sheet="'+i+'"></canvas><small>'+v[0]+'</small>'+(paperOpen(i)?'':'<em>'+paperHint(i)+'</em>'),'pic'+(paperOpen(i)?'':' locked'))).join(''),'grid')+'<h3>사진 글</h3><div class="line"><input id="captionText" maxlength="18" placeholder="사진에 넣을 글" aria-label="사진에 넣을 글" value="'+esc(p.caption)+'"></div>'+strip('날짜',pageBtn('date',true,'넣기')+pageBtn('date',false,'빼기'),'wrap')+(photoBox.cut&&!photoBox.mode?'<p>투명 배경에는 액자가 붙지 않아요.</p>':'')+'<p>잠긴 액자는 코디 도감을 모으거나 출석하면 열려요. 지금 '+journal.discovered.length+'벌을 모았어요.</p>'
 body.querySelectorAll('[data-sheet]').forEach(async cv=>{let i=+cv.dataset.sheet;await paperReady(i);let g=cv.getContext('2d');if(i)paintPaper(g,120,120,i,.34);g.fillStyle='#ffffffd9';g.beginPath();g.roundRect(24,20,72,i?70:80,7);g.fill();g.strokeStyle='#e9c3cd';g.lineWidth=2;if(!i)g.stroke();if(i===4){g.beginPath();g.roundRect(1,1,118,118,14);g.stroke()}})
 $('captionText').oninput=e=>{p.caption=e.target.value;clearTimeout(tmCaption);tmCaption=setTimeout(paintSnap,250)}}
 syncStudio()}
@@ -238,7 +239,7 @@ let box=$('stickGrid');if(!box)return
 stickList=stickersIn(photoBox.group,photoBox.color)
 if(photoBox.group==='say')stickList=stickList.map(([id,n],i)=>['say:'+(photoBox.sayShape<0?i%sayShapes.length:photoBox.sayShape)+':'+photoBox.color+':'+n,n])
 box.className='stickGrid '+photoBox.group
-box.innerHTML=stickList.map(([id,n,lock],i)=>{let im=stickerSource(id),drawn=!im||id.startsWith('medal');return '<button data-stick="'+i+'" title="'+esc(lock||n)+'" aria-label="'+esc(n)+(lock?' (잠김)':'')+'"'+(lock?' class="locked"':'')+'>'+(id.startsWith('icon')?'<img alt="" loading="lazy" src="'+pictures[id.split(':')[1]]+'">':drawn?'<canvas data-i="'+i+'"></canvas>':'<img alt="" loading="lazy" src="'+artUrl(im.path)+'">')+(lock?'<em>?</em>':'')+'</button>'}).join('')
+box.innerHTML=stickList.map(([id,n,lock],i)=>{let im=stickerSource(id),drawn=!im||/^(medal|zoo)/.test(id);return '<button data-stick="'+i+'" title="'+esc(lock||n)+'" aria-label="'+esc(n)+(lock?' (잠김)':'')+'"'+(lock?' class="locked"':'')+'>'+(id.startsWith('icon')?'<img alt="" loading="lazy" src="'+pictures[id.split(':')[1]]+'">':drawn?'<canvas data-i="'+i+'"></canvas>':'<img alt="" loading="lazy" src="'+artUrl(im.path)+'">')+(lock?'<em>?</em>':'')+'</button>'}).join('')
 box.querySelectorAll('canvas').forEach(async cv=>{let im=await loadSticker(stickList[+cv.dataset.i][0]).catch(()=>null);if(!im||!cv.isConnected)return;let k=Math.min(1,220/Math.max(im.width,im.height));cv.width=im.width*k;cv.height=im.height*k;let g=cv.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(im,0,0,cv.width,cv.height)})}
 function syncStudio(){
 let body=$('studioBody');if(!body)return
@@ -258,7 +259,7 @@ function studioClick(e){
 let b=e.target.closest('button');if(!b)return
 let d=b.dataset,p=studioPage(),shot=studioShot()
 if(d.set){shot[d.set]=JSON.parse(d.v);if(d.set==='view')Object.assign(shot,{dx:0,dy:0,zoom:100})}
-else if(d.page){let v=JSON.parse(d.v);if(d.page==='paper'&&!paperOpen(v))return note('코디 도감에서 '+paperHint(v)+'을 모으면 열려요')
+else if(d.page){let v=JSON.parse(d.v);if(d.page==='paper'&&!paperOpen(v))return note(/^출석/.test(paperHint(v))?paperHint(v)+'째 선물이에요':'코디 도감에서 '+paperHint(v)+'을 모으면 열려요')
 if(d.page in photoBox)photoBox[d.page]=v;else p[d.page]=v
 if(d.page==='mode'){photoBox.focus=-1;photoBox.pick=0;photoBox.sel=-1;studioSide()}}
 else if(d.look){let n=+d.look,o=n?book[n-1]:null;shot.look=o?clone(o):null;shot.lookName=o?b.textContent:'';drawFaces()}
