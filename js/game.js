@@ -301,14 +301,48 @@ function studioLocks(g,im,j,S,front){
  }}
  g.putImageData(frame,0,0)
 }
+// 각 원화의 눈 중심, 가로 및 세로 배율, 아래쪽 길이
+const silkFit=[
+[73,83,1.63,1.73,2.75],[225,83,1.77,1.73,2.15],[376,82,1.75,1.95,2.4],
+[75,86,1.84,1.71,3.26],[225,81,1.92,1.81,2.35],[372,85,1.92,1.8,3.28],
+[80,84,2,1.7,2.5],[225,82,1.92,1.77,2.89],[370,82,1.89,1.77,2.75],
+[74,86,1.92,1.95,2.33],[224,89,1.89,1.73,2.1],[373,84,1.88,1.81,3],
+[75,82,1.78,1.77,2.15],[225,80,1.78,1.84,2.16],[375,81,1.79,1.84,2.85],
+[76,86,1.87,1.83,2.38],[226,85,1.95,1.84,2.4],[376,86,1.84,1.85,2.42],
+[76,84,1.92,1.87,2.5],[225,83,1.9,1.71,2.47],[374,72,2.19,1.92,2.46],
+[73,71,2.33,1.93,2.47],[224,75,2.06,1.8,2.74],[377,79,2.01,1.76,2.13],
+[74,84,1.94,1.92,2.4],[225,84,1.96,1.81,3.25],[375,85,1.91,1.97,2.49],
+[74,82,1.82,1.8,2.19],[228,81,1.85,1.75,2.87],[376,71,1.91,2.2,2.18]]
+function paintSilk(g,i,S,front){
+ let im=freshPage(i),[cx,cy,sx,sy,tail]=silkFit[i],w=g.canvas.width,h=g.canvas.height
+ let cuts=[[0,146,298,450],[0,150,302,450],[0,152,296,450],[0,149,294,450],[0,145,302,450],[0,150,299,450],[0,150,303,450],[0,145,296,450],[0,149,296,450],[0,152,300,450]][Math.floor(i/3)]
+ let l=cuts[i%3],r=cuts[i%3+1],q=im.naturalWidth/450
+ for(let [a,b,k] of [[0,cy,sy],[cy,150,tail]])g.drawImage(im,l*q,a*q,(r-l)*q,(b-a)*q,(160+(l-cx)*sx)*S,(160+(a-cy)*k)*S,(r-l)*sx*S,(b-a)*k*S)
+ let frame=g.getImageData(0,0,w,h),v=frame.data
+ for(let y=0;y<h;y++){
+ let dy=y/S-160
+ for(let x=0,p=4*y*w;x<w;x++,p+=4){
+ let u=Math.abs(x/S-160),a=v[p+3]/255*clamp((251-Math.min(v[p],v[p+1],v[p+2]))/32)
+ if(front)a*=clamp(clamp((-dy-10)/10)+clamp((u-54)/8)*clamp((48-dy)/18))
+ else if(dy>-85&&dy<53&&u<72){
+ let inside=clamp((70-Math.hypot(u,(dy+27)*.96))/7)*clamp((dy+85)/6)
+ if(inside>a){v[p]=102;v[p+1]=47;v[p+2]=30;a=inside}
+ }
+ v[p+3]=255*a
+ }}
+ g.putImageData(frame,0,0)
+}
 function strands(o,front){
-let i=o.heads,layered=i>=20,im=layered&&!front?img.headback[i-20]:img.heads[i],h=colorOf(o,'heads')
-let treatment=o.hairPaint?.[i],rgb=validHex(treatment?.color)&&rgbOf(treatment.color),S=detail(),W=320*S,H=HAIR_H*S;return texture('hair'+[i,h,front,S,coutureCells[i]?.im.ok,fiberArt.ok,sheetReady(i),JSON.stringify(treatment)],W,H,g=>{
-let sheet=S===4&&!h&&!treatment&&hdStyles.get(i)
+let i=o.heads,renew=!!freshPage(i)?.ok,layered=i>=20||renew,im=layered&&!front?img.headback[i-20]:img.heads[i],h=colorOf(o,'heads')
+let treatment=o.hairPaint?.[i],rgb=validHex(treatment?.color)&&rgbOf(treatment.color),S=detail(),W=320*S,H=HAIR_H*S;return texture('hair'+[i,h,front,S,renew,coutureCells[i]?.im.ok,fiberArt.ok,sheetReady(i),JSON.stringify(treatment)],W,H,g=>{
+let sheet=!renew&&S===4&&!h&&!treatment&&hdStyles.get(i)
 if(sheet?.ok&&sheet.naturalWidth===2*W&&sheet.naturalHeight===H){g.drawImage(sheet,front?W:0,0,W,H,0,0,W,H);polishHair(g,i,S,false);if(front)stitchEnds(g,S,i);return}
 g.imageSmoothingQuality='high'
-if(i>=30)studioLocks(g,im,i-30,S,front);else if(layered)g.drawImage(im,0,0,W,H);else g.drawImage(im,(160+headSpot[i][0]-eyeX[i]-HEAD_PAD)*S,(160+headSpot[i][1]-eyeY[i]-HEAD_PAD)*S,im.width*S/HEAD_SCALE,im.height*S/HEAD_SCALE)
-let raw=[i,S,layered&&!front].join(),data
+if(renew){
+ paintSilk(g,i,S,front)
+ if(!h&&!treatment)return
+}else if(i>=30)studioLocks(g,im,i-30,S,front);else if(layered)g.drawImage(im,0,0,W,H);else g.drawImage(im,(160+headSpot[i][0]-eyeX[i]-HEAD_PAD)*S,(160+headSpot[i][1]-eyeY[i]-HEAD_PAD)*S,im.width*S/HEAD_SCALE,im.height*S/HEAD_SCALE)
+let raw=[i,S,renew,layered&&!front].join(),data
 if(rawHair.key===raw){data=rawHair.data;rawHair={}}else{data=g.getImageData(0,0,W,H);if(!layered)rawHair={key:raw,data:new ImageData(data.data.slice(),W,H)}}
 let v=data.data,skinAt=front&&!layered?skinArea(v,W,S):null
 let t=validHex(h)?rgbOf(h).map((v,j)=>.15+v/[148,88,64][j]):[[1,1,1],[1.48,1.62,1.29],[1.44,1,1.52],[1.19,.72,.79],[1.08,1,1.84],[.73,1.13,1.82],[.74,1.28,1.03],[.46,.57,.66]][h]
@@ -340,7 +374,7 @@ v[p+3]*=(1-a)*Math.max(side,bangs)*clamp((10-y)/9)
 let k=u<69?1:clamp((a-.04)*4);v[p]+=(94-v[p])*k;v[p+1]+=(48-v[p+1])*k;v[p+2]+=(33-v[p+2])*k
 }
 // 원화의 귀와 목 피부를 먼저 제거하고 tuckedHair에서 안쪽 머릿결을 복원합니다
-if(!front&&y>=3&&y<96&&u<90&&!keepsInside(i)){
+if(!renew&&!front&&y>=3&&y<96&&u<90&&!keepsInside(i)){
 let jaw=y<61?73*Math.sqrt(Math.max(0,1-((y-6)/55)**2)):0
 
 v[p+3]*=clamp((u-Math.min(69,y<6?69:jaw))*1.2+.5)
@@ -372,11 +406,11 @@ let color=base+relief*(.51+.49*clamp(base/100))+shine*(1-j*.055)*(.55+.45*clamp(
 v[p+j]=color>204?204+51*(color-204)/(color-153):color
 }
 }
-if(front&&i<30)finishFringe(data,S,i)
+if(!renew&&front&&i<30)finishFringe(data,S,i)
 g.putImageData(data,0,0)
-if(i<30)polishHair(g,i,S,h||treatment?.color)
-flyaways(g,data,S,i,front)
-if(front)stitchEnds(g,S,i)
+if(!renew&&i<30)polishHair(g,i,S,h||treatment?.color)
+if(!renew)flyaways(g,data,S,i,front)
+if(!renew&&front)stitchEnds(g,S,i)
 })
 }
 // 얼굴 윤곽의 오른쪽 폭을 높이별로 잽니다. faceLine과 같은 곡선을 씁니다
@@ -390,7 +424,7 @@ function tuckedHair(o){
 let base=strands(o,false)
 if(longHair(o))return base
 let W=base.width,H=base.height,S=W/320,vol=JSON.stringify(o.hairPaint?.[o.heads]||0)
-return texture('tuck'+[coutureCells[o.heads]?.im.ok,sheetReady(o.heads),o.heads,colorOf(o,'heads'),S,vol,o.shape,o.chinLength,o.chinWidth,o.cheekWidth,o.earX,o.earSize],W,H,g=>{
+return texture('tuck'+[freshPage(o.heads)?.ok,coutureCells[o.heads]?.im.ok,sheetReady(o.heads),o.heads,colorOf(o,'heads'),S,vol,o.shape,o.chinLength,o.chinWidth,o.cheekWidth,o.earX,o.earSize],W,H,g=>{
 let loose=[2,5,6,7,8,9,11,16,22,26,28,29].includes(o.heads),end=loose?40:56
 let jaw=jawWidths(o),pull=[],hv=(o.hairPaint?.[o.heads]?.vol||100)/100
 let rim=y=>y<6?69:Math.min(69,73*Math.sqrt(Math.max(0,1-((Math.min(y,56)-6)/55)**2)))
@@ -503,6 +537,7 @@ ctx.save();ctx.fillStyle='#fffdfa';ctx.fill(eyeOpening);ctx.clip(eyeOpening);sof
 // 눈동자와 반사광은 같은 좌표계에서 흰자 윤곽 안에만 그립니다.
 ctx.save();ctx.clip(eyeOpening)
 ctx.translate(d*(stagePaint||ctx.canvas===scene?lookDirection+idleGaze:0)+.6,-1.1)
+let z=(o.irisSize||100)/100;ctx.translate(35,0);ctx.scale(z,z);ctx.translate(-35,0)
 at(35,0,0,()=>ctx.drawImage(irisTexture(o),-15.65,-15.65,31.3,31.3),d,1)
 soft(36,-11,16,8,'#2c1110',.51)
 soft(34,9,10,4,'#ffdaa8',.19)
@@ -575,7 +610,8 @@ const mouths=[
 'M-10 1Q0 -2 10 1Q4 7 -4 5Z']
 function lips(o){
 let n=o.lip<0?o.expr:o.lip,p=mouths[n],color=o.lipColor?pink[o.lipColor-1]:o.make?pink[o.make]:'#e87865'
-at(0,29,0,()=>{
+at(0,29+(o.lipY||0),0,()=>{
+ctx.scale((o.lipWidth||100)/100,(o.lipHeight||100)/100)
 soft(0,2,16,8,color,.14)
 if(!p.endsWith('Z')){path(p,null,o.lipColor?blend(color,'#76233b',.35):'#9e4d3e',1.7);soft(0,5,5,1.4,'#fffaf0',(o.lipGloss??65)/100);return}
 let g=ctx.createLinearGradient(0,-5,0,9);g.addColorStop(0,blend(color,'#78252c',.62));g.addColorStop(.8,color)
@@ -792,9 +828,10 @@ at(w/2,zoom?h*.20:h*.134,0,()=>doll(o),scale,scale);sceneProps(o,w,h,true)
 }
 let undoForward=[],prefs={},lens='auto',zoomK=1,panX=0,panY=0,hold=new Map(),gesture=null,lockSet=new Set()
 try{prefs=JSON.parse(localStorage[previewMode?'ribbonDevPrefs':'ribbonPrefs']||'{}')||{}}catch{}
-const VERSION='8.1.0'
+const VERSION='8.2.0'
 function savePrefs(){if(!wiping)try{localStorage[previewMode?'ribbonDevPrefs':'ribbonPrefs']=JSON.stringify(prefs)}catch{}}
-function preference(key){prefs[key]=!prefOn(key);if(key==='light'){layers.clear();layers.bytes=0;dyed.clear();dyed.bytes=0}savePrefs();document.body.classList.toggle('quiet',!!prefs.quiet||!!prefs.light);settings();redraw()}
+function preference(key){prefs[key]=!prefOn(key);if(key==='classicHair'){layers.clear();layers.bytes=0;tabIcons={};refresh()}
+if(key==='light'){layers.clear();layers.bytes=0;dyed.clear();dyed.bytes=0}savePrefs();document.body.classList.toggle('quiet',!!prefs.quiet||!!prefs.light);settings();redraw()}
 function play(){
 if(!$('lobby').hidden&&!calm()){
 let ghost=$('lobby').cloneNode(true);ghost.querySelectorAll('#front8 canvas').forEach((c,i)=>c.getContext('2d').drawImage($('front8').querySelectorAll('canvas')[i],0,0));ghost.removeAttribute('id');ghost.classList.add('lobbyGhost');ghost.inert=true;ghost.setAttribute('aria-hidden','true');ghost.querySelectorAll('[id]').forEach(el=>{if(el.tagName!=='linearGradient'&&el.tagName!=='g')el.removeAttribute('id')})
@@ -802,7 +839,7 @@ document.querySelector('main').append(ghost);ghost.animate([{opacity:1,transform
 modal.close();$('stage').inert=false;$('panel').inert=false;$('lobby').hidden=true;redraw();playSong()}
 function homeScreen(){
 $('front8').querySelectorAll('canvas').forEach((cv,i)=>{render(cv,looks[i])});if($('lobby').hidden&&!calm())$('lobby').animate([{opacity:0,transform:'scale(1.04)'},{opacity:1,transform:'none'}],{duration:320,easing:'ease-out'});profileIcon();modal.close();$('stage').inert=true;$('panel').inert=true;$('lobby').hidden=false;$('enter').textContent=existed||historyList.length?'이어서 꾸미기  ›':'시작하기  ›';playSong()}
-function updates(){pop('리본 옷장 '+VERSION,'<ul class="news"><li><b>8.1 컬렉션 슈즈</b>새 구두와 운동화 세 켤레를 신어 보세요. 컬렉션에서 신발만 고를 수도 있어요.</li><li><b>8.0 리본 컬렉션</b>새 헤어와 의상을 만나 보세요. 컬렉션에서 세트로 입거나 헤어와 옷을 따로 고를 수 있어요.</li><li><b>7.0 머릿결과 표정</b>헤어 30종의 빛과 결을 다듬었어요. 바람을 켜고 머리끝과 눈빛을 살펴보세요.</li><li><b>옷감과 조명</b>배경 효과에서 아침과 저녁, 밤의 빛을 바꿔 보세요. 옷 주름과 보석에도 명암이 생겼어요.</li><li><b>코디 보관</b>저장본이 손상됐을 때 이전 기록도 확인해요.</li><li><b>리본 옷장 새 단장</b>돋보기로 아이템을 찾고, 옆 버튼으로 카드 크기를 바꿔 보세요.</li><li><b>한 번 더 입어 보기</b>이전 버튼을 누르면 배경 아래에 다시 버튼이 나타나요.</li><li><b>바람에 흔들리는 머릿결</b>헤어 화면에서 산들·강풍·바람 끔을 골라 보세요. 미용실에서는 앞머리를 확대할 수 있어요.</li><li><b>눈매에 속눈썹이 생겼어요</b>20가지 중 골라 길이도 조절해 보세요.</li><li><b>눈동자 위치를 고쳤어요</b>시선을 움직일 때도 눈동자가 눈꺼풀 안에 머물러요.</li><li><b>인형을 새로 그렸어요</b>눈동자와 얼굴선, 손, 다리를 다듬고 눈가 펄을 뺐어요.</li><li><b>배경마다 다른 움직임</b>물결과 분수, 등불, 무대 조명을 찾아보세요.</li><li><b>기기 성능 확인</b>설정에서 30분 동안 화면 갱신과 배터리 변화를 살펴볼 수 있어요.</li></ul><div class="line"><button onclick="help()">사용법 보기</button></div>')}
+function updates(){pop('리본 옷장 '+VERSION,'<ul class="news"><li><b>8.2 리본 미용실</b>헤어 30종을 새로 그렸어요. 미용실에서 전후를 비교해 보세요. 눈동자 크기와 입의 폭, 높이도 조절할 수 있어요.</li><li><b>8.1 컬렉션 슈즈</b>새 구두와 운동화 세 켤레를 신어 보세요. 컬렉션에서 신발만 고를 수도 있어요.</li><li><b>8.0 리본 컬렉션</b>새 헤어와 의상을 만나 보세요. 컬렉션에서 세트로 입거나 헤어와 옷을 따로 고를 수 있어요.</li><li><b>7.0 머릿결과 표정</b>헤어 30종의 빛과 결을 다듬었어요. 바람을 켜고 머리끝과 눈빛을 살펴보세요.</li><li><b>옷감과 조명</b>배경 효과에서 아침과 저녁, 밤의 빛을 바꿔 보세요. 옷 주름과 보석에도 명암이 생겼어요.</li><li><b>코디 보관</b>저장본이 손상됐을 때 이전 기록도 확인해요.</li><li><b>리본 옷장 새 단장</b>돋보기로 아이템을 찾고, 옆 버튼으로 카드 크기를 바꿔 보세요.</li><li><b>한 번 더 입어 보기</b>이전 버튼을 누르면 배경 아래에 다시 버튼이 나타나요.</li><li><b>바람에 흔들리는 머릿결</b>헤어 화면에서 산들·강풍·바람 끔을 골라 보세요. 미용실에서는 앞머리를 확대할 수 있어요.</li><li><b>눈매에 속눈썹이 생겼어요</b>20가지 중 골라 길이도 조절해 보세요.</li><li><b>눈동자 위치를 고쳤어요</b>시선을 움직일 때도 눈동자가 눈꺼풀 안에 머물러요.</li><li><b>인형을 새로 그렸어요</b>눈동자와 얼굴선, 손, 다리를 다듬고 눈가 펄을 뺐어요.</li><li><b>배경마다 다른 움직임</b>물결과 분수, 등불, 무대 조명을 찾아보세요.</li><li><b>기기 성능 확인</b>설정에서 30분 동안 화면 갱신과 배터리 변화를 살펴볼 수 있어요.</li></ul><div class="line"><button onclick="help()">사용법 보기</button></div>')}
 function profileCard(){
 let list=[...(s.suit?[s.suit]:['tops',s.bottom]),'coats','heads','hats','glass',s.boots>=0?'boots':'shoes','socks','tights',...jewelKeys].filter(k=>s[k]>=0)
 pop('내 캐릭터','<div class="profileCard"><canvas id="myImage" width="500" height="720"></canvas><div><strong>'+names[theme]+'</strong><p>착용한 아이템 '+list.length+'개</p><div class="profileList">'+list.map(k=>'<button data-part="'+k+'"><canvas></canvas><span>'+itemTitle(k,s[k])+'</span></button>').join('')+'</div></div></div><div class="line"><button onclick="play()">이어서 꾸미기</button><button onclick="play();photo()">사진 찍기</button><button onclick="play();saveLook()">코디 저장</button></div>')
@@ -863,7 +900,7 @@ pop('홈 화면에 설치','<p>브라우저 메뉴에서 <b>홈 화면에 추가
 function settings(){
 let level=(k,name)=>'<label class="setRow"><span>'+name+'</span><input type="range" min="0" max="100" step="5" value="'+volumeOf(k)+'" aria-label="'+name+' 크기" oninput="setVolume(\''+k+'\',this.value);this.nextElementSibling.value=this.value" onchange="'+(k==='fx'?"sfx('sparkle')":'')+'"><output>'+volumeOf(k)+'</output></label>'
 let toggle=(k,name,info)=>'<button class="setRow" role="switch" aria-checked="'+!!prefOn(k)+'" onclick="preference(\''+k+'\')"><span>'+name+'<small>'+info+'</small></span><i class="switch"></i></button>'
-pop('설정','<button class="chip" onclick="performancePanel()">기기 성능 확인</button><div class="setList">'+level('music','배경음악')+level('fx','효과음')+level('air','날씨 소리')+toggle('blink','눈 깜빡임','캐릭터가 가끔 눈을 깜빡여요')+toggle('breeze','산들바람','머리끝과 치맛단이 바람에 살랑거려요')+toggle('quiet','움직임 줄이기','화면 효과를 멈춰요')+'<div class="line quality">'+['절전','표준','고화질'].map((name,i)=>'<button class="'+((prefs.light?0:prefs.hd?2:1)===i?'selected':'')+'" onclick="qualityMode('+i+')">'+name+'</button>').join('')+'</div>'+(canFull()?'<button class="setRow" id="fullRow" role="switch" aria-checked="'+isFull()+'" onclick="full()"><span>전체화면<small>주소창을 숨기고 크게 봐요</small></span><i class="switch"></i></button>':'')+'</div><div class="line"><button onclick="backup();settings();note(\'백업 파일을 저장했어요\')">코디 백업</button><button onclick="installApp()">홈 화면에 설치</button><button onclick="updates()">업데이트 안내</button><button onclick="resetMenu()">초기화</button></div><p class="fine">버전 '+VERSION+' · '+offlineLabel+' · 마지막 백업 '+backupWord()+'</p>')}
+pop('설정','<button class="chip" onclick="performancePanel()">기기 성능 확인</button><div class="setList">'+level('music','배경음악')+level('fx','효과음')+level('air','날씨 소리')+toggle('blink','눈 깜빡임','캐릭터가 가끔 눈을 깜빡여요')+toggle('breeze','산들바람','머리끝과 치맛단이 바람에 살랑거려요')+toggle('classicHair','이전 헤어 원화','기존 30종의 그림을 8.1 스타일로 봐요')+toggle('quiet','움직임 줄이기','화면 효과를 멈춰요')+'<div class="line quality">'+['절전','표준','고화질'].map((name,i)=>'<button class="'+((prefs.light?0:prefs.hd?2:1)===i?'selected':'')+'" onclick="qualityMode('+i+')">'+name+'</button>').join('')+'</div>'+(canFull()?'<button class="setRow" id="fullRow" role="switch" aria-checked="'+isFull()+'" onclick="full()"><span>전체화면<small>주소창을 숨기고 크게 봐요</small></span><i class="switch"></i></button>':'')+'</div><div class="line"><button onclick="backup();settings();note(\'백업 파일을 저장했어요\')">코디 백업</button><button onclick="installApp()">홈 화면에 설치</button><button onclick="updates()">업데이트 안내</button><button onclick="resetMenu()">초기화</button></div><p class="fine">버전 '+VERSION+' · '+offlineLabel+' · 마지막 백업 '+backupWord()+'</p>')}
 function resetMenu(){pop('초기화','<div class="setList"><button class="setRow" onclick="askReset()"><span>지금 코디만 처음으로<small>현재 테마의 옷과 배경만 돌아가요. 앨범은 그대로예요</small></span></button><button class="setRow danger" onclick="askWipe()"><span>전체 초기화<small>앨범, 사진첩, 기록, 즐겨찾기, 설정까지 모두 지워요</small></span></button></div><div class="line"><button onclick="settings()">설정으로 돌아가기</button></div>')}
 function askWipe(){pop('정말 모두 지울까요?','<p>저장한 코디 '+book.length+'개와 사진첩, 꾸미기 기록, 즐겨찾기, 내 색상, 설정이 모두 사라지고 처음 상태로 돌아가요.<br><strong>지운 뒤에는 되돌릴 수 없어요.</strong></p><div class="line"><button onclick="resetMenu()">취소</button><button onclick="sendBackup()">먼저 백업하기</button><button class="dangerBtn" onclick="wipeAll()">모두 지우기</button></div>')}
 async function wipeAll(){
@@ -1353,9 +1390,9 @@ changeTheme(d.theme);note('백업을 불러왔어요')}
 function decode(src){return new Promise((ok,no)=>{let im=new Image;im.onload=()=>{totalLoaded++;ok(im)};im.onerror=no;im.src=src})}
 const moodNames=['기본 미소','발랄한 윙크','눈웃음','깜짝','수줍은 윙크','울먹임','새침','장난','감동','활짝 웃음','뽀뽀','자신만만','반가움','두근두근','졸림','메롱','걱정','눈물','기대','애교']
 const moods=[[0,0,1,0],[-2,-.1,.96,.04],[-2,-.08,1,.09],[-4,-.06,1.09,0],[-1,.14,.88,-.05],[2,.19,.86,.14],[1,-.18,.84,-.07],[-4,-.2,1.06,.03],[-3,.11,1.04,.02],[-4,-.19,1,-.13],[2,.09,.77,.04],[1,-.23,.8,-.12],[-3,-.1,1.07,-.08],[-2,.08,1.05,.04],[2,.01,.61,-.12],[-1,.14,.78,.12],[1,.23,.83,.1],[0,.26,.83,-.15],[-4,.03,1.05,-.02],[0,.22,.93,.15]]
-const options21={closedEyes:[0,1,0,'두 눈 감기'],chinWidth:[-10,10,0,'턱 너비'],chinLength:[-6,7,0,'턱 길이'],cheekWidth:[-8,8,0,'볼 너비'],forehead:[-5,5,0,'이마 폭'],earX:[-4,4,0,'귀 위치'],earSize:[75,115,100,'귀 크기'],shadowAlpha:[0,100,70,'섀도 농도'],lipGloss:[0,100,65,'입술 윤기'],lashLength:[65,130,100,'속눈썹 길이'],liner:[0,4,1,'아이라인'],pupil:[0,5,2,'동공 음영'],irisGlow:[0,5,2,'홍채 빛'],underEye:[0,5,1,'눈 밑'],eyeSize:[88,108,100,'눈 크기'],eyeXoff:[-4,4,0,'눈 간격'],eyeYOffset:[-4,4,0,'눈 높이'],eyeTilt:[-12,12,0,'눈꼬리'],eyeRound:[78,106,100,'눈 세로폭'],browHeight:[-5,5,0,'눈썹 높이'],blushPower:[0,100,70,'볼터치 농도'],freckles:[0,3,0,'주근깨'],spark:[0,3,0,'눈 반짝임'],lipColor:[0,20,0,'입술 색'],browTone:[0,8,0,'눈썹 색'],tear:[0,2,0,'눈물'],cheekArt:[0,4,0,'볼 스티커'],maskX:[-10,10,0,'장식 좌우'],maskY:[-12,12,0,'장식 높이'],maskSize:[75,125,100,'장식 크기'],maskAngle:[-30,30,0,'장식 회전'],glassScale:[90,110,100,'안경 크기'],glassY:[-6,6,0,'안경 높이']}
+const options21={irisSize:[85,107,100,'눈동자 크기'],lipWidth:[75,120,100,'입 너비'],lipHeight:[75,120,100,'입 세로폭'],lipY:[-4,4,0,'입 높이'],closedEyes:[0,1,0,'두 눈 감기'],chinWidth:[-10,10,0,'턱 너비'],chinLength:[-6,7,0,'턱 길이'],cheekWidth:[-8,8,0,'볼 너비'],forehead:[-5,5,0,'이마 폭'],earX:[-4,4,0,'귀 위치'],earSize:[75,115,100,'귀 크기'],shadowAlpha:[0,100,70,'섀도 농도'],lipGloss:[0,100,65,'입술 윤기'],lashLength:[65,130,100,'속눈썹 길이'],liner:[0,4,1,'아이라인'],pupil:[0,5,2,'동공 음영'],irisGlow:[0,5,2,'홍채 빛'],underEye:[0,5,1,'눈 밑'],eyeSize:[88,108,100,'눈 크기'],eyeXoff:[-4,4,0,'눈 간격'],eyeYOffset:[-4,4,0,'눈 높이'],eyeTilt:[-12,12,0,'눈꼬리'],eyeRound:[78,106,100,'눈 세로폭'],browHeight:[-5,5,0,'눈썹 높이'],blushPower:[0,100,70,'볼터치 농도'],freckles:[0,3,0,'주근깨'],spark:[0,3,0,'눈 반짝임'],lipColor:[0,20,0,'입술 색'],browTone:[0,8,0,'눈썹 색'],tear:[0,2,0,'눈물'],cheekArt:[0,4,0,'볼 스티커'],maskX:[-10,10,0,'장식 좌우'],maskY:[-12,12,0,'장식 높이'],maskSize:[75,125,100,'장식 크기'],maskAngle:[-30,30,0,'장식 회전'],glassScale:[90,110,100,'안경 크기'],glassY:[-6,6,0,'안경 높이']}
 function featureOptions(){
-let keys=cat==='lashes'?['lashLength','liner']:cat==='iris'?['lashLength','liner','pupil','irisGlow','underEye','spark','eyeSize','eyeTilt','eyeRound','eyeXoff','eyeYOffset','browTone','browHeight']:cat==='hats'?['maskX','maskY','maskSize','maskAngle']:cat==='glass'?['glassScale','glassY']:cat==='shape'?['chinWidth','chinLength','cheekWidth','forehead','earX','earSize']:['make','lip','blush','shadow'].includes(cat)?['blushPower','lipColor','shadowAlpha','lipGloss','freckles','cheekArt','tear']:['expr','shape','skin','nose'].includes(cat)?['closedEyes','eyeSize','eyeXoff','eyeYOffset','browHeight','tear']:['eyeSize','eyeXoff','eyeYOffset','eyeTilt','eyeRound','browHeight','browTone','spark']
+let keys=cat==='lashes'?['lashLength','liner']:cat==='iris'?['irisSize','lashLength','liner','pupil','irisGlow','underEye','spark','eyeSize','eyeTilt','eyeRound','eyeXoff','eyeYOffset','browTone','browHeight']:cat==='hats'?['maskX','maskY','maskSize','maskAngle']:cat==='glass'?['glassScale','glassY']:cat==='shape'?['chinWidth','chinLength','cheekWidth','forehead','earX','earSize']:['make','lip','blush','shadow'].includes(cat)?['lipWidth','lipHeight','lipY','blushPower','lipColor','shadowAlpha','lipGloss','freckles','cheekArt','tear']:['expr','shape','skin','nose'].includes(cat)?['closedEyes','eyeSize','eyeXoff','eyeYOffset','browHeight','tear']:['eyeSize','eyeXoff','eyeYOffset','eyeTilt','eyeRound','browHeight','browTone','spark']
 let ui=keys.map(k=>{let [min,max,base,title]=options21[k],n=s[k]??base;return '<label>'+title+'<input aria-label="'+title+'" type="range" min="'+min+'" max="'+max+'" value="'+n+'" oninput="adjustFeature(\''+k+'\',this)"><output>'+n+'</output></label>'}).join('')
 $('edits')?.remove();let box=document.createElement('section');box.id='edits';box.innerHTML='<div class="line"><strong>'+labels[cat]+' 조정</strong><button onclick="resetOptions()">기본값</button><button onclick="closeFeatures()">완료</button></div>'+ui+'<div class="line">'+(faceKeys.includes(cat)?'<button onclick="toggleLip()">'+(s.lockLip?'입모양 고정 해제':'입모양 고정')+'</button><button onclick="clearFace()">민낯</button>':'')+'</div>'
 $('panel').append(box);snapshot()}
@@ -1788,7 +1825,7 @@ function fringe(o){
 let mode=o.hairPaint?.[o.heads],i=mode?.bangs,part=mode?.sides
 let main=strands(o,true)
 if(!(i>=0||part>=0))return main
-let S=detail(),W=320*S,H=HAIR_H*S,key=JSON.stringify([o.heads,colorOf(o,'heads'),mode,S])
+let S=detail(),W=320*S,H=HAIR_H*S,key=JSON.stringify([freshPage(o.heads)?.ok,freshPage(i)?.ok,freshPage(part)?.ok,o.heads,colorOf(o,'heads'),mode,S])
 return texture('fringe'+key,W,H,g=>{
 g.drawImage(main,0,0)
 let data=g.getImageData(0,0,W,H),v=data.data
@@ -1808,9 +1845,30 @@ const hairNames=['양갈래 땋기','둥근 단발','만두머리','긴 웨이�
 function hairChoice(key,label,chosen){
 let names=hairNames
 return '<label>'+label+' <select id="'+key+'" onchange="showHair()"><option value="-1">원래 모양</option>'+names.map((v,i)=>'<option value="'+i+'" '+(i===chosen?'selected':'')+'>'+(i+1)+' '+v+'</option>').join('')+'</select></label>'}
+function compareHair(i=s.heads){
+ i=i>=0&&i<30?i:0
+ pop('헤어 비교실','<section class="cmp82"><div class="pair82"><figure><canvas width="768" height="830"></canvas><figcaption>이전 원화</figcaption></figure><figure><canvas width="768" height="830"></canvas><figcaption>새 원화</figcaption></figure></div><div class="step82"><button aria-label="이전 머리" onclick="compareHair('+((i+29)%30)+')">‹</button><select aria-label="머리 모양" onchange="compareHair(+this.value)">'+hairNames.slice(0,30).map((n,j)=>'<option value="'+j+'" '+(i===j?'selected':'')+'>'+(j+1)+' · '+n+'</option>').join('')+'</select><button aria-label="다음 머리" onclick="compareHair('+((i+1)%30)+')">›</button></div><button id="apply82" disabled onclick="applySilk('+i+')">불러오는 중…</button></section>')
+ let o={...s,heads:i,hats:-1,bonnet:-1,band:-1,crown:-1,barrette:-1,glass:-1,shades:-1,hairPaint:{}}
+ let canvases=modal.querySelectorAll('.pair82 canvas'),btn=$('apply82')
+ function preview(classic,fn){let old=prefs.classicHair,outer=ctx;try{prefs.classicHair=classic;return fn()}finally{prefs.classicHair=old;ctx=outer}}
+ let assets=[...new Set([true,false].flatMap(b=>preview(b,()=>needs(o,false))))]
+ withArt(assets,()=>{
+ if(!btn.isConnected||!modal.open)return
+ if(!silkPages[Math.floor(i/3)].ok){btn.textContent='새 그림을 불러오지 못했어요';return}
+ canvases.forEach((cv,j)=>preview(!j,()=>{
+ ctx=cv.getContext('2d');ctx.lineCap=ctx.lineJoin='round';at(384,365,0,()=>portrait(o),2.3,2.3)
+ }))
+ btn.disabled=false;btn.textContent='새 머리 적용'
+ })
+}
+function applySilk(i){
+ prefs.classicHair=false;savePrefs();tabIcons={}
+ if(!$('lobby').hidden)play()
+ go('heads');choose(i)
+}
 function hairLab(){
 let old=s.hairPaint?.[s.heads]||{},tone=old.color||'#ff91b2'
-pop('리본 미용실','<div class="cutView"><canvas id="hairDemo" width="1152" height="984"></canvas><button class="chip" id="cutZoom" aria-pressed="false" onclick="flipHairPreview(this)">앞머리 확대</button></div><div class="cutForm"><div class="line">'+hairChoice('bangs','앞머리',old.bangs)+hairChoice('sides','옆머리',old.sides)+'</div><div class="line"><select id="colorMode" onchange="showHair()"><option>끝부분 투톤</option><option>양옆 브릿지</option><option>왼쪽 브릿지</option><option>앞머리 포인트</option><option>반반 염색</option></select><input id="hairInk" type="color" value="'+tone+'" oninput="useHairColor()" aria-label="부분 염색 색상"></div><label class="tone">농도<input id="toneMix" type="range" value="'+(old.mix??0)+'" min="0" max="100" oninput="showHair()"></label><label class="tone">머릿결<input id="grain" type="range" min="0" max="100" value="'+(old.grain??0)+'" oninput="showHair()"></label><label class="tone">윤기<input id="glow" type="range" min="0" max="100" value="'+(old.glow??0)+'" oninput="showHair()"></label><label class="tone">볼륨<input id="volume" type="range" value="'+(old.vol??100)+'" min="96" max="109" oninput="showHair()"></label><div class="line"><button onclick="setHair(true)">기본값</button><button class="accent" onclick="setHair(false)">적용</button></div></div>')
+pop('리본 미용실','<div class="cutView"><canvas id="hairDemo" width="1152" height="984"></canvas><button class="chip" id="cutZoom" aria-pressed="false" onclick="flipHairPreview(this)">앞머리 확대</button></div><div class="cutForm"><button class="chip" onclick="compareHair()">헤어 30종 전후 비교</button><div class="line">'+hairChoice('bangs','앞머리',old.bangs)+hairChoice('sides','옆머리',old.sides)+'</div><div class="line"><select id="colorMode" onchange="showHair()"><option>끝부분 투톤</option><option>양옆 브릿지</option><option>왼쪽 브릿지</option><option>앞머리 포인트</option><option>반반 염색</option></select><input id="hairInk" type="color" value="'+tone+'" oninput="useHairColor()" aria-label="부분 염색 색상"></div><label class="tone">농도<input id="toneMix" type="range" value="'+(old.mix??0)+'" min="0" max="100" oninput="showHair()"></label><label class="tone">머릿결<input id="grain" type="range" min="0" max="100" value="'+(old.grain??0)+'" oninput="showHair()"></label><label class="tone">윤기<input id="glow" type="range" min="0" max="100" value="'+(old.glow??0)+'" oninput="showHair()"></label><label class="tone">볼륨<input id="volume" type="range" value="'+(old.vol??100)+'" min="96" max="109" oninput="showHair()"></label><div class="line"><button onclick="setHair(true)">기본값</button><button class="accent" onclick="setHair(false)">적용</button></div></div>')
 $('colorMode').selectedIndex=old.mode||0;showHair()}
 function useHairColor(){if(+$('toneMix').value===0)$('toneMix').value=65;showHair()}
 function flipHairPreview(btn){
@@ -1917,13 +1975,13 @@ if(existed){let result=recoverWardrobe({looks,book});if(result.errors){try{local
 looks=result.outfits;book=result.album;s=looks[theme];cat=s.suit||'tops'}
 $('enter').textContent='옷장 준비 중…'
 // 첫 화면 그림까지 받고 여는데, 그것이 늦으면 기다리지 않습니다
-let irisReady=decode('art/iris61.png').then(im=>irisMaster=im).catch(()=>null)
+let irisReady=decode(ART+'silk82-10.webp').catch(()=>decode('art/iris61.png')).then(im=>irisMaster=im).catch(()=>null)
 let cover=decode(ART+(innerWidth/innerHeight>1.1?'cover':'portrait')+'.webp').catch(()=>{}),jobs=[14,13,12,0].map(i=>decode(pictures[i])),arts=needs(s).map(im=>fetchArt(im))
 loadingSteps([...jobs,...arts,cover])
 stampImgs=await Promise.all(jobs)
 await Promise.all([...arts,irisReady])
 await Promise.race([cover,new Promise(r=>setTimeout(r,2500))])
-refresh();readyHome();openCloset();blinkNext();installOffline();if(new URLSearchParams(location.search).get('collection')==='8')showRunway();new ResizeObserver(redraw).observe($('stage'));window.ready=true;restInBackground();if(new URLSearchParams(location.search).get('review')==='hats')tryHats()}
+refresh();readyHome();openCloset();blinkNext();installOffline();if(new URLSearchParams(location.search).get('collection')==='8')showRunway();new ResizeObserver(redraw).observe($('stage'));window.ready=true;restInBackground();let sample=new URLSearchParams(location.search).get('hair');if(sample&&+sample>=1&&+sample<=30&&Number.isInteger(+sample))compareHair(+sample-1);else if(new URLSearchParams(location.search).get('review')==='hats')tryHats()}
 // 시작 로딩 화면: 실제로 받은 그림 수만큼 막대가 찹니다
 const loadTips=['옷을 누르면 바로 갈아입어요','머리와 얼굴도 마음대로 바꿔 보세요','마음에 드는 옷은 하트로 모아 두세요','두 손가락으로 캐릭터를 크게 볼 수 있어요','코디 저장을 누르면 앨범에 담겨요','색상표로 나만의 색을 만들 수 있어요']
 function loadingSteps(list){
