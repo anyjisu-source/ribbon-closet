@@ -115,6 +115,15 @@ let raw=[i,S,layered&&!front].join(),data
 if(rawHair.key===raw){data=rawHair.data;rawHair={}}else{data=g.getImageData(0,0,W,H);if(!layered)rawHair={key:raw,data:new ImageData(data.data.slice(),W,H)}}
 let v=data.data,skinAt=front&&!layered?skinArea(v,W,S):null
 let t=validHex(h)?rgbOf(h).map((v,j)=>.15+v/[148,88,64][j]):[[1,1,1],[1.48,1.62,1.29],[1.44,1,1.52],[1.19,.72,.79],[1.08,1,1.84],[.73,1.13,1.82],[.74,1.28,1.03],[.46,.57,.66]][h]
+// 원화의 명암에서 가는 결과 넓은 컬을 따로 읽습니다. 투명 경계는 주변색으로 간주하지 않습니다.
+let grain=(treatment?.grain||0)/100,gloss=(treatment?.glow||0)/100
+let fine=Math.max(1,Math.round(S*.72)),wide=Math.round(S*2.7)
+let luma=new Uint8Array(W*H),mask=new Uint8Array(W*H)
+for(let n=0;n<luma.length;n++){let p=n*4;mask[n]=v[p+3];luma[n]=(v[p]+2*v[p+1]+v[p+2])>>2}
+function ridge(n,d,l){
+let a=n-d,b=n+d,c=n-W*d,e=n+W*d
+return l-((mask[a]>185?luma[a]:l)+(mask[b]>185?luma[b]:l)+(mask[c]>185?luma[c]:l)+(mask[e]>185?luma[e]:l))*.25
+}
 for(let p=0;p<v.length;p+=4){
 if(!v[p+3])continue
 let x=(p/4%W)/S-160,u=Math.abs(x),y=Math.floor(p/4/W)/S-160
@@ -145,11 +154,23 @@ let jaw=y<61?73*Math.sqrt(Math.max(0,1-((y-6)/55)**2)):0
 v[p+3]*=clamp((u-Math.min(69,y<6?69:jaw))*1.2+.5)
 if(!layered&&y<58)v[p+3]*=1-clamp((a-.04)*4)
 }
-if(!treatment){for(let j=0;j<3;j++)v[p+j]*=t[j];continue}
-let light=(v[p]+v[p+1]+v[p+2])/3
-let grain=(treatment.grain||0)*.1*Math.cos(x*1.67+5*Math.sin(y*.064)+y*x*.005),shine=(treatment.glow||0)*.67*clamp(1-Math.abs(y+83-.004*u*u-3*Math.sin(.48*x))/16)*clamp((light-46)/100)
-let amount=treatment.mix/100*[clamp((y+52)/86),clamp(1-Math.abs(u-(68+11*Math.sin(y*.029)))/21),x<0?clamp(1-Math.abs(u-70-10*Math.sin(y*.025))/24):0,clamp((-y-12)/40)*clamp((70-u)/21),clamp((x+5)/10)][treatment.mode]
-for(let j=0;j<3;j++){let original=v[p+j]*t[j];v[p+j]=original*(1-amount)+(rgb?rgb[j]*light/110:0)*amount+grain+shine*(1-j*.12)}
+if(v[p+3]<1)continue
+let n=p>>2,l=luma[n],line=ridge(n,fine,l),curl=ridge(n,wide,l)
+let relief=(line*(.42+grain*.52)+curl*(.17+grain*.18))*(layered?1:.65)
+let bright=clamp((l-88+curl*.58)/105),hollow=clamp((100-l)/68)
+let arc=clamp(1-Math.abs(y+85-.004*u*u)/31),sideLight=clamp((u-45)/38)*clamp(1-Math.abs(y-27)/85)
+let shine=bright*bright*(14+gloss*36)*(.56+.5*arc+.22*sideLight)
+let shade=hollow*(6+grain*2)+clamp((y+42)/92)*clamp((78-u)/30)*7
+let amount=0,light=(v[p]+v[p+1]+v[p+2])/3
+if(treatment&&rgb&&treatment.mix){
+let w=treatment.mode===0?clamp((y+52)/86):treatment.mode===1?clamp(1-Math.abs(u-(68+11*Math.sin(y*.029)))/21):treatment.mode===2?(x<0?clamp(1-Math.abs(u-70-10*Math.sin(y*.025))/24):0):treatment.mode===3?clamp((-y-12)/40)*clamp((70-u)/21):clamp((x+5)/10)
+amount=treatment.mix/100*w*w*(3-2*w)
+}
+for(let j=0;j<3;j++){
+let base=v[p+j]*t[j]*(1-amount)+(amount?rgb[j]*light/110*amount:0)
+let color=base+relief*(.51+.49*clamp(base/100))+shine*(1-j*.055)*(.55+.45*clamp((240-base)/110))-shade*(1-j*.24)*clamp(base/56)
+v[p+j]=color>204?204+51*(color-204)/(color-153):color
+}
 }
 g.putImageData(data,0,0)
 })
@@ -554,7 +575,7 @@ at(w/2,zoom?h*.20:h*.134,0,()=>doll(o),scale,scale);sceneProps(o,w,h,true)
 }
 let undoForward=[],prefs={},lens='auto',zoomK=1,panX=0,panY=0,hold=new Map(),gesture=null,lockSet=new Set()
 try{prefs=JSON.parse(localStorage[previewMode?'ribbonDevPrefs':'ribbonPrefs']||'{}')||{}}catch{}
-const VERSION='6.1.4'
+const VERSION='6.1.5'
 function savePrefs(){if(!wiping)try{localStorage[previewMode?'ribbonDevPrefs':'ribbonPrefs']=JSON.stringify(prefs)}catch{}}
 function preference(key){prefs[key]=!prefOn(key);if(key==='light'){layers.clear();layers.bytes=0;dyed.clear();dyed.bytes=0}savePrefs();document.body.classList.toggle('quiet',!!prefs.quiet||!!prefs.light);settings();redraw()}
 function play(){
