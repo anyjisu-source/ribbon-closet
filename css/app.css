@@ -305,3 +305,4 @@ dialog .shotView+.line .accent{background:linear-gradient(#ffffff3d,#ffffff00 62
 .skyGrid button{display:grid;gap:.35em;justify-items:center;background:#fff;border-radius:16px;padding:5px 5px .55em;box-shadow:var(--card);font-size:.86em;color:#6d3c4c}
 .skyGrid canvas{width:100%;border-radius:12px;display:block}
 .skyGrid .on{box-shadow:inset 0 0 0 3px var(--pop),var(--card);color:var(--ink);font-weight:800}
+dialog{overflow-x:hidden}
