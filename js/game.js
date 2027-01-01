@@ -549,7 +549,7 @@ at(w/2,zoom?h*.20:h*.134,0,()=>doll(o),scale,scale);sceneProps(o,w,h,true)
 }
 let undoForward=[],prefs={},lens='auto',zoomK=1,panX=0,panY=0,hold=new Map(),gesture=null,lockSet=new Set()
 try{prefs=JSON.parse(localStorage[previewMode?'ribbonDevPrefs':'ribbonPrefs']||'{}')||{}}catch{}
-const VERSION='4.8'
+const VERSION='4.9'
 function savePrefs(){if(!wiping)try{localStorage[previewMode?'ribbonDevPrefs':'ribbonPrefs']=JSON.stringify(prefs)}catch{}}
 function preference(key){prefs[key]=!prefs[key];if(key==='light'){layers.clear();layers.bytes=0;dyed.clear();dyed.bytes=0}savePrefs();document.body.classList.toggle('quiet',!!prefs.quiet||!!prefs.light);settings();redraw()}
 function play(){
@@ -558,7 +558,7 @@ let ghost=$('lobby').cloneNode(true);ghost.removeAttribute('id');ghost.classList
 document.querySelector('main').append(ghost);ghost.animate([{opacity:1,transform:'none'},{opacity:0,transform:'scale(1.06)'}],{duration:380,easing:'ease-in-out'}).onfinish=()=>ghost.remove()}
 modal.close();$('stage').inert=false;$('panel').inert=false;$('lobby').hidden=true;redraw();playSong()}
 function homeScreen(){if($('lobby').hidden&&!calm())$('lobby').animate([{opacity:0,transform:'scale(1.04)'},{opacity:1,transform:'none'}],{duration:320,easing:'ease-out'});profileIcon();modal.close();$('stage').inert=true;$('panel').inert=true;$('lobby').hidden=false;$('enter').textContent=existed||historyList.length?'이어서 꾸미기  ›':'시작하기  ›';playSong()}
-function updates(){pop('리본 옷장 '+VERSION,'<ul class="news"><li><b>첫 화면이 새로워졌어요</b>제목과 로딩 화면, 앱 아이콘을 새로 만들었어요.</li><li><b>옷장 고르기가 새로워졌어요</b>세 옷장을 예쁜 그림을 보고 골라요.</li><li><b>머리와 신발도 새 그림이에요</b>머리 20가지, 머리핀 20가지, 신발과 부츠 40켤레를 모두 바꿨어요.</li></ul><div class="line"><button onclick="help()">사용법 보기</button></div>')}
+function updates(){pop('리본 옷장 '+VERSION,'<ul class="news"><li><b>크게 보면서 사진을 찍어요</b>눈 모양 버튼으로 캐릭터만 볼 때도 카메라 버튼이 있어요.</li><li><b>첫 화면이 새로워졌어요</b>제목과 로딩 화면, 앱 아이콘을 새로 만들었어요.</li><li><b>옷장 고르기가 새로워졌어요</b>세 옷장을 예쁜 그림을 보고 골라요.</li><li><b>머리와 신발도 새 그림이에요</b>머리 20가지, 머리핀 20가지, 신발과 부츠 40켤레를 모두 바꿨어요.</li></ul><div class="line"><button onclick="help()">사용법 보기</button></div>')}
 function profileCard(){
 let list=[...(s.suit?[s.suit]:['tops',s.bottom]),'coats','heads','hats','glass',s.boots>=0?'boots':'shoes','socks','tights',...jewelKeys].filter(k=>s[k]>=0)
 pop('내 캐릭터','<div class="profileCard"><canvas id="myImage" width="500" height="720"></canvas><div><strong>'+names[theme]+'</strong><p>착용한 아이템 '+list.length+'개</p><div class="profileList">'+list.map(k=>'<button data-part="'+k+'"><canvas></canvas><span>'+itemTitle(k,s[k])+'</span></button>').join('')+'</div></div></div><div class="line"><button onclick="play()">이어서 꾸미기</button><button onclick="play();photo()">사진 찍기</button><button onclick="play();saveLook()">코디 저장</button></div>')
@@ -620,6 +620,21 @@ function askReset(){pop('처음부터 꾸밀까요?','<p>현재 테마의 옷과
 function redo(){if(!undoForward.length)return note('다시 실행할 작업이 없어요');historyList.push(clone(s));swap(undoForward.pop())}
 function fitLens(mode='auto'){softCut=true;lens=mode;zoomK=1;panX=panY=0;redraw()}
 function clean(){let is=$('stage').classList.toggle('clean');$('hideUi').classList.toggle('shut',is);$('hideUi').setAttribute('aria-label',is?'메뉴 보기':'메뉴 숨기기');fitLens('all')}
+// 캐릭터만 크게 보는 화면의 사진: 지금 보이는 모습(확대, 위치, 바람)을 그대로 담습니다
+let shotUrl='',shotBlob=null
+function snapView(){
+sfx('shutter')
+let view=$('scene'),wind=$('wind'),cv=document.createElement('canvas');cv.width=view.width;cv.height=view.height
+let g=cv.getContext('2d');g.drawImage(view,0,0);if(wind.width&&wind.height)g.drawImage(wind,0,0,cv.width,cv.height)
+if(!calm()){let flash=document.createElement('div');flash.className='flash';$('stage').append(flash);flash.animate([{opacity:.9},{opacity:0}],{duration:380,easing:'ease-out'}).onfinish=()=>flash.remove();setTimeout(()=>flash.remove(),600)}
+cv.toBlob(blob=>{
+if(!blob)return note('사진을 만들지 못했어요. 다시 찍어 주세요.')
+if(shotUrl)URL.revokeObjectURL(shotUrl)
+shotBlob=blob;shotUrl=URL.createObjectURL(blob)
+let share=navigator.canShare?.({files:[new File([blob],'a.png',{type:'image/png'})]})
+pop('찰칵! 잘 나왔어요','<img class="shotView" src="'+shotUrl+'" alt="방금 찍은 사진"><div class="line"><button class="accent" onclick="saveShot()">사진 저장</button>'+(share?'<button onclick="shareShot()">보내기</button>':'')+'<button onclick="photo()">스티커로 꾸미기</button><button onclick="modal.close()">다시 찍기</button></div>')},'image/png')}
+function saveShot(){if(!shotBlob)return;let a=document.createElement('a');a.href=shotUrl;a.download='RibbonCloset-'+Date.now()+'.png';a.click();modal.close();note('사진을 저장했어요 ♡')}
+async function shareShot(){try{await navigator.share({files:[new File([shotBlob],'RibbonCloset.png',{type:'image/png'})],title:'리본 옷장'})}catch(e){if(e.name!=='AbortError')saveShot()}}
 function viewOptions(){pop('화면 보기',toolGrid([...[['body','전신','all'],['face','얼굴 확대','face'],['shoe','신발 확대','feet'],['auto','자동','auto']].map(([i,n,k])=>[i,n,"modal.close();fitLens('"+k+"')",lens===k]),['plus','크게','zoomStep(1)'],['minus','작게','zoomStep(-1)'],...(canFull()?[[isFull()?'window':'full',isFull()?'전체화면 끝내기':'전체화면','full()',isFull()]]:[])]))}
 function sceneView(){
 let w=scene.width,h=scene.height,k=scene.width/scene.clientWidth

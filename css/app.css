@@ -300,3 +300,11 @@ dialog:has(#picker)>.pop:last-child{display:none}
 @media(hover:hover){.themeCard:hover{transform:translateY(-5px)}}
 @media(max-aspect-ratio:11/10){dialog:has(#picker){gap:5vmin}#picker{gap:2.4vmin;width:100%}.themeCard .goTheme{font-size:clamp(15px,2.9vmin,30px)}}
 @media(max-width:600px){dialog:has(#picker){justify-content:flex-start;gap:14px}dialog:has(#picker)>h2{padding:0 52px!important;gap:.3em;font-size:20px}.pickTop.right button:first-child{display:none}#picker{grid-template-columns:1fr;grid-auto-rows:1fr;flex:1;gap:16px}.themeCard{border-radius:28px!important;grid-template-rows:1fr auto}.themeCard .shot{aspect-ratio:auto;border-radius:20px!important;min-height:120px;position:relative}.themeCard .shot img{position:absolute;inset:0;object-position:50% 15%}.themeCard em{left:16px;bottom:auto;top:16px;translate:none}#picker{margin-block:0!important}.themeCard .goTheme{font-size:18px}}
+
+/* ---------- 4.9 캐릭터만 크게 볼 때의 카메라 ---------- */
+#shutter{display:none;position:absolute;right:var(--pad);bottom:max(2.5%,env(safe-area-inset-bottom));z-index:3;width:clamp(62px,10vmin,92px);aspect-ratio:1;place-items:center;border-radius:50%;color:#fff;background:linear-gradient(#ffffff3d,#ffffff00 62%),#d63c60;border:4px solid #fffdf0;box-shadow:0 0 0 2px var(--gold),0 6px 16px #6125364d}
+#stage.clean #shutter{display:grid}
+#shutter svg{width:52%;height:auto}
+.flash{position:absolute;inset:0;z-index:4;background:#fff;pointer-events:none}
+dialog .shotView{align-self:center;max-width:100%;max-height:58dvh;border:6px solid #fff;border-radius:16px;box-shadow:var(--float)}
+dialog .shotView+.line .accent{background:linear-gradient(#ffffff3d,#ffffff00 62%),#d63c60;color:#fff;border:0;font-size:1.1em}
