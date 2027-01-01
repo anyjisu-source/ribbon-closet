@@ -17,9 +17,52 @@ g.putImageData(pixels,0,0)}
 })}
 // 어깨·팔꿈치·손목은 소매와 독립된 좌표, 손가락은 손 모양별 곡선으로 그립니다.
 const fingers61={
-open:'C143 366 153 366 161 370C165 372 164 376 160 376L149 374L164 381C168 383 166 388 162 387L147 381L159 391C162 394 159 398 155 396L142 387L149 396C151 400 147 402 144 399L132 387Q128 384 126 389L122 396C119 400 115 397 116 393Q118 383 123 377',
-bag:'C144 365 151 366 156 371Q161 376 161 384C161 389 157 392 153 390Q149 395 144 392Q139 396 134 392Q128 393 126 386L123 377',
-wand:'C143 365 149 363 153 367Q160 370 160 377Q161 382 157 384Q157 390 151 391Q148 395 144 394Q137 398 130 390L123 377'}
+open:'C143 366 145 366 149 368 C153 370 158 369 161 371 C164 373 162 376 159 376 L150 375 Q149 375 150 376 C156 379 161 379 165 382 C168 385 165 389 161 388 L148 383 Q146 382 147 384 C151 387 157 390 159 393 C161 397 157 399 154 397 L143 389 Q141 387 142 390 L148 397 C150 401 146 403 143 400 C138 396 133 391 131 388 Q128 385 125 389 C123 392 123 396 119 396 C115 396 115 393 116 390 Q117 384 123 377',
+bag:'C144 366 148 365 153 368 C159 371 161 376 160 381 L159 386 Q158 391 153 390 C151 394 147 395 144 393 C141 396 136 395 134 392 Q129 393 126 388 C124 385 125 380 123 377',
+wand:'C144 366 150 364 154 368 Q160 373 159 379 C161 383 159 386 156 387 Q155 392 150 392 C148 396 144 396 141 395 Q136 396 131 391 C127 387 126 381 123 377'}
+// The hand is continuous with the forearm. Light, creases and nails follow
+// the same mirrored coordinates, including when a glove covers the fingers.
+function finishHand86(mode,base,gloved){
+ const shade=deepOf(base),ink=edgeOf(base),light=glowOf(base)
+ const warm=gloved?shade:blend(base,'#e68272',.64)
+ function stroke(line,tone,w,alpha){
+ ctx.save();ctx.globalAlpha*=alpha;path(line,null,tone,w);ctx.restore()
+ }
+ function nail(x,y,r,w=1.95,h=1.32){
+ if(gloved)return
+ at(x,y,r,()=>{
+ oval(0,0,w,h,blend(base,'#ffb7ac',.54),blend(base,ink,.2),.27)
+ stroke('M-1 -.55Q0 -1 1 -.4','#fff9eb',.44,.8)
+ })
+ }
+ soft(133,373,14,10,light,.38)
+ if(mode==='open'){
+ const tips=[[159.4,373.1,.22,149.4,375.4,145,373],[162.5,384.5,.36,147,383,142,378],[156,394.3,.65,141,388,137,382],[145.2,398.1,.85,130,386,131,382],[119.3,392,2,124,386,123,382]]
+ for(let [x,y,r,u,v,b,c] of tips){
+ soft(x,y,5,4,warm,.42);soft(b,c,4,4,light,.32)
+ at(x,y,r,()=>{soft(-5,1.95,5,1.6,shade,.24);soft(-4,-1,5,1.4,light,.45)
+ stroke('M-5.4 -1.3 Q-6 -.6 -5.7 .35',ink,.33,.35)})
+ nail(x,y,r,1.66,1.13)
+ soft(u,v,3,3,shade,.25)
+ }
+ stroke('M123 386 Q126 381 130 381',ink,.46,.33)
+ stroke('M128 373 Q131 371 134 371',light,.65,.52)
+ return
+ }
+ const bag=mode==='bag'
+ const folds=bag?['M134 392 Q132 387 134 383','M144 393 Q142 389 143 383','M153 390 Q151 387 152 382']:['M141 395 Q137 392 134 389','M150 392 Q143 390 139 385','M156 387 Q150 386 144 381']
+ const joints=bag?[[130,386],[139,387],[148,386],[156,384]]:[[135,391],[142,389],[149,385],[155,380]]
+ for(let [x,y] of joints){soft(x,y,5,6,warm,.45);soft(x-1,y-2,4,3,light,.63)}
+ for(let line of folds){stroke(line,shade,2,.26);stroke(line,ink,.67,.68)}
+ const thumb=bag?'M157 377 C156 381 153 383 149 383 L142 381 C138 380 139 375 143 375 Q149 376 149 375 Q147 372 144 371':'M158 378 C157 382 154 383 150 381 L143 376 C140 373 143 370 146 371 L151 373'
+ ctx.save();ctx.shadowColor='#7d382957';ctx.shadowBlur=2;ctx.shadowOffsetY=1
+ const pad=ctx.createLinearGradient(147,370,148,384)
+ pad.addColorStop(0,base+'00');pad.addColorStop(.45,blend(base,light,.2));pad.addColorStop(1,blend(base,warm,.28))
+ path(thumb,pad);ctx.restore()
+ stroke(thumb,ink,.72,.72)
+ if(bag){soft(150,378,5,3,light,.66);nail(143.3,378.1,.15,2.2,1.72)}
+ else{soft(151,376,4,3,light,.55);nail(145.8,374.3,.55,2.2,1.7)}
+}
 function dollArm(o,d,c,b,su){
 let mode=armKind(o,d),x=b?50:su?46:39
 if(o.coats>=0&&![2,4,6,11,13,18].includes(o.coats))x=43
@@ -34,9 +77,7 @@ ctx.fillStyle=g;ctx.fill(armPath);ctx.strokeStyle=edgeOf(base);ctx.lineWidth=1.1
 ctx.save();ctx.clip(armPath)
 soft(93,328,19,14,'#ce604d',.16);soft(141,384,24,17,'#ed8479',.22)
 soft(119,351,16,18,glowOf(base),.32);soft(68,275,29,25,deepOf(base),.29)
-if(mode!=='open'){
-let lines=mode==='bag'?['M134 392Q132 387 132 383','M144 392Q142 387 142 382','M153 390Q151 386 151 380','M156 377Q154 386 148 383L145 376']:['M144 394L135 388','M151 391L140 384','M157 384L145 379','M157 378Q154 381 151 376L147 371']
-for(let line of lines)path(line,null,edgeOf(base),1.05)}
+finishHand86(mode,base,n>=0)
 ctx.restore()}
 layer(c)
 if(n>=0){
