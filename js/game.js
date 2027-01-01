@@ -501,7 +501,7 @@ at(w/2,zoom?h*.20:h*.134,0,()=>doll(o),scale,scale);sceneProps(o,w,h,true)
 }
 let undoForward=[],prefs={},lens='auto',zoomK=1,panX=0,panY=0,hold=new Map(),gesture=null,lockSet=new Set()
 try{prefs=JSON.parse(localStorage[previewMode?'ribbonDevPrefs':'ribbonPrefs']||'{}')||{}}catch{}
-const VERSION='5.2'
+const VERSION='5.2.1'
 function savePrefs(){if(!wiping)try{localStorage[previewMode?'ribbonDevPrefs':'ribbonPrefs']=JSON.stringify(prefs)}catch{}}
 function preference(key){prefs[key]=!prefOn(key);if(key==='light'){layers.clear();layers.bytes=0;dyed.clear();dyed.bytes=0}savePrefs();document.body.classList.toggle('quiet',!!prefs.quiet||!!prefs.light);settings();redraw()}
 function play(){
@@ -551,7 +551,17 @@ function fullButton(){
 for(let b of document.querySelectorAll('.fullBtn')){b.hidden=!canFull();b.innerHTML=glyph(isFull()?'window':'full');b.setAttribute('aria-label',isFull()?'전체화면 끝내기':'전체화면');b.setAttribute('aria-pressed',isFull())}
 let row=$('fullRow');if(row)row.setAttribute('aria-checked',isFull())
 if(modal.open&&modal.getAttribute('aria-label')==='화면 보기')viewOptions()}
-for(let k of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(k,()=>{fullButton();redraw()})
+for(let k of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(k,()=>{fullButton();fitSoon()})
+// 전체화면이 아닌데도 화면이 기기 끝까지 차 있으면 시스템 막대가 게임 위에 겹친 것입니다.
+// 브라우저가 막대 높이를 알려 주지 않는 기기에서는 이때 아래를 48px 비워 둡니다
+function fitBars(){
+let told=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--eb'))>0,tall=innerWidth>innerHeight?Math.min(screen.width,screen.height):Math.max(screen.width,screen.height)
+let over=/Android/i.test(navigator.userAgent)&&!isFull()&&!told&&innerHeight>=Math.round(tall)-1
+document.documentElement.style.setProperty('--navbar',over?'48px':'0px')}
+// 돌린 직후에는 크기가 아직 예전 값일 수 있어 조금 뒤에 한 번 더 잽니다
+let fitTimer=0
+const fitSoon=()=>{fitBars();clearTimeout(fitTimer);fitTimer=setTimeout(()=>{fitBars();redraw()},350)}
+for(let k of ['resize','orientationchange'])addEventListener(k,fitSoon)
 let installEvent=null
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e})
 async function installApp(){
