@@ -80,9 +80,11 @@ if(hdStyles.size>3)hdStyles.delete(hdStyles.keys().next().value)
 return im
 }
 const editions84=Object.fromEntries(['day','gown','idol'].map((key,n)=>[key,{0:lazyArt('ribbon84-'+n),2:lazyArt('ribbon84-'+(n+3))}]))
+const fittings85=[['day',1],['gown',1],['idol',1],['shoes',0],['bonnet',7],['bonnet',11],['barrette',0],['crown',6],['shoes',10]]
+fittings85.forEach(([key,index],id)=>{(editions84[key]??={})[index]=lazyArt('satin85-'+id)})
 function fabricImage(k,i){
  let im=editions84[k]?.[i]
- return !prefs.classicDress&&im?.ok?im:img[k][i]
+ return !prefs.classicDress&&im?.ok?im:artOf(k)[i]
 }
 function needs(o,scene=true){
 let a=[img.heads[o.heads],fiberArt],mix=o.hairPaint?.[o.heads],add=(k,i)=>{if(!prefs.classicDress&&editions84[k]?.[i])a.push(editions84[k][i]);if(i>=0&&artOf(k)[i])a.push(artOf(k)[i]);if(k==='heads'&&freshPage(i))a.push(freshPage(i));else if(k==='heads'&&coutureCells[i]&&!prefs.light&&!navigator.connection?.saveData)a.push(coutureCells[i].im);if(k==='heads'&&i>=20)a.push(img.headback[i-20])}

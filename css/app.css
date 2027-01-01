@@ -806,3 +806,13 @@ dialog:has(.fitting84) h2{margin:6px 0 14px}
 #detail84,#apply84{margin:0;padding:7px 16px}
 #stage .side #fitting84 svg{fill:none;stroke:currentColor;max-width:100%}
 @media(max-height:740px) and (min-width:680px){.fitting84 .pair82 canvas{max-width:41dvh}}
+
+/* Keep the label centered even when the theme cards fill the viewport. */
+#lobby #enter{display:inline-flex;align-items:center;justify-content:center;flex:none;min-height:clamp(54px,8vmin,78px);height:auto;line-height:1.25;padding:.45em 1.65em;white-space:nowrap;appearance:none;min-width:min(11.5em,90vw);text-indent:0}
+#lobby #enter:not(:disabled)::after{content:"";position:absolute;right:1.15em;top:50%;width:.35em;height:.35em;border:solid currentColor;border-width:.11em .11em 0 0;transform:translateY(-50%) rotate(45deg)}
+#lobby{overflow-y:auto;justify-content:safe center}
+#lobby #homeCollection,#lobby #homeActions{flex-shrink:0}
+.fitting84 nav.fitGroups{display:flex;justify-content:center;gap:6px;flex-wrap:wrap}
+.fitting84 nav.fitGroups button{flex:1;min-height:40px;white-space:nowrap}
+.fitting84 nav.fitItems{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-height:510px){#lobby{justify-content:flex-start}#lobby #enter{min-height:48px;padding-block:.3em}}
