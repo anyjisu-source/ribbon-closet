@@ -34,6 +34,7 @@ if(recovered){layers.clear();layers.bytes=0;dyed.clear();dyed.bytes=0;scheduleAr
 done(im)}
 im.onload=finish
 im.onerror=()=>{
+if(im.sheet){im.lost=true;im.retryAfter=Date.now()+30000;im.job=null;urgent.delete(im);done(im);return}
 if(++tries<3){setTimeout(()=>{im.src=artUrl(im.path)+'?again='+tries},450*tries*tries);return}
 im.onerror=null
 im.onload=()=>{urgent.delete(im);im.lost=true;im.ok=im.warm=false;im.job=null;im.retryAfter=Date.now()+4000;done(im)}
@@ -56,8 +57,21 @@ Promise.all(miss.map(im=>fetchArt(im))).then(fn);return false}
 function artOf(k){return {bag:purses,bonnet:bonnets,glass:img.frames,shades:img.frames,boots:bootImages,plush:pets,pet:pets,animal:pets,wings:wingImages}[k]||jewelArt[k]||img[k]||[]}
 const armKind=(o,d)=>d===1?o.wand>=0?'wand':'open':o.bag>=0||o.plush>=0?'bag':'open'
 // 코디 하나를 그리는 데 필요한 그림 목록
+const fiberArt=lazyArt("fiber616")
+// 앞·뒤를 한 장에 보관하고 선택한 헤어만 읽습니다. 원화가 없으면 기존 레이어로 합성합니다.
+const hdStyles=new Map()
+function hairSheet(id){
+let im=hdStyles.get(id)
+if(!im){
+im=new Image();im.path='hair616/'+id;im.sheet=true
+}
+hdStyles.delete(id);hdStyles.set(id,im)
+if(hdStyles.size>3)hdStyles.delete(hdStyles.keys().next().value)
+return im
+}
 function needs(o,scene=true){
-let a=[img.heads[o.heads]],mix=o.hairPaint?.[o.heads],add=(k,i)=>{if(i>=0&&artOf(k)[i])a.push(artOf(k)[i]);if(k==='heads'&&i>=20)a.push(img.headback[i-20])}
+let a=[img.heads[o.heads],fiberArt],mix=o.hairPaint?.[o.heads],add=(k,i)=>{if(i>=0&&artOf(k)[i])a.push(artOf(k)[i]);if(k==='heads'&&i>=20)a.push(img.headback[i-20])}
+if(scene&&prefs.hd&&!prefs.light&&!navigator.connection?.saveData&&!mix&&!o.tint?.['heads:'+o.heads])a.push(hairSheet(o.heads))
 add('heads',o.heads);add('heads',mix?.bangs);add('heads',mix?.sides)
 if(scene){a.push(img.room[o.room]);for(let p of o.objects||[])a.push(furnishings[p.i])}
 if(o.suit)add(o.suit,o[o.suit]);else{add('tops',o.tops);add(o.bottom,o[o.bottom])}
@@ -77,6 +91,6 @@ async function keepOffline(){
 if(previewMode||!('caches'in window)||!navigator.serviceWorker)return
 try{await navigator.serviceWorker.ready;let c=await caches.open('ribbon-art-v4'),paths=[...allArt.map(im=>artUrl(im.path)),...pictures,...soundFiles()],n=0
 // 예전 버전에서 받아 둔 음원과 그림은 지웁니다
-let keep=new Set(paths.map(p=>new URL(p,location.href).href));for(let r of await c.keys())if(!keep.has(r.url))await c.delete(r)
+let keep=new Set(paths.map(p=>new URL(p,location.href).href));for(let r of await c.keys())if(!keep.has(r.url)&&!r.url.includes('/art/v4/hair616/'))await c.delete(r)
 for(let p of paths){let url=new URL(p,location.href).href;if(!await c.match(url))await c.add(url);offlineLabel='그림 보관 중 '+Math.round(++n/paths.length*100)+'%'}
 offlineLabel='준비 완료 · 인터넷 없이도 열려요'}catch(e){offlineLabel=e.name==='QuotaExceededError'?'저장 공간이 부족해요':'오프라인 준비 실패 · 연결 후 다시 열어 주세요'}}

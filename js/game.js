@@ -59,7 +59,7 @@ let size=c.width*c.height*4;map.bytes=(map.bytes||0)+size
 for(let [k,v] of map){if(map.bytes<=limit)break;map.delete(k);map.bytes-=v.width*v.height*4}
 map.set(key,c)}
 // 화면에 크게 그릴 때는 3배 원화, 작은 미리보기는 1배로 그려 속도를 지킵니다
-function detail(){return ctx.canvas.width>=400?(prefs.light||quickDraw?1.5:3):1}
+function detail(){return ctx.canvas.width>=400?(prefs.light||quickDraw?1.5:prefs.hd?4:3):1}
 function texture(key,w,h,draw){
 if(!layers.has(key)){
 let c=document.createElement('canvas');c.width=w;c.height=h
@@ -105,10 +105,74 @@ return (x,y)=>{let i=Math.max(0,Math.min(w-2,x-.5|0)),j=Math.max(0,Math.min(h-2,
 // 귀 옆에서 묶은 머리와 짧은 머리는 턱 옆이 이미 비어 있습니다
 const keepsInside=i=>[20,21,22,26,28,29].includes(i)
 // 앞머리와 뒷머리는 같은 원화에서 나누므로, 방금 풀어 둔 원화를 한 번 더 씁니다
+// 새 원화의 세로 결을 읽어 색과 분리합니다. 1회만 준비하고 모든 머리색에 재사용합니다.
+let silkMap
+function hairFibers(){
+if(!fiberArt.ok)return null
+if(silkMap)return silkMap
+let c=document.createElement('canvas');c.width=c.height=1024
+let g=c.getContext('2d');g.drawImage(fiberArt,0,0,1024,1024)
+let a=g.getImageData(0,0,1024,1024).data,b=new Int8Array(1024*1024)
+for(let n=0;n<b.length;n++){
+let p=4*n,L=a[p+1],x=n&1023
+if(x>5&&x<1018)b[n]=Math.max(-60,Math.min(60,L-(a[p-19]+a[p+21]+a[p-7]+a[p+9])*.25))
+}
+silkMap=b;return b
+}
+// 정수리 쪽은 가르마에서 양쪽으로 흐르고, 아래는 스타일별 곡률을 따릅니다.
+function fiberRows(i,S,H){
+let rows=new Float32Array(H*2),amp=[0,1,2,4,6,2,1,2,3,1,0,3,0,2,0,6,3,5,1,1,0,0,4,3,5,5,6,4,0,1][i]
+for(let n=0;n<H;n++){
+let y=n/S-160
+rows[2*n]=1+.008*Math.min(72,Math.max(0,-y-38))
+rows[2*n+1]=amp*Math.sin(y*.095+i)*clamp((y+63)/45)
+}
+return rows
+}
+// 바깥 윤곽에서 시작해 다시 머리 안으로 들어오는 가는 잔머리. 얼굴 안쪽은 건드리지 않습니다.
+function flyaways(g,data,S,id,front){
+if(S<1.5||front&&id<20)return
+let {width:W,data:v}=data,seed=733+id*199+(front?37:0)
+let rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
+g.save();g.scale(S,S);g.globalCompositeOperation='destination-over'
+for(let dir of [0,-1,1]){
+if(id>=20&&(front?dir!==0:dir===0))continue
+let vertical=dir!==0,edge=[],start=vertical?50:83,end=vertical?265:237
+function sample(x,y){return 4*(Math.round(y*S)*W+Math.round(x*S))}
+for(let a=start;a<=end;a++){
+let b=2
+for(;b<132;b++){
+let p=vertical?sample(160+dir*(160-b),a):sample(a,b)
+if(v[p+3]>155)break
+}
+edge[a]=b
+}
+for(let a=start+2;a<end-18;a+=18+Math.floor(rand()*16)){
+let len=25+Math.floor(rand()*22),z=a+len,m=a+(len>>1)
+if(z>end||edge[a]>96||edge[z]>96||Math.abs(edge[a]-edge[z])>len*.94)continue
+let mid=(edge[a]+edge[z])/2
+if(Math.abs(edge[m]-mid)>4)continue
+let point=(u,b)=>vertical?[160+dir*(160-b),u]:[u,b]
+let [x,y]=point(m,edge[m]+3),p=sample(x,y)
+if(v[p+3]<130)continue
+let color='rgb('+v[p]+','+v[p+1]+','+v[p+2]+')'
+{
+let arch=1.6+rand()*2.1,depth=3.1,ctrl=2*(edge[m]-arch)-mid-depth
+let [ax,ay]=point(a,edge[a]+depth),[bx,by]=point(z,edge[z]+depth),[cx,cy]=point(m+rand()*5-2.5,ctrl)
+g.fillStyle=color;g.globalAlpha=.52
+g.beginPath();g.moveTo(ax,ay);g.quadraticCurveTo(cx,cy,bx,by)
+g.quadraticCurveTo(cx+(vertical?dir:0)*.92,cy-(vertical?0:1)*.92,ax,ay);g.fill()
+}
+}
+}
+g.restore()
+}
 let rawHair={}
 function strands(o,front){
 let i=o.heads,layered=i>=20,im=layered&&!front?img.headback[i-20]:img.heads[i],h=colorOf(o,'heads')
-let treatment=o.hairPaint?.[i],rgb=treatment&&rgbOf(treatment.color),S=detail(),W=320*S,H=HAIR_H*S;return texture('hair'+[i,h,front,S,JSON.stringify(treatment)],W,H,g=>{
+let treatment=o.hairPaint?.[i],rgb=treatment&&rgbOf(treatment.color),S=detail(),W=320*S,H=HAIR_H*S;return texture('hair'+[i,h,front,S,fiberArt.ok,JSON.stringify(treatment)],W,H,g=>{
+let sheet=S===4&&!h&&!treatment&&hdStyles.get(i)
+if(sheet?.ok&&sheet.naturalWidth===2*W&&sheet.naturalHeight===H){g.drawImage(sheet,front?W:0,0,W,H,0,0,W,H);return}
 g.imageSmoothingQuality='high'
 if(layered)g.drawImage(im,0,0,W,H);else g.drawImage(im,(160+headSpot[i][0]-eyeX[i]-HEAD_PAD)*S,(160+headSpot[i][1]-eyeY[i]-HEAD_PAD)*S,im.width*S/HEAD_SCALE,im.height*S/HEAD_SCALE)
 let raw=[i,S,layered&&!front].join(),data
@@ -116,6 +180,7 @@ if(rawHair.key===raw){data=rawHair.data;rawHair={}}else{data=g.getImageData(0,0,
 let v=data.data,skinAt=front&&!layered?skinArea(v,W,S):null
 let t=validHex(h)?rgbOf(h).map((v,j)=>.15+v/[148,88,64][j]):[[1,1,1],[1.48,1.62,1.29],[1.44,1,1.52],[1.19,.72,.79],[1.08,1,1.84],[.73,1.13,1.82],[.74,1.28,1.03],[.46,.57,.66]][h]
 // 원화의 명암에서 가는 결과 넓은 컬을 따로 읽습니다. 투명 경계는 주변색으로 간주하지 않습니다.
+let silk=S>=3?hairFibers():null,flow=silk?fiberRows(i,S,H):null
 let grain=(treatment?.grain||0)/100,gloss=(treatment?.glow||0)/100
 let fine=Math.max(1,Math.round(S*.72)),wide=Math.round(S*2.7)
 let luma=new Uint8Array(W*H),mask=new Uint8Array(W*H)
@@ -157,6 +222,14 @@ if(!layered&&y<58)v[p+3]*=1-clamp((a-.04)*4)
 if(v[p+3]<1)continue
 let n=p>>2,l=luma[n],line=ridge(n,fine,l),curl=ridge(n,wide,l)
 let relief=(line*(.42+grain*.52)+curl*(.17+grain*.18))*(layered?1:.65)
+if(silk&&l>36&&v[p+3]>100){
+let row=Math.floor(n/W)*2,a=flow[row],b=flow[row+1],fx=x*(1+(a-1)*clamp(1-u/145))+b*clamp(u/52)
+let col=(512+fx*3.7+(x<0?-1:1)*line*.024)|0,sy=((y+160)*2.75)|0
+let vert=silk[sy*1024+(col&1023)],cross=silk[((Math.floor((x+160)*2.7))<<10)+((sy+Math.round(24*Math.sin(x*.064)))&1023)]
+let dx=Math.abs(luma[n+fine]-luma[n-fine])||0,dy=Math.abs(luma[n+fine*W]-luma[n-fine*W])||0,ratio=dx/(dx+dy+8)
+let strand=vert*ratio+cross*(1-ratio)*.34
+relief+=strand*(layered? .44:.29)*clamp((l-36)/50)*(.8+grain*.6)
+}
 let bright=clamp((l-88+curl*.58)/105),hollow=clamp((100-l)/68)
 let arc=clamp(1-Math.abs(y+85-.004*u*u)/31),sideLight=clamp((u-45)/38)*clamp(1-Math.abs(y-27)/85)
 let shine=bright*bright*(14+gloss*36)*(.56+.5*arc+.22*sideLight)
@@ -173,6 +246,7 @@ v[p+j]=color>204?204+51*(color-204)/(color-153):color
 }
 }
 g.putImageData(data,0,0)
+flyaways(g,data,S,i,front)
 })
 }
 // 얼굴 윤곽의 오른쪽 폭을 높이별로 잽니다. faceLine과 같은 곡선을 씁니다
@@ -575,7 +649,7 @@ at(w/2,zoom?h*.20:h*.134,0,()=>doll(o),scale,scale);sceneProps(o,w,h,true)
 }
 let undoForward=[],prefs={},lens='auto',zoomK=1,panX=0,panY=0,hold=new Map(),gesture=null,lockSet=new Set()
 try{prefs=JSON.parse(localStorage[previewMode?'ribbonDevPrefs':'ribbonPrefs']||'{}')||{}}catch{}
-const VERSION='6.1.5'
+const VERSION='6.1.6'
 function savePrefs(){if(!wiping)try{localStorage[previewMode?'ribbonDevPrefs':'ribbonPrefs']=JSON.stringify(prefs)}catch{}}
 function preference(key){prefs[key]=!prefOn(key);if(key==='light'){layers.clear();layers.bytes=0;dyed.clear();dyed.bytes=0}savePrefs();document.body.classList.toggle('quiet',!!prefs.quiet||!!prefs.light);settings();redraw()}
 function play(){
