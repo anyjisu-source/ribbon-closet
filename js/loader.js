@@ -13,6 +13,8 @@ const img={room:artSet('room',30),roomThumb:artSet('roomthumb',30)}
 for(let k of ['heads','day','gown','idol','tops','skirts','pants','coats','hats','shoes','frames'])img[k]=artSet(k,k==='heads'||k==='frames'?30:20)
 img.headback=Array.from({length:10},(_,i)=>lazyArt('headback/'+(i+20)))
 const bootImages=artSet('boots',20),bonnets=artSet('hat',30),pets=artSet('pet',20),purses=artSet('purse',30),furnishings=artSet('prop',20),wingImages=artSet('wing',20)
+// 장신구 그림. ink는 색상표로 물들일 자리를 표시한 그림(한 칸 128px, 가로 10칸)입니다
+const jewelArt={},jewelInks={};for(let [k,n] of Object.entries({crown:20,band:30,barrette:30,earring:30,necklace:30,bracelet:20,watch:20,mic:20})){jewelArt[k]=artSet(k,n);jewelInks[k]=lazyArt(k+'/ink')}
 // 팔: 편 손, 가방을 쥔 손, 마법봉을 쥔 손 (모두 화면 오른쪽 팔 방향)
 const armArt={open:lazyArt('arm/open'),bag:lazyArt('arm/bag'),wand:lazyArt('arm/wand')}
 const pictures=Array.from({length:16},(_,i)=>artUrl('icon/'+i))
@@ -38,7 +40,7 @@ Promise.all(lost.map(fetchArt)).then(()=>{layers.clear();layers.bytes=0;dyed.cle
 function withArt(list,fn){
 let miss=list.filter(im=>im&&!im.ok);if(!miss.length){fn();return true}
 Promise.all(miss.map(fetchArt)).then(fn);return false}
-function artOf(k){return {bag:purses,bonnet:bonnets,glass:img.frames,shades:img.frames,boots:bootImages,plush:pets,pet:pets,animal:pets,wings:wingImages}[k]||img[k]||[]}
+function artOf(k){return {bag:purses,bonnet:bonnets,glass:img.frames,shades:img.frames,boots:bootImages,plush:pets,pet:pets,animal:pets,wings:wingImages}[k]||jewelArt[k]||img[k]||[]}
 const armKind=(o,d)=>d===1?o.wand>=0?'wand':'open':o.bag>=0||o.plush>=0?'bag':'open'
 // 코디 하나를 그리는 데 필요한 그림 목록
 function needs(o,scene=true){
@@ -48,6 +50,7 @@ if(scene){a.push(img.room[o.room]);for(let p of o.objects||[])a.push(furnishings
 if(o.suit)add(o.suit,o[o.suit]);else{add('tops',o.tops);add(o.bottom,o[o.bottom])}
 if(o.boots>=0)add('boots',o.boots);else add('shoes',o.shoes)
 for(let k of ['coats','hats','bonnet','glass','shades','bag','plush','pet','animal','wings'])add(k,o[k])
+for(let k in jewelArt)if(o[k]>=0){add(k,o[k]);if(colorOf(o,k))a.push(jewelInks[k])}
 return a}
 // 남은 그림: 지금 테마의 옷 → 머리·신발 → 나머지 순서로 4개씩 받습니다
 async function restInBackground(){

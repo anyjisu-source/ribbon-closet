@@ -350,7 +350,7 @@ if(o.tear===2||o.tear===1&&d===1||[5,8,17].includes(e))teardrop(42,16+(o.eyeYOff
 noseOf(o.nose,lit);lips(o);ctx.restore()
 ctx.save();ctx.shadowColor='#632c2040';ctx.shadowBlur=5;ctx.shadowOffsetY=3;underCap(o,true,hv);ctx.restore()
 at(0,o.glassY||0,0,()=>glasses(o.glass,o.shape,colorOf(o,'glass')),(o.glassScale||100)/100,(o.glassScale||100)/100);pin(o);headExtras(o)
-accessory(o,'shades',0,0);accessory(o,'crown',0,-111);for(let d of [-1,1])accessory(o,'earring',d*(71+(o.earX||0)),12+13*(o.earSize||100)/100);accessory(o,'mic',-32,39);if(o.suit==='idol'&&!o.noMic&&!(o.mic>=0)){path('M-81 8Q-79 41 -33 39',null,'#50313a',3);oval(-32,39,7.4,4.8,grad(-34,37,9,'#996e79','#372633'),'#563844',.65);soft(-34,37,3,1.3,'#ffe3d6',.69)}
+accessory(o,'shades',0,0);accessory(o,'crown',0,-111);for(let d of [-1,1])at(d*(71+(o.earX||0)),12+13*(o.earSize||100)/100,0,()=>jewelsAt(o,'earring'),d,1);accessory(o,'mic',-32,39);if(o.suit==='idol'&&!o.noMic&&!(o.mic>=0)){path('M-81 8Q-79 41 -33 39',null,'#50313a',3);oval(-32,39,7.4,4.8,grad(-34,37,9,'#996e79','#372633'),'#563844',.65);soft(-34,37,3,1.3,'#ffe3d6',.69)}
 }
 function face(o){portrait(o)}
 
@@ -501,7 +501,7 @@ at(w/2,zoom?h*.20:h*.134,0,()=>doll(o),scale,scale);sceneProps(o,w,h,true)
 }
 let undoForward=[],prefs={},lens='auto',zoomK=1,panX=0,panY=0,hold=new Map(),gesture=null,lockSet=new Set()
 try{prefs=JSON.parse(localStorage[previewMode?'ribbonDevPrefs':'ribbonPrefs']||'{}')||{}}catch{}
-const VERSION='5.2.1'
+const VERSION='5.3'
 function savePrefs(){if(!wiping)try{localStorage[previewMode?'ribbonDevPrefs':'ribbonPrefs']=JSON.stringify(prefs)}catch{}}
 function preference(key){prefs[key]=!prefOn(key);if(key==='light'){layers.clear();layers.bytes=0;dyed.clear();dyed.bytes=0}savePrefs();document.body.classList.toggle('quiet',!!prefs.quiet||!!prefs.light);settings();redraw()}
 function play(){
@@ -510,7 +510,7 @@ let ghost=$('lobby').cloneNode(true);ghost.removeAttribute('id');ghost.classList
 document.querySelector('main').append(ghost);ghost.animate([{opacity:1,transform:'none'},{opacity:0,transform:'scale(1.06)'}],{duration:380,easing:'ease-in-out'}).onfinish=()=>ghost.remove()}
 modal.close();$('stage').inert=false;$('panel').inert=false;$('lobby').hidden=true;redraw();playSong()}
 function homeScreen(){if($('lobby').hidden&&!calm())$('lobby').animate([{opacity:0,transform:'scale(1.04)'},{opacity:1,transform:'none'}],{duration:320,easing:'ease-out'});profileIcon();modal.close();$('stage').inert=true;$('panel').inert=true;$('lobby').hidden=false;$('enter').textContent=existed||historyList.length?'이어서 꾸미기  ›':'시작하기  ›';playSong()}
-function updates(){pop('리본 옷장 '+VERSION,'<ul class="news"><li><b>패션쇼 무대를 걸어요</b>한 명씩 걸어 나와 심사위원 점수를 받아요. 꾸밀수록 점수가 올라가요.</li><li><b>장신구도 색을 바꿔요</b>모자, 가방, 왕관, 날개, 안경까지 색상표를 쓸 수 있어요.</li><li><b>출석 달력이 생겼어요</b>30일 동안 날마다 새 스티커나 액자를 받아요.</li><li><b>캐릭터가 숨을 쉬어요</b>가만히 있어도 살랑살랑 움직이고 눈을 깜빡여요. 설정에서 끌 수 있어요.</li></ul><div class="line"><button onclick="help()">사용법 보기</button></div>')}
+function updates(){pop('리본 옷장 '+VERSION,'<ul class="news"><li><b>장신구 200가지를 새로 그렸어요</b>왕관, 머리띠, 머리핀, 귀걸이, 목걸이, 팔찌, 시계, 마이크가 더 반짝여요.</li><li><b>한 세트로 맞춰 보세요</b>이름이 같은 장신구끼리 보석과 장식이 어울려요.</li><li><b>날씨 소리가 들려요</b>비, 눈, 꽃잎, 단풍잎, 비눗방울, 별빛, 무대 조명을 고르면 잔잔하게 들려요. 크기는 설정에서 바꿔요.</li></ul><div class="line"><button onclick="help()">사용법 보기</button></div>')}
 function profileCard(){
 let list=[...(s.suit?[s.suit]:['tops',s.bottom]),'coats','heads','hats','glass',s.boots>=0?'boots':'shoes','socks','tights',...jewelKeys].filter(k=>s[k]>=0)
 pop('내 캐릭터','<div class="profileCard"><canvas id="myImage" width="500" height="720"></canvas><div><strong>'+names[theme]+'</strong><p>착용한 아이템 '+list.length+'개</p><div class="profileList">'+list.map(k=>'<button data-part="'+k+'"><canvas></canvas><span>'+itemTitle(k,s[k])+'</span></button>').join('')+'</div></div></div><div class="line"><button onclick="play()">이어서 꾸미기</button><button onclick="play();photo()">사진 찍기</button><button onclick="play();saveLook()">코디 저장</button></div>')
@@ -571,7 +571,7 @@ pop('홈 화면에 설치','<p>브라우저 메뉴에서 <b>홈 화면에 추가
 function settings(){
 let level=(k,name)=>'<label class="setRow"><span>'+name+'</span><input type="range" min="0" max="100" step="5" value="'+volumeOf(k)+'" aria-label="'+name+' 크기" oninput="setVolume(\''+k+'\',this.value);this.nextElementSibling.value=this.value" onchange="'+(k==='fx'?"sfx('sparkle')":'')+'"><output>'+volumeOf(k)+'</output></label>'
 let toggle=(k,name,info)=>'<button class="setRow" role="switch" aria-checked="'+!!prefOn(k)+'" onclick="preference(\''+k+'\')"><span>'+name+'<small>'+info+'</small></span><i class="switch"></i></button>'
-pop('설정','<div class="setList">'+level('music','배경음악')+level('fx','효과음')+toggle('blink','눈 깜빡임','캐릭터가 가끔 눈을 깜빡여요')+toggle('breeze','산들바람','머리와 치맛단이 살랑거려요')+toggle('quiet','움직임 줄이기','화면 효과를 멈춰요')+toggle('light','저사양 모드','느린 기기에서 켜 주세요')+(canFull()?'<button class="setRow" id="fullRow" role="switch" aria-checked="'+isFull()+'" onclick="full()"><span>전체화면<small>주소창을 숨기고 크게 봐요</small></span><i class="switch"></i></button>':'')+'</div><div class="line"><button onclick="backup();settings();note(\'백업 파일을 저장했어요\')">코디 백업</button><button onclick="installApp()">홈 화면에 설치</button><button onclick="updates()">업데이트 안내</button><button onclick="resetMenu()">초기화</button></div><p class="fine">버전 '+VERSION+' · '+offlineLabel+' · 마지막 백업 '+backupWord()+'</p>')}
+pop('설정','<div class="setList">'+level('music','배경음악')+level('fx','효과음')+level('air','날씨 소리')+toggle('blink','눈 깜빡임','캐릭터가 가끔 눈을 깜빡여요')+toggle('breeze','산들바람','머리와 치맛단이 살랑거려요')+toggle('quiet','움직임 줄이기','화면 효과를 멈춰요')+toggle('light','저사양 모드','느린 기기에서 켜 주세요')+(canFull()?'<button class="setRow" id="fullRow" role="switch" aria-checked="'+isFull()+'" onclick="full()"><span>전체화면<small>주소창을 숨기고 크게 봐요</small></span><i class="switch"></i></button>':'')+'</div><div class="line"><button onclick="backup();settings();note(\'백업 파일을 저장했어요\')">코디 백업</button><button onclick="installApp()">홈 화면에 설치</button><button onclick="updates()">업데이트 안내</button><button onclick="resetMenu()">초기화</button></div><p class="fine">버전 '+VERSION+' · '+offlineLabel+' · 마지막 백업 '+backupWord()+'</p>')}
 function resetMenu(){pop('초기화','<div class="setList"><button class="setRow" onclick="askReset()"><span>지금 코디만 처음으로<small>현재 테마의 옷과 배경만 돌아가요. 앨범은 그대로예요</small></span></button><button class="setRow danger" onclick="askWipe()"><span>전체 초기화<small>앨범, 사진첩, 기록, 즐겨찾기, 설정까지 모두 지워요</small></span></button></div><div class="line"><button onclick="settings()">설정으로 돌아가기</button></div>')}
 function askWipe(){pop('정말 모두 지울까요?','<p>저장한 코디 '+book.length+'개와 사진첩, 꾸미기 기록, 즐겨찾기, 내 색상, 설정이 모두 사라지고 처음 상태로 돌아가요.<br><strong>지운 뒤에는 되돌릴 수 없어요.</strong></p><div class="line"><button onclick="resetMenu()">취소</button><button onclick="sendBackup()">먼저 백업하기</button><button class="dangerBtn" onclick="wipeAll()">모두 지우기</button></div>')}
 async function wipeAll(){
@@ -614,7 +614,7 @@ let b=$('stage').getBoundingClientRect();if(!b.width||!b.height)return
 let ratio=prefs.light?1:Math.min(2,Math.max(1.5,devicePixelRatio||1)),w=Math.round(b.width*ratio),h=Math.round(b.height*ratio)
 if(scene.width!==w||scene.height!==h){panX*=w/Math.max(1,scene.width);panY*=h/Math.max(1,scene.height);scene.width=w;scene.height=h}
 ctx=scene.getContext('2d');ctx.lineCap=ctx.lineJoin='round';ctx.imageSmoothingQuality=prefs.light?'low':'high';depthPaint(s,w,h);farProps(s,w,h,false);environment()
-let {x,y,z}=sceneView();at(x,y,0,()=>doll(s),z,z);farProps(s,w,h,true);wakeWind()
+let {x,y,z}=sceneView();at(x,y,0,()=>doll(s),z,z);farProps(s,w,h,true);wakeWind();playAir()
 }
 function pointerState(){let [a,b=a]=[...hold.values()];return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,dist:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))}}
 let drawPending=false
@@ -1062,17 +1062,6 @@ let dy=[14,14,6,10,23,18,11,8,19,20,16,16,14,6,9,10,9,12,8,9][i]
 ctx.save();ctx.shadowColor='#67312260';ctx.shadowBlur=4;ctx.shadowOffsetY=3
 ctx.drawImage(a,-width/2,dy-height,width,height);ctx.restore()
 }
-if(k==='band'){
-let d='M-95 35 C-76 -54 76 -54 95 35',w=i<10?10:i<20?16:12
-path(d,null,'#62312999',w+2);path(d,null,stoneOf(i),w);path('M-94 32C-75 -58 75 -58 94 32',null,'#fff9e588',1.7)
-for(let j=-6;j<=6;j++){let a=j*.19;pearl(95*Math.sin(a),47-79*Math.cos(a),i>=10?3.3:1.7,i)}
-if(i>=20)for(let j=-2;j<=2;j++)at(95*Math.sin(j*.36),43-79*Math.cos(j*.36),j*.3,()=>gem(i+Math.abs(j),j?1.25:1.9))
-else at(i<10?48:-48,-22,i<10?.42:-.42,()=>gem(i,2.3))}
-if(k==='barrette'){
-let c=metal(i),p='M-20 0Q-21 -6 -14 -6H14Q22 -6 21 0Q22 5 14 5H-14Q-20 5 -20 0Z'
-path(p,c,'#653721bd',1.3);path('M-17 -2H15',null,'#fffae5',2)
-for(let j=-2;j<3;j++)pearl(8*j,0,3,i)
-if(i>=20)for(let j=-1;j<2;j++)at(j*12,0,0,()=>gem(i+j+10,j?1.05:1.6));else gem(i,1.75);if(i>=10&&i<20){chain('M12 4Q18 10 12 18',i);pearl(12,18,4,i)}}
 if(k==='animal'){let a=inked(pets[i],k,i),w=46,h=w*a.height/a.width;ctx.save();ctx.shadowColor='#56372970';ctx.shadowBlur=3;ctx.shadowOffsetY=2;ctx.drawImage(a,-23,-h*.55,w,h);ctx.restore()}}
 const hatCut=[
 [250,140,-10],[254,141,-19],[206,109,-43],[207,120,-38],[218,139,-18],
@@ -1125,12 +1114,29 @@ fittedCap(o)
 accessory(o,'barrette',-70*scale,-61,-.55)
 accessory(o,'animal',72*scale,-62,.35)}
 
+// 장신구 그림이 놓일 자리 [왼쪽, 위, 너비, 높이]. 머리·귀·목·손목의 기준점에서 잰 값입니다
+const jewelBox={crown:[[-48.5,-39.0,97.0,47.0],[-48.5,-41.3,97.0,49.3],[-48.5,-39.5,97.0,47.5],[-48.5,-45.4,97.0,53.4],[-48.5,-37.8,97.0,45.8],[-48.5,-39.3,97.0,47.3],[-48.5,-38.9,97.0,46.9],[-48.5,-40.1,97.0,48.1],[-48.5,-36.4,97.0,44.4],[-48.5,-39.0,97.0,47.0],[-48.5,-44.9,97.0,52.9],[-48.5,-42.3,97.0,50.3],[-48.5,-38.2,97.0,46.2],[-48.5,-37.1,97.0,45.1],[-48.5,-41.3,97.0,49.3],[-48.5,-45.2,97.0,53.2],[-48.5,-37.9,97.0,45.9],[-48.5,-40.9,97.0,48.9],[-48.5,-43.9,97.0,51.9],[-48.5,-43.8,97.0,51.8]],band:[[-96.0,-47.8,192.2,85.5],[-96.0,-41.1,192.4,78.7],[-96.2,-41.4,192.6,79.0],[-96.0,-46.0,192.6,83.6],[-95.7,-44.6,191.8,82.2],[-96.0,-52.5,192.3,90.1],[-96.1,-40.3,192.6,77.9],[-95.8,-47.4,192.4,85.1],[-96.3,-39.8,192.8,77.4],[-95.6,-47.9,191.6,85.5],[-98.7,-44.1,197.6,83.6],[-99.1,-43.5,198.6,83.1],[-98.6,-42.7,197.9,82.3],[-99.0,-45.4,198.5,84.9],[-98.3,-47.7,198.0,87.3],[-99.1,-43.9,198.9,83.4],[-98.8,-43.5,197.7,83.1],[-98.8,-45.6,198.0,85.1],[-99.3,-43.2,199.1,82.7],[-98.5,-59.2,197.8,98.8],[-97.0,-55.6,194.3,94.1],[-97.1,-58.3,194.4,96.9],[-97.0,-60.4,194.6,99.0],[-97.3,-63.2,194.9,101.8],[-96.8,-53.0,194.1,91.6],[-96.8,-55.1,194.1,93.6],[-97.7,-57.0,195.6,95.6],[-96.5,-55.7,193.3,94.3],[-96.9,-48.8,194.1,87.4],[-96.8,-56.4,194.0,94.9]],barrette:[[-22.5,-11.5,45.0,26.8],[-22.5,-12.2,45.0,22.2],[-22.5,-11.8,45.0,26.9],[-22.5,-11.7,45.0,22.7],[-22.5,-10.5,45.0,24.2],[-22.5,-10.1,45.0,26.1],[-22.5,-12.7,45.0,24.5],[-22.5,-10.5,45.0,19.6],[-22.5,-10.6,45.0,24.4],[-22.5,-12.4,45.0,23.9],[-22.5,-11.3,45.0,35.6],[-22.5,-12.2,45.0,38.7],[-22.5,-11.9,45.0,36.1],[-22.5,-12.4,45.0,37.3],[-22.5,-12.1,45.0,37.3],[-22.5,-10.6,45.0,34.9],[-22.5,-13.6,45.0,38.5],[-22.5,-11.3,45.0,36.0],[-22.5,-10.5,45.0,34.0],[-22.5,-15.7,45.0,41.9],[-22.5,-10.4,45.0,20.1],[-22.5,-10.6,45.0,20.1],[-22.5,-11.2,45.0,22.4],[-22.5,-11.2,45.0,26.5],[-22.5,-9.7,45.0,19.3],[-22.5,-10.0,45.0,20.9],[-22.5,-10.8,45.0,26.7],[-22.5,-9.9,45.0,18.7],[-22.5,-9.2,45.0,18.5],[-22.5,-10.8,45.0,21.4]],earring:[[-7.4,-6.5,14.9,13.0],[-7.4,-6.8,14.9,13.7],[-5.4,-6.9,10.8,13.8],[-6.2,-6.9,12.3,13.8],[-6.6,-6.9,13.3,13.8],[-6.5,-6.9,13.0,13.8],[-6.2,-6.9,12.3,13.8],[-6.2,-6.9,12.3,13.8],[-6.7,-6.9,13.4,13.8],[-7.1,-6.9,14.3,13.8],[-7.5,-3.7,14.9,23.0],[-7.5,-3.7,14.8,23.7],[-5.9,-3.7,11.5,23.7],[-6.4,-3.7,12.7,23.7],[-6.6,-3.7,13.1,23.7],[-6.5,-3.7,12.5,23.7],[-6.4,-3.7,12.0,23.7],[-7.5,-3.7,14.9,21.9],[-6.9,-3.7,13.7,23.7],[-7.4,-3.7,14.5,23.7],[-7.0,-3.7,14.0,31.4],[-8.0,-3.7,14.9,30.2],[-5.1,-3.7,10.2,31.4],[-6.5,-3.7,13.0,31.4],[-6.5,-3.7,12.6,31.4],[-6.6,-3.7,13.0,31.4],[-5.8,-3.7,11.6,31.4],[-7.4,-3.7,14.9,24.3],[-7.6,-3.7,14.9,29.7],[-7.1,-3.7,14.1,31.4]],necklace:[[-9.4,0.0,18.6,21.8],[-9.9,0.0,19.7,21.8],[-7.8,0.0,15.5,21.8],[-8.0,0.0,16.0,21.8],[-7.6,0.0,14.7,21.8],[-7.9,0.0,15.5,21.8],[-7.7,0.0,14.9,21.8],[-11.6,0.0,23.1,21.8],[-9.3,0.0,18.1,21.8],[-9.8,0.0,19.1,21.8],[-10.1,0.0,20.2,21.8],[-9.0,0.0,18.1,21.8],[-6.9,0.0,13.5,21.8],[-7.7,0.0,15.4,21.8],[-8.1,0.0,16.2,21.8],[-7.7,0.0,15.3,21.8],[-8.2,0.0,15.1,21.8],[-11.5,0.0,22.9,21.8],[-9.9,0.0,19.2,21.8],[-9.7,0.0,18.9,21.8],[-8.9,0.0,17.6,21.8],[-9.0,0.0,18.0,21.8],[-7.2,0.0,14.3,21.8],[-7.4,0.0,14.6,21.8],[-8.4,0.0,16.3,21.8],[-9.3,0.0,18.7,21.8],[-7.9,0.0,14.9,21.8],[-10.1,0.0,20.2,21.8],[-9.0,0.0,17.4,21.8],[-9.8,0.0,19.0,21.8]],bracelet:[[-11.2,-4.0,22.5,12.9],[-11.2,-4.0,22.5,10.5],[-11.2,-4.0,22.5,10.9],[-11.2,-4.0,22.5,10.8],[-11.2,-4.0,22.5,9.9],[-11.2,-4.0,22.5,10.1],[-11.2,-4.0,22.5,10.2],[-11.2,-4.0,22.5,9.5],[-11.2,-4.0,22.5,10.7],[-11.2,-4.0,22.5,9.8],[-11.2,-4.0,22.5,8.1],[-11.2,-4.0,22.5,9.9],[-11.2,-4.0,22.5,12.0],[-11.2,-4.0,22.5,11.0],[-11.2,-4.0,22.5,13.0],[-11.2,-4.0,22.5,11.5],[-11.2,-4.0,22.5,12.1],[-11.2,-4.0,22.5,9.5],[-11.2,-4.0,22.5,10.6],[-11.2,-4.0,22.5,10.6]],watch:[[-12.9,-8.1,25.8,16.4],[-12.9,-10.9,25.8,24.4],[-12.9,-7.9,25.8,15.8],[-12.9,-9.3,25.8,17.6],[-12.9,-8.9,25.8,17.4],[-12.9,-7.1,25.8,14.0],[-12.9,-10.1,25.8,22.1],[-12.9,-8.0,25.8,16.1],[-12.9,-8.0,25.8,15.3],[-12.9,-8.2,25.8,16.0],[-12.9,-10.9,25.8,22.9],[-12.9,-10.4,25.8,21.9],[-12.9,-10.0,25.8,21.1],[-12.9,-9.5,25.8,20.4],[-12.9,-9.2,25.8,20.5],[-12.9,-8.3,25.8,17.0],[-12.9,-8.4,25.8,16.3],[-12.9,-10.1,25.8,21.8],[-12.9,-8.3,25.8,16.3],[-12.9,-9.4,25.8,18.5]],mic:[[-45.2,-26.0,54.0,35.9],[-45.2,-26.0,54.0,33.2],[-45.2,-26.0,54.0,34.6],[-45.2,-26.0,54.0,32.7],[-45.2,-26.0,54.0,34.8],[-45.2,-26.0,54.0,35.3],[-45.2,-26.0,54.0,32.7],[-45.2,-26.0,54.0,34.5],[-45.2,-26.0,54.0,34.0],[-45.2,-26.0,54.0,37.3],[-45.2,-26.0,54.0,33.0],[-45.2,-26.0,54.0,33.1],[-45.2,-26.0,54.0,32.6],[-45.2,-26.0,54.0,32.3],[-45.2,-26.0,54.0,32.1],[-45.2,-26.0,54.0,32.2],[-45.2,-26.0,54.0,31.7],[-45.2,-26.0,54.0,32.7],[-45.2,-26.0,54.0,35.2],[-45.2,-26.0,54.0,32.5]]}
+// 표시해 둔 자리(보석, 끈)만 새 색으로 물들이고 금속·진주·꽃은 그대로 둡니다
+function jewelDye(k,i,color){
+let id=['jewel',k,i,color].join();if(dyed.has(id))return dyed.get(id)
+let a=jewelArt[k][i],ink=jewelInks[k];if(!ink.ok)return a
+let w=a.width,h=a.height,c=document.createElement('canvas'),m=document.createElement('canvas');c.width=m.width=w;c.height=m.height=h
+let g=c.getContext('2d'),q=m.getContext('2d');g.drawImage(a,0,0);q.imageSmoothingQuality='high';q.drawImage(ink,i%10*128,(i/10|0)*128,128,128,0,0,w,h)
+let layer=g.getImageData(0,0,w,h),v=layer.data,z=q.getImageData(0,0,w,h).data,rgb=color.slice(1).match(/../g).map(s=>parseInt(s,16)),tally=new Uint32Array(256),all=0
+let light=p=>v[p]*.27+v[p+1]*.61+v[p+2]*.12
+for(let p=0;p<v.length;p+=4)if(z[p]>127&&v[p+3]>127){tally[light(p)|0]++;all++}
+let mid=0;for(let n=0;mid<255&&(n+=tally[mid])<all/2;)mid++
+mid=Math.max(30,mid)
+for(let p=0;p<v.length;p+=4){if(z[p]<8||!v[p+3])continue
+let l=light(p),dark=l<mid?(l/mid)**1.1:1,white=l>mid?((l-mid)/(262-mid))**1.1:0,mix=Math.min(1,z[p]/235)
+for(let j=0;j<3;j++)v[p+j]+=mix*(rgb[j]*dark+(255-rgb[j])*white-v[p+j])}
+g.putImageData(layer,0,0);keepTexture(dyed,id,c,prefs.light?24e6:90e6);return c}
+function jewelPaint(k,i){let b=jewelBox[k][i],a=jewelArt[k][i];if(!a.ok)return
+ctx.save();ctx.imageSmoothingQuality='high';if(k!=='necklace'){ctx.shadowColor='#5b2a2066';ctx.shadowBlur=3;ctx.shadowOffsetY=2}
+ctx.drawImage(jewelInk?jewelDye(k,i,jewelInk):a,...b);ctx.restore()}
 function jewelsAt(o,k){
 trinket(o,k,i=>{
 if(hairExtras.includes(k))hairAccessory(k,i);if(['bag','wand','plush'].includes(k))handProps(o,k,i);if(k==='pet'){let a=inked(pets[i],k,i),h=119,w=h*a.width/a.height;soft(0,0,w*.58,9,'#67291f',.23);ctx.drawImage(a,-w/2,-h,w,h)}
-if(k==='earring'){
-let len=[0,10,18][i/10|0];if(len){chain('M0 0V'+len,i);pearl(0,0,2.8,i);if(len>10)pearl(0,8,2.4,i)}
-at(0,len,0,()=>gem(i,len?1.02:.89))}
 if(k==='necklace'){
 // 줄의 양 끝은 얼굴과 머리 뒤로 숨어, 목을 한 바퀴 두른 것처럼 보입니다
 let drape=(w,t)=>'M'+-w+' -62L'+-w+' -34C'+(-w+1)+' -12 '+-w*.55+' '+t+' 0 '+t+'C'+w*.55+' '+t+' '+(w-1)+' -12 '+w+' -34L'+w+' -62'
@@ -1140,26 +1146,8 @@ ctx.save();ctx.translate(0,1.600);path(drape(w,t),null,'#6b2f2438',3);ctx.restor
 chain(drape(w,t),i,1.500)
 if(kind)beads(w,t,8,1.900)
 if(kind===2)chain(drape(20,3),i,1.200)
-soft(0,t+8,9,8,'#6b2f24',.3);at(0,t+6,0,()=>gem(i,1.380))}
-if(k==='bracelet'||k==='watch'){
-let watch=k==='watch'
-let strap='M-10 -1Q0 3 10 -1'
-if(watch){path(strap,null,'#894335',9);path(strap,null,stoneOf(i),7.8);path(strap,null,'#fff3',4)}
-else{chain(strap,i,2.3);for(let n=-3;n<=3;n++)pearl(n*3.2,1-n*n*.2,2.05,i)}
-if(watch){oval(0,0,7.6,7.6,metal(i),'#91604a',1);oval(0,0,6,6,i>=10?'#553956':'#fffbea');for(let j=0;j<12;j++)pearl(Math.sin(j*.524)*5,Math.cos(j*.524)*5,.43,i);path('M-2 -2L0 0L3 -3',null,i>=10?'#fff':stones[(i+4)%10],1.3)}
-else at(0,4,0,()=>gem(i,.68))}
-if(k==='crown'){
-for(let d of [-1,1])at(0,0,0,()=>{
-for(let j=0;j<4;j++){let x=j*13,y=-29+(i%4)*-2+5*j
-chain('M'+x+' 0 Q'+(x+11)+' -12 '+x+' '+y+'Q'+(x-12)+' -11 '+x+' 0',i,2)
-pearl(x,y,2.7,i);at(x,y+10,0,()=>gem(i,j?.61:1.22))}
-chain('M0 0L45 -5M0 5L45 0',i,3)
-for(let j=1;j<=9;j++)pearl(j*5,2-j*.55,1.8,i)},d,1)
-gem(i,1.28)}
-if(k==='mic'){
-let p='M-43 -24Q-45 2 -4 0';path(p,null,'#583c4a',3.5);path(p,null,metal(i),1.3)
-oval(0,0,8,5.2,grad(-3,-2,10,stoneOf(i),'#432735'),'#53303b',1)
-if(i>=10)gem(i,.54);else soft(-2,-2,4,1.4,'#fff1ec',.85)}
+soft(0,t+8,8,8,'#6b2f24',.3);at(0,t-3,0,()=>jewelPaint(k,i))}
+if(k!=='necklace'&&jewelArt[k])jewelPaint(k,i)
 if(k==='shades'){
 let a=img.frames[i],w=135,h=46;for(let d of [-1,1])at(d*34,0,0,()=>{let g=ctx.createLinearGradient(0,-21,0,20);g.addColorStop(0,'#3c263efa');g.addColorStop(1,stoneOf(i)+'88');oval(0,0,24,18,g);path('M-12 -10l-6 9M-7 -11l-4 6',null,'#fffc',1.2)})
 ctx.drawImage(a,-w/2,-h/2,w,h)}
@@ -1167,8 +1155,11 @@ if(k==='wings'){let a=inked(wingImages[i],k,i),h=245*a.height/a.width;ctx.drawIm
 })}
 function accessory(o,k,x,y,rot=0,scale=1){if(o[k]>=0)at(x,y,rot,()=>jewelsAt(o,k),scale,scale)}
 function accessoryThumb(o,k,cv){
-if(k==='bonnet'){let a=fabric(bonnets[o.bonnet],colorOf(o,'bonnet'),'bonnet',o.bonnet),[width,height]=hatCut[o.bonnet],z=Math.min(200/width,141/height);return ctx.drawImage(a,108-width*z/2,82-height*z/2,width*z,height*z)}if(k==='glove')return at(-233,-824,0,()=>arm({...o,wand:-1,coats:-1},1,skin[o.skin],false,null),2.65,2.45);let z=({bonnet:.89,band:.97,barrette:3.1,animal:2.13,bag:1.57,plush:1.56,wand:1.34,pet:1.16,wings:.8,earring:4.1,bracelet:5.3,watch:5,necklace:2.45,crown:1.8,shades:1.4,mic:3.1})[k]
-at(k==='mic'?161:108,({bonnet:131,barrette:55,bag:22,plush:9,wand:125,pet:150,wings:82,crown:112,necklace:92,earring:48,mic:115})[k]||82,0,()=>jewelsAt({...o,adjust:{}},k),z,z)}
+// 새 장신구 그림은 칸 가운데에 꽉 차게 보여 줍니다. 목걸이는 펜던트가 크게 보이도록 줄 윗부분을 잘라 냅니다
+if(k==='necklace')return at(108,142-([5,13,23][o[k]/10|0]+19)*3.7,0,()=>jewelsAt({...o,adjust:{}},k),3.7,3.7)
+if(jewelArt[k]){let [x,y,w,h]=jewelBox[k][o[k]],z=Math.min(176/w,122/h);return at(108-(x+w/2)*z,82-(y+h/2)*z,0,()=>jewelsAt({...o,adjust:{}},k),z,z)}
+if(k==='bonnet'){let a=fabric(bonnets[o.bonnet],colorOf(o,'bonnet'),'bonnet',o.bonnet),[width,height]=hatCut[o.bonnet],z=Math.min(200/width,141/height);return ctx.drawImage(a,108-width*z/2,82-height*z/2,width*z,height*z)}if(k==='glove')return at(-233,-824,0,()=>arm({...o,wand:-1,coats:-1},1,skin[o.skin],false,null),2.65,2.45);let z=({bonnet:.89,animal:2.13,bag:1.57,plush:1.56,wand:1.34,pet:1.16,wings:.8,shades:1.4})[k]
+at(108,({bonnet:131,bag:22,plush:9,wand:125,pet:150,wings:82})[k]||82,0,()=>jewelsAt({...o,adjust:{}},k),z,z)}
 function resetCap(){if(!(s.bonnet>=0))return note('먼저 모자를 골라 주세요.');snapshot();s.adjust??={};delete s.adjust.bonnet;store();redraw();note('머리에 맞췄어요.')}
 function adjustJewel(){
 if(!(s[cat]>=0))return note('장식을 먼저 선택해 주세요')
@@ -1179,10 +1170,12 @@ $('panel').append(box)}
 // validateLook이 쓰는 값이라 아래에서 기록을 읽기 전에 있어야 합니다
 let legwear=['socks','tights','boots'];labels.boots='부츠'
 // 장신구와 동물, 양말에도 이름을 붙입니다. 이름이 있으면 목록에 표시되고 옷장 검색에도 나옵니다
-{let gems='분홍 하트,파란 별,민트 물방울,노란 마름모,장미 구슬,보라 육각,크림 초승달,청록 나비,붉은 루비,초록 꽃'.split(','),tones='분홍,파랑,민트,노랑,장미,보라,크림,청록,빨강,초록'.split(','),gold=i=>['금빛','은빛','장밋빛'][i/10|0],row=(n,f)=>Array.from({length:n},(_,i)=>f(i))
+{let gems='분홍 하트,파란 별,민트 물방울,노란 마름모,장미 구슬,보라 육각,크림 초승달,청록 나비,붉은 루비,초록 꽃'.split(','),gold=i=>['금빛','은빛','장밋빛'][i/10|0],row=(n,f)=>Array.from({length:n},(_,i)=>f(i))
 let zoo='흰 고양이,치즈 고양이,회색 고양이,삼색 고양이,푸들,스패니얼,웰시코기,포메라니안,흰 토끼,갈색 토끼,회색 토끼,분홍 토끼,아기 곰,다람쥐,고슴도치,판다,흰 여우,유니콘,아기 용,아기 오리'.split(',')
-for(let k of ['earring','necklace','crown','bracelet','barrette'])itemNames[k]=row(countFor(k),i=>gold(i)+' '+gems[i%10])
-itemNames.band=row(30,i=>tones[i%10]+[' 머리띠',' 진주 머리띠',' 보석 머리띠'][i/10|0]);itemNames.watch=row(20,i=>tones[i%10]+(i<10?' 낮 시계':' 밤 시계'));itemNames.mic=row(20,i=>tones[i%10]+(i<10?' 마이크':' 보석 마이크'));itemNames.wand=row(30,i=>gold(i)+' '+gems[i%10]+(i<20?' 꽃 마법봉':' 리본 마법봉'))
+// 같은 번호의 장신구는 한 세트라 이름도 같습니다
+let sets='딸기 하트,별빛 동화,이슬방울,햇살 정원,장미 진주,라벤더 꽃밭,초승달 꿈,청록 나비,루비 리본,네잎클로버,눈꽃 하트,은하수,인어 눈물,레몬 데이지,벚꽃 구슬,포도 요정,달토끼,물빛 나비,체리 보석,숲속 요정,왕실 하트,유니콘 별,바다 진주,꿀벌 정원,장미 무도회,수정 라일락,밤하늘 달,공작 나비,붉은 장미,비밀의 화원'.split(',')
+for(let k of ['earring','necklace','crown','bracelet','barrette','band','watch','mic'])itemNames[k]=row(countFor(k),i=>sets[i]+' '+labels[k])
+itemNames.wand=row(30,i=>gold(i)+' '+gems[i%10]+(i<20?' 꽃 마법봉':' 리본 마법봉'))
 itemNames.shades=row(20,i=>itemNames.glass[i].replace('안경','').trim()+' 선글라스');itemNames.pet=zoo;itemNames.plush=zoo.map(n=>n+' 인형');itemNames.animal=zoo.map(n=>n+' 핀')
 itemNames.wings='하얀 꽃,복숭아,라벤더,하늘,장미 나비,보라 나비,숲 나비,황금 나비,민트 요정,분홍 요정,청록 요정,보라 요정,산호 천사,크림 천사,보석 천사,밤하늘,잎사귀,딸기,리본,얼음'.split(',').map(n=>n+' 날개')
 let cloth='크림,분홍,라벤더,하늘,레몬,민트,빨강,갈색,보라,먹색'.split(','),sock='크림,분홍,라벤더,하늘,와인,노랑,민트,밤색,하양,남색'.split(',')
@@ -1431,7 +1424,7 @@ function inventory(){
 if(searchList.length)return
 for(let k of searchKeys())for(let i=0;i<countFor(k);i++){
 // 그림 파일이 없는 장신구는 목록에 나오는 모습으로 색을 가늠합니다
-let a=['mic','wand','shades','heads'].includes(k)||!artOf(k)[i]?(()=>{let c=document.createElement('canvas');preview(c,k,i);return c})():artOf(k)[i],cv=document.createElement('canvas');cv.width=cv.height=48
+let a=['wand','shades','heads'].includes(k)||!artOf(k)[i]?(()=>{let c=document.createElement('canvas');preview(c,k,i);return c})():artOf(k)[i],cv=document.createElement('canvas');cv.width=cv.height=48
 let g=cv.getContext('2d');g.drawImage(a,0,0,48,48)
 let p=g.getImageData(0,0,48,48).data,nums=Array(10).fill(0)
 for(let j=0;j<p.length;j+=4){if(p[j+3]<170)continue

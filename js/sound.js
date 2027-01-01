@@ -1,14 +1,16 @@
-// 배경음악 4곡과 효과음 7종. 모두 직접 만든 음원입니다.
+// 배경음악 4곡, 효과음 7종, 날씨 소리 7종. 모두 직접 만든 음원입니다.
 // songLoop는 [되돌아갈 곳, 반복이 끝나는 곳](초). 곡은 처음부터 시작해 끝나는 곳에 닿으면 되돌아갈 곳으로 이어집니다
 // 음원을 바꿀 때는 폴더를 v3처럼 새로 만들고 SOUND 경로를 바꿉니다 (같은 이름으로 덮으면 예전 소리가 남습니다)
 const SOUND='sound/v2/'
 const songLoop={"lobby": [10.1, 88.435], "berry": [35.525, 95.008], "moon": [0, 120.0], "stage": [0, 119.96]}
 const fxNames=['tap','cloth','theme','sparkle','shutter','save','quest']
+// 날씨 번호(WEATHER)마다 은은하게 깔리는 소리. 리본 장식(5)과 하트(9)는 소리가 없습니다
+const airOf={1:'petal',2:'snow',3:'star',4:'stage',6:'rain',7:'leaf',8:'bubble'},airLoop={bubble:[.15,19.05]}
 const songUrl=name=>SOUND+name+'.mp3'
-const soundFiles=()=>[...Object.keys(songLoop),...fxNames].map(songUrl)
+const soundFiles=()=>[...Object.keys(songLoop),...fxNames,...Object.values(airOf).map(n=>'air-'+n)].map(songUrl)
 const songNames=['berry','moon','stage']
-let audio=null,musicGain,fxGain,songNow='',songNode=null,songCache={},songTicket=0,fxQueue=''
-const volumeOf=k=>prefs[k]??(k==='music'?35:60)
+let audio=null,musicGain,fxGain,airGain,airNow='',airNode=null,airBuffer=[],airTicket=0,songNow='',songNode=null,songCache={},songTicket=0,fxQueue=''
+const volumeOf=k=>prefs[k]??{music:35,fx:60,air:50}[k]
 const NOTE={C:0,D:2,E:4,F:5,G:7,A:9,B:11}
 function pitch(n){let m=/^([A-G])([#b]?)(\d)$/.exec(n);return 440*2**((NOTE[m[1]]+(m[2]==='#')-(m[2]==='b')+12*(+m[3]+1)-69)/12)}
 function voice(a,out,kind,f,t,len,vol){
@@ -35,8 +37,22 @@ async function songBuffer(name){
 let res=await fetch(songUrl(name));if(!res.ok)throw Error('song')
 let data=await res.arrayBuffer();return new Promise((ok,no)=>audio.decodeAudioData(data,ok,no))}
 function wantedSong(){return show?'stage':$('lobby').hidden?songNames[theme]:'lobby'}
+// 지금 화면의 날씨 소리. 첫 화면에서는 쉬고, 패션쇼에서는 관객 소리가 납니다
+function wantedAir(){return show?'stage':$('lobby').hidden?airOf[s.weather]||'':''}
+async function playAir(){
+if(!audio)return
+let name=volumeOf('air')>0?wantedAir():'';if(name===airNow)return
+airNow=name;let ticket=++airTicket,old=airNode;airNode=null
+if(old){let t=audio.currentTime,g=old.fade.gain;g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(0,t+.9);old.src.stop(t+.95)}
+if(!name)return
+try{if(airBuffer[0]!==name)airBuffer=[name,await songBuffer('air-'+name)]}catch{if(ticket===airTicket)airNow='';return}
+if(ticket!==airTicket||airBuffer[0]!==name)return
+let src=audio.createBufferSource(),fade=audio.createGain(),t=audio.currentTime,[from,to]=airLoop[name]||[.15,18.05]
+src.buffer=airBuffer[1];src.loop=true;src.loopStart=from;src.loopEnd=to
+fade.gain.setValueAtTime(0,t);fade.gain.linearRampToValueAtTime(1,t+1.6);src.connect(fade).connect(airGain);src.start(t,from);airNode={src,fade}}
 async function playSong(){
 if(!audio)return
+playAir()
 let name=volumeOf('music')>0?wantedSong():'';if(name===songNow)return
 songNow=name;let ticket=++songTicket,old=songNode;songNode=null
 if(old){let t=audio.currentTime;old.fade.gain.cancelScheduledValues(t);old.fade.gain.setValueAtTime(old.fade.gain.value,t);old.fade.gain.linearRampToValueAtTime(0,t+.7);old.src.stop(t+.75)}
@@ -51,17 +67,17 @@ fade.gain.setValueAtTime(0,t);fade.gain.linearRampToValueAtTime(1,t+1.1);src.con
 for(let k of Object.keys(songCache))if(k!==name)delete songCache[k]}
 function wakeAudio(){
 if(!audio){let A=window.AudioContext||window.webkitAudioContext;if(!A)return
-audio=new A();musicGain=audio.createGain();fxGain=audio.createGain();musicGain.connect(audio.destination);fxGain.connect(audio.destination);applyVolume();loadFx()}
+audio=new A();musicGain=audio.createGain();fxGain=audio.createGain();airGain=audio.createGain();airGain.connect(audio.destination);musicGain.connect(audio.destination);fxGain.connect(audio.destination);applyVolume();loadFx()}
 if(audio.state==='suspended'&&!document.hidden)audio.resume().catch(()=>{})
 playSong()}
-function applyVolume(){if(!audio)return;musicGain.gain.setTargetAtTime((volumeOf('music')/100)**1.5*.8,audio.currentTime,.05);fxGain.gain.setTargetAtTime((volumeOf('fx')/100)**1.4,audio.currentTime,.02)}
+function applyVolume(){if(!audio)return;musicGain.gain.setTargetAtTime((volumeOf('music')/100)**1.5*.8,audio.currentTime,.05);fxGain.gain.setTargetAtTime((volumeOf('fx')/100)**1.4,audio.currentTime,.02);airGain.gain.setTargetAtTime((volumeOf('air')/100)**1.5,audio.currentTime,.05)}
 function setVolume(k,v){prefs[k]=Math.max(0,Math.min(100,Math.round(+v)||0));savePrefs();wakeAudio();applyVolume();playSong();soundButton()}
+const soundOn=()=>['music','fx','air'].some(k=>volumeOf(k)>0)
 function toggleSound(){
-let on=volumeOf('music')>0||volumeOf('fx')>0
-if(on){prefs.keep=[volumeOf('music'),volumeOf('fx')];prefs.music=prefs.fx=0}else{let [m,f]=Array.isArray(prefs.keep)?prefs.keep:[35,60];prefs.music=m||(f?0:35);prefs.fx=f}
+if(soundOn()){prefs.keep=[volumeOf('music'),volumeOf('fx'),volumeOf('air')];prefs.music=prefs.fx=prefs.air=0}else{let [m,f,a=50]=Array.isArray(prefs.keep)?prefs.keep:[35,60,50];prefs.music=m||(f||a?0:35);prefs.fx=f;prefs.air=a}
 savePrefs();wakeAudio();applyVolume();playSong();soundButton()}
 function soundButton(){
-let on=volumeOf('music')>0||volumeOf('fx')>0
+let on=soundOn()
 for(let b of document.querySelectorAll('.soundBtn')){b.setAttribute('aria-label',on?'소리 끄기':'소리 켜기');b.setAttribute('aria-pressed',on);b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5V14.5H8L13 19V5L8 9.5Z" fill="currentColor"/>'+(on?'<path d="M16.5 9Q18.5 12 16.5 15M19 6.5Q23 12 19 17.5"/>':'<path d="M17 9.5L22 14.5M22 9.5L17 14.5"/>')+'</svg>'}}
 // 한 번의 터치에서 여러 소리가 겹치면 가장 알맞은 하나만 냅니다
 const fxRank=fxNames
