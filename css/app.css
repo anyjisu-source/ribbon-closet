@@ -860,3 +860,9 @@ dialog:has(#weave94) h2{text-align:center;margin:2px auto 14px}
 .fitting84 nav.fitItems{max-height:19dvh;overflow-y:auto;align-content:start;scroll-padding:4px}
 .fitting84 nav.fitItems button{min-height:36px}
 .fitting84 nav.fitGroups button[aria-pressed=true]{background:#86375b;color:#fff}
+
+.fitting84 nav.fitGroups{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.fitting84 nav.fitGroups button{padding:5px 1px;min-width:0}
+.fitting84 nav.fitItems{grid-template-columns:repeat(4,minmax(0,1fr));max-height:19dvh;overflow-y:auto;overscroll-behavior:contain}
+.fitting84 nav.fitItems button{white-space:normal;line-height:1.22;padding:5px 2px}
+@media(max-width:680px){.fitting84 nav.fitGroups{grid-template-columns:repeat(4,minmax(0,1fr))}.fitting84 nav.fitItems{grid-template-columns:repeat(3,minmax(0,1fr));font-size:13px}}
