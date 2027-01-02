@@ -14,6 +14,7 @@ if(l>.83||!a[j+3])continue
 let shine=clamp((l-.43)/.55)
 for(let k=0;k<3;k++)a[j+k]=Math.min(255,col[k]*Math.pow(l/.38,.87)*(1-shine)+shine*245)}
 g.putImageData(pixels,0,0)}
+iris94(g,S,o)
 })}
 // 어깨·팔꿈치·손목은 소매와 독립된 좌표, 손가락은 손 모양별 곡선으로 그립니다.
 const fingers61={
@@ -92,7 +93,7 @@ let g=ctx.createLinearGradient(91,338,110,324)
 g.addColorStop(0,blend(base,deepOf(base),.36));g.addColorStop(.5,blend(base,glowOf(base),.22));g.addColorStop(1,base)
 ctx.fillStyle=g;ctx.fill(armPath);ctx.strokeStyle=edgeOf(base);ctx.lineWidth=1.13;ctx.stroke(armPath)
 ctx.save();ctx.clip(armPath)
-soft(93,328,19,14,'#ce604d',.16);soft(141,384,24,17,'#ed8479',.22)
+soft(93,328,19,14,'#ce604d',.18);soft(96,318,8,15,glowOf(base),.26);soft(123,361,7,9,deepOf(base),.12);soft(141,384,24,17,'#ed8479',.22)
 soft(119,351,16,18,glowOf(base),.32);soft(68,275,29,25,deepOf(base),.29)
 finishHand86(mode,base,n>=0)
 ctx.restore()}

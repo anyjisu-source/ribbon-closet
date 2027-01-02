@@ -67,6 +67,7 @@ const coutureSheets=[0,1,2,3].map(i=>lazyArt('redo'+i)),coutureCells=[]
 ;[[0,3,21],[1,2,4,5,6,7,8,9,10],[11,12,13,14,15,16,17,18,19],[20,22,23,24,25,26,27,28,29]].forEach((ids,page)=>ids.forEach((id,n)=>coutureCells[id]={im:coutureSheets[page],n,rows:ids.length/3}))
 const silkPages=Array.from({length:10},(_,i)=>lazyArt('silk82-'+i))
 const freshPage=i=>i>=0&&i<30&&!prefs.classicHair?silkPages[Math.floor(i/3)]:null
+const textile94=lazyArt('textile94')
 const fiberArt=lazyArt("fiber616")
 // 앞·뒤를 한 장에 보관하고 선택한 헤어만 읽습니다. 원화가 없으면 기존 레이어로 합성합니다.
 const hdStyles=new Map()
@@ -87,7 +88,7 @@ function fabricImage(k,i){
  return !prefs.classicDress&&im?.ok?im:artOf(k)[i]
 }
 function needs(o,scene=true){
-let a=[img.heads[o.heads],fiberArt],mix=o.hairPaint?.[o.heads],add=(k,i)=>{if(!prefs.classicDress&&editions84[k]?.[i])a.push(editions84[k][i]);if(i>=0&&artOf(k)[i])a.push(artOf(k)[i]);if(k==='heads'&&freshPage(i))a.push(freshPage(i));else if(k==='heads'&&coutureCells[i]&&!prefs.light&&!navigator.connection?.saveData)a.push(coutureCells[i].im);if(k==='heads'&&i>=20)a.push(img.headback[i-20])}
+let a=[img.heads[o.heads],fiberArt,...(prefs.light||prefs.classicDress?[]:[textile94])],mix=o.hairPaint?.[o.heads],add=(k,i)=>{if(!prefs.classicDress&&editions84[k]?.[i])a.push(editions84[k][i]);if(i>=0&&artOf(k)[i])a.push(artOf(k)[i]);if(k==='heads'&&freshPage(i))a.push(freshPage(i));else if(k==='heads'&&coutureCells[i]&&!prefs.light&&!navigator.connection?.saveData)a.push(coutureCells[i].im);if(k==='heads'&&i>=20)a.push(img.headback[i-20])}
 if(!freshPage(o.heads)&&o.heads<30&&scene&&prefs.hd&&!prefs.light&&!navigator.connection?.saveData&&!mix&&!o.tint?.['heads:'+o.heads])a.push(hairSheet(o.heads))
 add('heads',o.heads);add('heads',mix?.bangs);add('heads',mix?.sides)
 if(scene){a.push(img.room[o.room]);for(let p of o.objects||[])a.push(furnishings[p.i])}

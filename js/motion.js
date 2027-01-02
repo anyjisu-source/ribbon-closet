@@ -1,6 +1,6 @@
 // 살아 있는 캐릭터: 숨쉬기와 산들바람, 눈 깜빡임. 그리고 처음 온 사람에게 보여 주는 따라 하기 안내.
 // 눈 깜빡임과 산들바람은 따로 끄지 않았으면 켜진 것으로 봅니다
-const prefOn=k=>prefs[k]??(k==='blink'||k==='breeze')
+const prefOn=k=>prefs[k]??(k==='follow94'||k==='blink'||k==='breeze')
 // 화면이 가만히 있으면 배경과 인물을 따로 그려 두고, 인물만 가로로 잘게 나눠 조금씩 밀어 움직입니다.
 // 무대 그림(#scene)은 그대로 두고 그 위의 #wind에 덮어 그리므로, 바뀌는 순간 #wind만 비우면 됩니다
 let windId=0,windTimer=0,windSet=null,windStart=0,windLast=0,windGap=42,windCount=0,windTired=false,windShut=false,stagePaint=false,shutPaint=false
@@ -35,7 +35,7 @@ let m=Math.min(gap,n-1-j),offset=lockFlow(h+(j+m*.5)/z,t,amp,strength,d)
 let u=0,last=0,count=h>37&&h<202&&w>9?3:1
 for(let k=1;k<=count;k++){
 let v=Math.round(w*k/count),rad=d<0?w-v:v
-let delay=k===count?offset:lockFlow(h+(j+m*.5)/z,t-.26*(1-rad/w),amp,strength,d)
+let delay=k===count?offset:lockFlow(h+(j+m*.5)/z,t-(.26+.06*Math.sin(t*1.2))*(1-rad/w),amp,strength,d)
 let end=v+d*delay*v/93
 if(d<0){
  if(k===1)last=-offset*w/93
@@ -59,8 +59,10 @@ return {w,h,x,y,z,left,front,blink:prefOn('blink')}}
 finally{ctx=outer;stagePaint=shutPaint=separatingHair=false}}
 // 발은 바닥에 붙고 위로 갈수록 조금 더 흔들립니다. 치맛단에는 물결이 하나 더 지나갑니다
 function swayAt(y,t,hem){
+let part=s.suit||s.bottom,material=prefs.classicDress||prefs.light?1:fabricMode94(s,part,s[part])
+let flow=[1,1,1.38,1.17,.71,1,.54,.66,.43,1.46][material]||1
 let breath=clamp((450-y)/210)*(.86*Math.sin(t*1.66+.16*Math.sin(t*.62))+.14*Math.sin(t*3.32)),tilt=clamp((215-y)/185)*Math.sin(t*.94),up=clamp((560-y)/520)**1.4,wave=hem&&y>hem-110?clamp((y-hem+110)/90)*clamp((hem+16-y)/16):0
-return [(Math.sin(t*1.25)*2+Math.sin(t*2.1+.7)*.7)*up+Math.sin(t*2.3-y*.035)*1.6*wave+1.2*tilt,-.95-.95*breath+clamp((y-440)/100)*.95]}
+return [(Math.sin(t*1.25)*2+Math.sin(t*2.1+.7)*.7)*up+Math.sin(t*2.3-y*.035)*1.6*wave*flow+1.2*tilt,-.95-.95*breath+clamp((y-440)/100)*.95]}
 function windFrame(t,amp=1){
 windSet??=buildWind();let q=windSet;if(!q)return
 let cv=$('wind'),{w,h,x,y,z,left}=q;if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
@@ -82,6 +84,9 @@ if(r<y+380*z)windLocks(g,q,t,amp,dx,dy,r,rows)
 }else g.drawImage(src,0,r,src.width,rows,left+dx,r+dy,src.width,rows)
 }
 }
+if(s.earring>=0){
+let prev=ctx,[dx,dy]=swayAt(198,t,hem)
+try{ctx=g;at(x+dx*z*amp,y+z*(173+dy*amp),0,()=>drawEars94(s,t,amp),.98*z,.98*z)}finally{ctx=prev}}
 if(q.front)g.drawImage(windPages.front,0,0)
 g.restore()}
 function wakeWind(){
@@ -113,7 +118,7 @@ clearTimeout(blinkTimer)
 blinkTimer=setTimeout(()=>{
 if(!document.hidden&&!calm()&&prefOn('blink')&&$('lobby').hidden&&!modal.open&&!hold.size){
 // 바람이 부는 중이면 눈 감은 그림으로 잠깐 바꾸기만 하고, 아니면 무대를 다시 그립니다
-if(windSet?.blink){let q=windSet;windShut=true;setTimeout(()=>{windShut=false;if(q.gazing||Math.random()<.48){q.gazing=!q.gazing;glanceAfterBlink(q)}},130)}
+if(windSet?.blink){let q=windSet;windShut=true;setTimeout(()=>{windShut=false;if(q.gazing||Math.random()<.48){q.gazing=!q.gazing;glanceAfterBlink(q)}},106+Math.random()*43)}
 else if(!$('stage').classList.contains('busy')){visibleBlink=true;redraw();setTimeout(()=>{visibleBlink=false;redraw()},130)}}
 blinkNext()},3000+Math.random()*3200)}
 
