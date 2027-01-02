@@ -855,3 +855,8 @@ dialog:has(#weave94) h2{text-align:center;margin:2px auto 14px}
 .t94-8{background:linear-gradient(118deg,#672035,#ffe3c8 31%,#a33948 54%,#5c1a24)}
 .t94-9{background-color:#fffde8}
 @media(max-width:680px){#weave94{grid-template-columns:1fr;gap:8px}.fit94 canvas{max-height:33dvh}#weave94 button,#part94{min-height:36px;font-size:14px}.book94{gap:6px}dialog:has(#weave94){padding:11px}}
+
+.fitting84 nav.fitGroups{grid-template-columns:repeat(4,minmax(0,1fr))}
+.fitting84 nav.fitItems{max-height:19dvh;overflow-y:auto;align-content:start;scroll-padding:4px}
+.fitting84 nav.fitItems button{min-height:36px}
+.fitting84 nav.fitGroups button[aria-pressed=true]{background:#86375b;color:#fff}

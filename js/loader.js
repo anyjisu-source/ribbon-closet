@@ -83,6 +83,8 @@ return im
 const editions84=Object.fromEntries(['day','gown','idol'].map((key,n)=>[key,{0:lazyArt('ribbon84-'+n),2:lazyArt('ribbon84-'+(n+3))}]))
 const fittings85=[['day',1],['gown',1],['idol',1],['shoes',0],['bonnet',7],['bonnet',11],['barrette',0],['crown',6],['shoes',10]]
 fittings85.forEach(([key,index],id)=>{(editions84[key]??={})[index]=lazyArt('satin85-'+id)})
+const bloom95=[...[3,4,5,6].flatMap(i=>['day','gown','idol'].map(k=>[k,i])),['shoes',1],['shoes',2],['bonnet',0],['bonnet',1],['bag',0],['bag',3]]
+bloom95.forEach(([k,i],id)=>{(editions84[k]??={})[i]=lazyArt('bloom95-'+id)})
 function fabricImage(k,i){
  let im=editions84[k]?.[i]
  return !prefs.classicDress&&im?.ok?im:artOf(k)[i]
