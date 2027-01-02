@@ -83,9 +83,13 @@ function finishHand86(mode,base,gloved){
 }
 function dollArm(o,d,c,b,su){
 let mode=armKind(o,d),x=b?50:su?46:39
-if(o.coats>=0&&![2,4,6,11,13,18].includes(o.coats))x=43
+// Set the upper arm inside the garment. Keep wrist and grip anchors fixed.
+const sleeve=o.coats>=0&&![2,4,6,11,13,18].includes(o.coats)
+const cape=sleeve&&[3,5,7,9,10,12,15,16,17,19].includes(o.coats)
+if(sleeve)x=37
 let n=o.glove??-1,col=n<0?c:colorOf(o,'glove')?hueColor(o,'glove'):gloveTone(n)
-let outline='M'+(x-10)+' 243L'+(x+17)+' 239C'+(x+28)+' 258 93 302 105 322Q127 356 139 365'+fingers61[mode]+'Q98 354 83 332C64 308 '+(x+4)+' 279 '+(x-10)+' 243Z'
+const outline=cape?'M22 243 L44 241 C55 262 84 299 103 324 Q127 356 139 365'+fingers61[mode]+'Q98 354 83 332 C65 309 37 281 22 243Z':
+'M'+(x-10)+' 243L'+(x+17)+' 239C'+(x+28)+' 258 93 302 105 322Q127 356 139 365'+fingers61[mode]+'Q98 354 83 332C64 308 '+(x+4)+' 279 '+(x-10)+' 243Z'
 let armPath=new Path2D(outline)
 at(0,0,0,()=>{
 function layer(base){
