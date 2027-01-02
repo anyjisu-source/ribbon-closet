@@ -282,14 +282,15 @@ g.restore()
 // border so that bright reflections inside the hair retain their original hue.
 function cleanLocks(im){
  const W=im.naturalWidth,H=im.naturalHeight
- return texture('clean86:'+im.path,W,H,g=>{
+ return texture('clean861:'+im.path,W,H,g=>{
  g.drawImage(im,0,0)
  const frame=g.getImageData(0,0,W,H),p=frame.data,N=W*H,dist=new Uint8Array(N)
+ const blonde=im.path==='couture4',falloff=blonde?8:20
  const queue=new Uint32Array(N)
  let count=0
  for(let n=0,j=0;n<N;n++,j+=4){
    const lo=Math.min(p[j],p[j+1],p[j+2])
-   dist[n]=lo>=229||p[j+3]<10?1:8
+   dist[n]=lo>=(blonde?229:218)||p[j+3]<10?1:24
    if(dist[n]===1&&(n<W||n>=N-W||n%W===0||n%W===W-1)){
      dist[n]=0;queue[count++]=n
    }
@@ -298,33 +299,44 @@ function cleanLocks(im){
  for(let i=0;i<count;i++){
    const n=queue[i];visit(n-W);visit(n+W);visit(n-1);visit(n+1)
  }
+ const outside=dist.slice()
  // Enclosed air gaps have a neutral center or a sharp boundary against
  // dark outlines. Reflected light instead fades gradually into the hair.
  for(let n=0;n<N;n++){
    if(dist[n]!==1)continue
    count=1;queue[0]=n;dist[n]=0
-   let white=0,edge=0
+   let white=0,edge=0,near=false
    for(let i=0;i<count;i++){
      const k=queue[i],j=k*4
      if(Math.min(p[j],p[j+1],p[j+2])>=251)white++
+     if(!near&&(outside[k-14]===0||outside[k+14]===0||outside[k-14*W]===0||outside[k+14*W]===0))near=true
      if(Math.min(p[j-2],p[j+6],p[j-4*W+2],p[j+4*W+2])<145)edge++
      visit(k-W);visit(k+W);visit(k-1);visit(k+1)
    }
-   if(im.path==='couture4' ? white<count*.65&&edge<Math.sqrt(count)*2 : white<count*.10&&edge<Math.sqrt(count)*.52)
-     for(let i=0;i<count;i++)dist[queue[i]]=8
+   // A closed loop at the left temple of style 16 surrounds white paper.
+   const curlGap=im.path==='silk82-5' && n%W<W*.095 && n/W>H*.24 && n/W<H*.39
+   if(!curlGap && (im.path==='couture4' ? white<count*.65&&edge<Math.sqrt(count)*2 : !near&&white<count*.38&&edge<Math.sqrt(count)*2))
+     for(let i=0;i<count;i++)dist[queue[i]]=24
  }
  for(let n=0;n<N;n++){
-   if(dist[n])dist[n]=Math.min(8,(n%W?dist[n-1]:8)+1,(n>=W?dist[n-W]:8)+1)
+   if(!dist[n])continue
+   let cost=p[n*4+2]<88?3:1
+   dist[n]=Math.min(24,(n%W?dist[n-1]:24)+cost,(n>=W?dist[n-W]:24)+cost)
  }
  for(let n=N-1;n>=0;n--){
-   let j=n*4,d=dist[n]=Math.min(dist[n],(n%W===W-1?8:dist[n+1])+1,(n+W<N?dist[n+W]:8)+1)
-   if(d>=7)continue
+   let j=n*4,cost=p[j+2]<88?3:1,d=dist[n]=Math.min(dist[n],(n%W===W-1?24:dist[n+1])+cost,(n+W<N?dist[n+W]:24)+cost)
+   if(d>=falloff)continue
    let lo=Math.min(p[j],p[j+1],p[j+2])
    if(lo>=243&&d===0){p[j+3]=0;continue}
-   let mix=clamp((7-d)/4),coverage=clamp((245-lo)/184)
+   let mix=clamp((falloff-d)/(blonde?5:10)),coverage=clamp((236-lo)/(blonde?145:180))
    let a=1-mix*(1-coverage)
+   if(a<.015){p[j+3]=0;continue}
    for(let c=j;c<j+3;c++)p[c]=255-(255-p[c])/a
-   p[j+3]*=a*(1-mix*(1-clamp((243-lo)/50)))
+   if(!blonde&&a<1){
+     const scale=Math.min(1,(148+68*a)/Math.max(1,p[j],p[j+1],p[j+2]))
+     for(let c=j;c<j+3;c++)p[c]*=scale
+   }
+   p[j+3]*=a*(1-mix*(1-clamp((232-lo)/62)))
  }
  g.putImageData(frame,0,0)
  })
@@ -887,7 +899,7 @@ at(w/2,zoom?h*.20:h*.134,0,()=>doll(o),scale,scale);sceneProps(o,w,h,true)
 }
 let undoForward=[],prefs={},lens='auto',zoomK=1,panX=0,panY=0,hold=new Map(),gesture=null,lockSet=new Set()
 try{prefs=JSON.parse(localStorage[previewMode?'ribbonDevPrefs':'ribbonPrefs']||'{}')||{}}catch{}
-const VERSION='8.6.0'
+const VERSION='8.6.1'
 function savePrefs(){if(!wiping)try{localStorage[previewMode?'ribbonDevPrefs':'ribbonPrefs']=JSON.stringify(prefs)}catch{}}
 function preference(key){prefs[key]=!prefOn(key);if(key==='classicHair'||key==='classicDress'){draftCache={};layers.clear();layers.bytes=0;tabIcons={};refresh()}
 if(key==='light'){layers.clear();layers.bytes=0;dyed.clear();dyed.bytes=0}savePrefs();document.body.classList.toggle('quiet',!!prefs.quiet||!!prefs.light);settings();redraw()}
@@ -898,7 +910,7 @@ document.querySelector('main').append(ghost);ghost.animate([{opacity:1,transform
 modal.close();$('stage').inert=false;$('panel').inert=false;$('lobby').hidden=true;redraw();playSong()}
 function homeScreen(){
 $('front8').querySelectorAll('canvas').forEach((cv,i)=>{render(cv,looks[i])});if($('lobby').hidden&&!calm())$('lobby').animate([{opacity:0,transform:'scale(1.04)'},{opacity:1,transform:'none'}],{duration:320,easing:'ease-out'});profileIcon();modal.close();$('stage').inert=true;$('panel').inert=true;$('lobby').hidden=false;$('enter').textContent=existed||historyList.length?'이어서 꾸미기':'시작하기';playSong()}
-function updates(){pop('리본 옷장 '+VERSION,'<ul class="news"><li><b>8.6 헤어와 표정</b>머리카락 가장자리의 흰색을 줄이고 감은 눈에 맞춰 화장을 바꿨어요. 편 손과 가방, 지팡이를 잡은 손도 새로 그렸어요.</li><li><b>8.5 의상과 소품</b>피팅룸에서 의상 세 벌, 구두 두 켤레, 모자 두 개, 머리핀과 왕관을 새 디자인으로 비교해 보세요.</li><li><b>8.4 리본 피팅룸</b>배경 아래 피팅룸에서 여섯 벌의 이전 디자인과 새 디자인을 비교해 보세요. 설정에서 이전 의상 원화로 돌아갈 수 있어요.</li><li><b>8.3 새 컬렉션</b>체리 파티시에, 별자리 무도회, 핑크 펄스를 입어 보세요. 모자 아래의 옆머리와 양말 색이 이어지는 부분을 다듬었어요.</li><li><b>8.2 리본 미용실</b>헤어 30종을 새로 그렸어요. 미용실에서 전후를 비교해 보세요. 눈동자 크기와 입의 폭, 높이도 조절할 수 있어요.</li><li><b>8.1 컬렉션 슈즈</b>새 구두와 운동화 세 켤레를 신어 보세요. 컬렉션에서 신발만 고를 수도 있어요.</li><li><b>8.0 리본 컬렉션</b>새 헤어와 의상을 만나 보세요. 컬렉션에서 세트로 입거나 헤어와 옷을 따로 고를 수 있어요.</li><li><b>7.0 머릿결과 표정</b>헤어 30종의 빛과 결을 다듬었어요. 바람을 켜고 머리끝과 눈빛을 살펴보세요.</li><li><b>옷감과 조명</b>배경 효과에서 아침과 저녁, 밤의 빛을 바꿔 보세요. 옷 주름과 보석에도 명암이 생겼어요.</li><li><b>코디 보관</b>저장본이 손상됐을 때 이전 기록도 확인해요.</li><li><b>리본 옷장 새 단장</b>돋보기로 아이템을 찾고, 옆 버튼으로 카드 크기를 바꿔 보세요.</li><li><b>한 번 더 입어 보기</b>이전 버튼을 누르면 배경 아래에 다시 버튼이 나타나요.</li><li><b>바람에 흔들리는 머릿결</b>헤어 화면에서 산들·강풍·바람 끔을 골라 보세요. 미용실에서는 앞머리를 확대할 수 있어요.</li><li><b>눈매에 속눈썹이 생겼어요</b>20가지 중 골라 길이도 조절해 보세요.</li><li><b>눈동자 위치를 고쳤어요</b>시선을 움직일 때도 눈동자가 눈꺼풀 안에 머물러요.</li><li><b>인형을 새로 그렸어요</b>눈동자와 얼굴선, 손, 다리를 다듬고 눈가 펄을 뺐어요.</li><li><b>배경마다 다른 움직임</b>물결과 분수, 등불, 무대 조명을 찾아보세요.</li><li><b>기기 성능 확인</b>설정에서 30분 동안 화면 갱신과 배터리 변화를 살펴볼 수 있어요.</li></ul><div class="line"><button onclick="help()">사용법 보기</button></div>')}
+function updates(){pop('리본 옷장 '+VERSION,'<ul class="news"><li><b>8.6.1 헤어라인과 손</b>이마와 잔머리 사이의 흰 점을 줄이고, 손잡이를 감싸는 손가락을 다시 그렸어요.</li><li><b>8.6 헤어와 표정</b>머리카락 가장자리의 흰색을 줄이고 감은 눈에 맞춰 화장을 바꿨어요. 편 손과 가방, 지팡이를 잡은 손도 새로 그렸어요.</li><li><b>8.5 의상과 소품</b>피팅룸에서 의상 세 벌, 구두 두 켤레, 모자 두 개, 머리핀과 왕관을 새 디자인으로 비교해 보세요.</li><li><b>8.4 리본 피팅룸</b>배경 아래 피팅룸에서 여섯 벌의 이전 디자인과 새 디자인을 비교해 보세요. 설정에서 이전 의상 원화로 돌아갈 수 있어요.</li><li><b>8.3 새 컬렉션</b>체리 파티시에, 별자리 무도회, 핑크 펄스를 입어 보세요. 모자 아래의 옆머리와 양말 색이 이어지는 부분을 다듬었어요.</li><li><b>8.2 리본 미용실</b>헤어 30종을 새로 그렸어요. 미용실에서 전후를 비교해 보세요. 눈동자 크기와 입의 폭, 높이도 조절할 수 있어요.</li><li><b>8.1 컬렉션 슈즈</b>새 구두와 운동화 세 켤레를 신어 보세요. 컬렉션에서 신발만 고를 수도 있어요.</li><li><b>8.0 리본 컬렉션</b>새 헤어와 의상을 만나 보세요. 컬렉션에서 세트로 입거나 헤어와 옷을 따로 고를 수 있어요.</li><li><b>7.0 머릿결과 표정</b>헤어 30종의 빛과 결을 다듬었어요. 바람을 켜고 머리끝과 눈빛을 살펴보세요.</li><li><b>옷감과 조명</b>배경 효과에서 아침과 저녁, 밤의 빛을 바꿔 보세요. 옷 주름과 보석에도 명암이 생겼어요.</li><li><b>코디 보관</b>저장본이 손상됐을 때 이전 기록도 확인해요.</li><li><b>리본 옷장 새 단장</b>돋보기로 아이템을 찾고, 옆 버튼으로 카드 크기를 바꿔 보세요.</li><li><b>한 번 더 입어 보기</b>이전 버튼을 누르면 배경 아래에 다시 버튼이 나타나요.</li><li><b>바람에 흔들리는 머릿결</b>헤어 화면에서 산들·강풍·바람 끔을 골라 보세요. 미용실에서는 앞머리를 확대할 수 있어요.</li><li><b>눈매에 속눈썹이 생겼어요</b>20가지 중 골라 길이도 조절해 보세요.</li><li><b>눈동자 위치를 고쳤어요</b>시선을 움직일 때도 눈동자가 눈꺼풀 안에 머물러요.</li><li><b>인형을 새로 그렸어요</b>눈동자와 얼굴선, 손, 다리를 다듬고 눈가 펄을 뺐어요.</li><li><b>배경마다 다른 움직임</b>물결과 분수, 등불, 무대 조명을 찾아보세요.</li><li><b>기기 성능 확인</b>설정에서 30분 동안 화면 갱신과 배터리 변화를 살펴볼 수 있어요.</li></ul><div class="line"><button onclick="help()">사용법 보기</button></div>')}
 function profileCard(){
 let list=[...(s.suit?[s.suit]:['tops',s.bottom]),'coats','heads','hats','glass',s.boots>=0?'boots':'shoes','socks','tights',...jewelKeys].filter(k=>s[k]>=0)
 pop('내 캐릭터','<div class="profileCard"><canvas id="myImage" width="500" height="720"></canvas><div><strong>'+names[theme]+'</strong><p>착용한 아이템 '+list.length+'개</p><div class="profileList">'+list.map(k=>'<button data-part="'+k+'"><canvas></canvas><span>'+itemTitle(k,s[k])+'</span></button>').join('')+'</div></div></div><div class="line"><button onclick="play()">이어서 꾸미기</button><button onclick="play();photo()">사진 찍기</button><button onclick="play();saveLook()">코디 저장</button></div>')

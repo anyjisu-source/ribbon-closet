@@ -18,8 +18,8 @@ g.putImageData(pixels,0,0)}
 // 어깨·팔꿈치·손목은 소매와 독립된 좌표, 손가락은 손 모양별 곡선으로 그립니다.
 const fingers61={
 open:'C143 366 145 366 149 368 C153 370 158 369 161 371 C164 373 162 376 159 376 L150 375 Q149 375 150 376 C156 379 161 379 165 382 C168 385 165 389 161 388 L148 383 Q146 382 147 384 C151 387 157 390 159 393 C161 397 157 399 154 397 L143 389 Q141 387 142 390 L148 397 C150 401 146 403 143 400 C138 396 133 391 131 388 Q128 385 125 389 C123 392 123 396 119 396 C115 396 115 393 116 390 Q117 384 123 377',
-bag:'C144 366 148 365 153 368 C159 371 161 376 160 381 L159 386 Q158 391 153 390 C151 394 147 395 144 393 C141 396 136 395 134 392 Q129 393 126 388 C124 385 125 380 123 377',
-wand:'C144 366 150 364 154 368 Q160 373 159 379 C161 383 159 386 156 387 Q155 392 150 392 C148 396 144 396 141 395 Q136 396 131 391 C127 387 126 381 123 377'}
+bag:'C142 367 147 367 151 370 Q155 372 156 376 C157 379 156 384 155 386 Q154 390 149 389 C148 392 145 393 142 391.5 C140.5 394 136 394 134 391 C131 393 127 391 127 388 Q126 382 123 377',
+wand:'C142 366 144 365.5 147 366.5 L155 370 Q160 373 156 377.5 C158 380 156 384 152 384.5 C152 388 149 391 146 390 C145 393.5 142 394.5 138 393 Q132 391 129 386 Q126 380 123 377'}
 // The hand is continuous with the forearm. Light, creases and nails follow
 // the same mirrored coordinates, including when a glove covers the fingers.
 function finishHand86(mode,base,gloved){
@@ -50,18 +50,31 @@ function finishHand86(mode,base,gloved){
  return
  }
  const bag=mode==='bag'
- const folds=bag?['M134 392 Q132 387 134 383','M144 393 Q142 389 143 383','M153 390 Q151 387 152 382']:['M141 395 Q137 392 134 389','M150 392 Q143 390 139 385','M156 387 Q150 386 144 381']
- const joints=bag?[[130,386],[139,387],[148,386],[156,384]]:[[135,391],[142,389],[149,385],[155,380]]
- for(let [x,y] of joints){soft(x,y,5,6,warm,.45);soft(x-1,y-2,4,3,light,.63)}
- for(let line of folds){stroke(line,shade,2,.26);stroke(line,ink,.67,.68)}
- const thumb=bag?'M157 377 C156 381 153 383 149 383 L142 381 C138 380 139 375 143 375 Q149 376 149 375 Q147 372 144 371':'M158 378 C157 382 154 383 150 381 L143 376 C140 373 143 370 146 371 L151 373'
- ctx.save();ctx.shadowColor='#7d382957';ctx.shadowBlur=2;ctx.shadowOffsetY=1
- const pad=ctx.createLinearGradient(147,370,148,384)
- pad.addColorStop(0,base+'00');pad.addColorStop(.45,blend(base,light,.2));pad.addColorStop(1,blend(base,warm,.28))
- path(thumb,pad);ctx.restore()
- stroke(thumb,ink,.72,.72)
- if(bag){soft(150,378,5,3,light,.66);nail(143.3,378.1,.15,2.2,1.72)}
- else{soft(151,376,4,3,light,.55);nail(145.8,374.3,.55,2.2,1.7)}
+ const folds=bag?[
+ 'M134 391 C133 388 134 384 133 382',
+ 'M142 391.5 C141 388 143 384 141.5 380.5',
+ 'M149 389 C149 386 151 382 149 379'
+ ]:[
+ 'M156 377.5 C154 375.5 151 374.5 147 373.5',
+ 'M152 384.5 C150 382 146 381 143 380',
+ 'M146 390 C144 388 141 386.5 138 386'
+ ]
+ const joints=bag?[[130,386,-.1],[137.5,385,0],[145,383,.12],[152,381,.24]]:[[152,372,.48],[150,379,.48],[146,385,.53],[140,390,.58]]
+ for(let [x,y,r] of joints){
+   at(x,y,r,()=>{
+     soft(0,0,4,4,warm,.28);soft(-.6,-1,3.4,2.6,light,.58)
+     if(bag)soft(0,4,4,2.4,shade,.3)
+     else soft(4,0,2,3,shade,.35)
+   })
+ }
+ for(let line of folds){stroke(line,shade,1.8,.2);stroke(line,ink,.78,.87)}
+ if(bag){
+   stroke('M128 381 Q129 378 131 377',shade,.56,.36)
+   stroke('M149 376 Q147 374 145 374',light,.85,.42)
+ }else{
+   stroke('M133 384 Q131 382 131 380',shade,.62,.39)
+   stroke('M141 371 Q139 371 138 372',light,.9,.58)
+ }
 }
 function dollArm(o,d,c,b,su){
 let mode=armKind(o,d),x=b?50:su?46:39
@@ -70,6 +83,11 @@ let n=o.glove??-1,col=n<0?c:colorOf(o,'glove')?hueColor(o,'glove'):gloveTone(n)
 let outline='M'+(x-10)+' 243L'+(x+17)+' 239C'+(x+28)+' 258 93 302 105 322Q127 356 139 365'+fingers61[mode]+'Q98 354 83 332C64 308 '+(x+4)+' 279 '+(x-10)+' 243Z'
 let armPath=new Path2D(outline)
 at(0,0,0,()=>{
+// The tucked thumb is behind the grip; only its far edge is visible.
+if(mode!=='open'){
+ const under=blend(col,deepOf(col),.24)
+ path(mode==='bag'?'M150 374 C155 372 159 375 158 380 Q157 384 153 384 L149 379Z':'M142 371 Q145 362 150 364 Q153 365 152 369 L151 373Z',under,edgeOf(col),1)
+}
 function layer(base){
 let g=ctx.createLinearGradient(91,338,110,324)
 g.addColorStop(0,blend(base,deepOf(base),.36));g.addColorStop(.5,blend(base,glowOf(base),.22));g.addColorStop(1,base)
