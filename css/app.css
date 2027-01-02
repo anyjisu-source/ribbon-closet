@@ -866,3 +866,84 @@ dialog:has(#weave94) h2{text-align:center;margin:2px auto 14px}
 .fitting84 nav.fitItems{grid-template-columns:repeat(4,minmax(0,1fr));max-height:19dvh;overflow-y:auto;overscroll-behavior:contain}
 .fitting84 nav.fitItems button{white-space:normal;line-height:1.22;padding:5px 2px}
 @media(max-width:680px){.fitting84 nav.fitGroups{grid-template-columns:repeat(4,minmax(0,1fr))}.fitting84 nav.fitItems{grid-template-columns:repeat(3,minmax(0,1fr));font-size:13px}}
+/* 9.6.1 */
+body #panel{background:linear-gradient(150deg,#fffdf7,#fff6ef 60%,#fcedec);border:1px solid #fffaf3;box-shadow:inset 0 0 0 4px #fff9, inset 0 0 0 5px #dfba8c73,0 0 21px #71313930}
+#panel #tabs{background:radial-gradient(circle at center,#e6b08c66 1px,transparent 1.5px) 0 0/22px 22px,linear-gradient(45deg,#fff5 25%,transparent 25% 75%,#fff5 75%) 0 0/22px 22px,linear-gradient(-45deg,#fff6 25%,transparent 25% 75%,#fff6 75%) 0 0/22px 22px,linear-gradient(155deg,#fff0e4,#f7d5d6);border:1px solid #dab596;box-shadow:inset 0 0 0 2px #fffdf8,0 3px 6px #73344b0d;padding:4px;gap:2px;border-radius:23px}
+#panel #tabs button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#693749;line-height:1.12;padding:3px 1px;border-radius:17px;min-width:0;min-height:0;isolation:isolate}
+#panel #tabs button span{padding:0;white-space:nowrap;font-size:clamp(12px,1.65vmin,17px);font-weight:800;letter-spacing:-.035em}
+#panel #tabs button .coutureTab{display:block;flex:0 1 auto;min-height:0;width:auto;height:clamp(36px,6.65vmin,69px);max-height:69%;max-width:94%;aspect-ratio:1;border-radius:0;box-shadow:none;background-color:transparent;background-image:url("../art/v4/categories961.webp");mix-blend-mode:normal;filter:drop-shadow(0 1px 1px #7927492e)}
+#panel #tabs button.active{background:linear-gradient(#fffded,#fff6eb 53%,#ffd8ce);color:#922246;box-shadow:0 1px 4px #9a544339,inset 0 0 0 1.5px #bb5c55,inset 0 0 0 3px #fffbec,inset 0 0 0 4px #efc27f}
+#panel #tabs button.active span{color:#982348;background:transparent}
+#panel #tabs button:focus-visible,#panel #grid button:focus-visible{outline:2px solid #874392;outline-offset:-2px}
+#panel #grid .tile .item{border-radius:16px;background:radial-gradient(ellipse at 50% 40%,white 23%,#fffaf5 70%,#fff1e6);box-shadow:inset 0 0 0 1px #e6cac1,inset 0 0 0 3px #fff,0 2px 3px #7030480c}
+#panel #grid .tile .item .tagName{color:#62384a;letter-spacing:-.025em}
+#panel #grid .tile .item.pick{background:radial-gradient(ellipse at 50% 42%,white,#ffe3db);box-shadow:inset 0 0 0 2px #c24460,inset 0 0 0 4px #fff9dd,inset 0 0 0 5px #efba87,0 3px 6px #85303420}
+#panel #grid .tile .item.pick .tagName{background:linear-gradient(#ba4460,#963250);color:#fff;max-width:90%;padding:2px 6px}
+#panel #grid .tile .item.pick:after{background:#af334f;box-shadow:0 0 0 1px #e8ba78}
+#panel #grid .tile.premiere .item:not(.pick):after,#panel #grid .tile.renew84 .item:not(.pick):after{display:none}
+#panel #grid .fav{background:#fffaf6dc;box-shadow:none;color:#a86a74}
+#panel #sub button:not(.active){background:transparent;color:#704051;box-shadow:none;border-color:transparent}
+#panel #sub button.active{background:linear-gradient(150deg,#fff8ee,#ffded5);color:#923452;box-shadow:inset 0 0 0 1px #cc807a,inset 0 0 0 3px #fff5d9;border-color:transparent}
+#panel #bar #runwayBtn,#panel #save,#panel #clubBtn{background:linear-gradient(#d85973,#aa3054);box-shadow:inset 0 0 0 1px #ac4559,inset 0 0 0 2px #fff3d7,inset 0 0 0 3px #edb976,0 3px 5px #6e18351c;color:white}
+#panel #clubBtn{background:linear-gradient(#fffdf5,#ffe5d9);color:#913c51;box-shadow:inset 0 0 0 1px #dcb692,inset 0 0 0 3px #fffaf0}
+#panel #clubBtn:after{display:none}
+#panel footer #colors button.utility{color:#70364c;background:linear-gradient(#fff,#fff5ea);box-shadow:inset 0 0 0 1px #e1bca9,0 2px 3px #8d35490d}
+#stage #home,#stage #photo,#stage .side button.pill,#stage #zoomtools button{border-radius:32%;border:0;background:linear-gradient(#fffdf6 10%,#ffefdd);color:#792c46;box-shadow:inset 0 0 0 1px #ba7961,inset 0 0 0 3px #fffcf2,inset 0 0 0 4px #efc691,0 3px 5px #70363636}
+#stage .side button.pill{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.1;padding:2px;font-weight:800}
+#stage .side button.pill.active{background:linear-gradient(#fffaf1,#ffcfcd);color:#872342}
+#stage .side button.pill[hidden]{display:none}
+#stage #home{--cx:0%;--cy:0%}
+#stage #photo{--cx:20%;--cy:0%}
+#stage #roomShortcut{--cx:40%;--cy:0%}
+#stage #fitting84{--cx:60%;--cy:0%}
+#stage #view84{--cx:80%;--cy:0%}
+#stage #back{--cx:100%;--cy:0%}
+#stage #albumShortcut{--cx:0%;--cy:33.333333333333336%}
+#stage [onclick="toolsMenu()"]{--cx:20%;--cy:33.333333333333336%}
+#stage #resetShortcut{--cx:40%;--cy:33.333333333333336%}
+#stage #zoomtools [aria-label="확대 보기"]{--cx:80%;--cy:33.333333333333336%}
+#stage #hideUi{--cx:100%;--cy:33.333333333333336%}
+#homeTools [aria-label="설정"]{--cx:0%;--cy:66.66666666666667%}
+#homeActions button:nth-child(1){--cx:60%;--cy:0%}
+#homeActions button:nth-child(2){--cx:0%;--cy:33.333333333333336%}
+#homeActions button:nth-child(3){--cx:40%;--cy:66.66666666666667%}
+#homeActions button:nth-child(4){--cx:100%;--cy:66.66666666666667%}
+#panel #colors [onclick="studio94()"]{--cx:20%;--cy:100%}
+#panel #colors [onclick="studio()"]{--cx:40%;--cy:100%}
+#panel #colors [onclick="hairLab()"]{--cx:40%;--cy:100%}
+#panel #save{--cx:80%;--cy:66.66666666666667%}
+:is(#stage #home,#stage #photo,#stage #roomShortcut,#stage #fitting84,#stage #view84,#stage #back,#stage #albumShortcut,#stage [onclick="toolsMenu()"],#stage #resetShortcut,#stage #zoomtools [aria-label="확대 보기"],#stage #hideUi,#homeTools [aria-label="설정"],#homeActions button:nth-child(1),#homeActions button:nth-child(2),#homeActions button:nth-child(3),#homeActions button:nth-child(4),#panel #colors [onclick="studio94()"],#panel #colors [onclick="studio()"],#panel #colors [onclick="hairLab()"],#panel #save)::before{content:"";display:block;position:static;transform:none;flex:none;width:var(--sz,31px);height:var(--sz,31px);border:none;box-shadow:none;background:transparent url('../art/v4/charms961.webp') var(--cx) var(--cy)/600% 400% no-repeat;pointer-events:none}
+:is(#stage #home,#stage #photo,#stage #roomShortcut,#stage #fitting84,#stage #view84,#stage #back,#stage #albumShortcut,#stage [onclick="toolsMenu()"],#stage #resetShortcut,#stage #zoomtools [aria-label="확대 보기"],#stage #hideUi,#homeTools [aria-label="설정"],#homeActions button:nth-child(1),#homeActions button:nth-child(2),#homeActions button:nth-child(3),#homeActions button:nth-child(4),#panel #colors [onclick="studio94()"],#panel #colors [onclick="studio()"],#panel #colors [onclick="hairLab()"],#panel #save)>:is(svg,i,.art,.glyph){display:none}
+#stage #photo,#stage #home{--sz:clamp(30px,4.8vmin,45px)}
+#stage .side .pill{--sz:clamp(26px,3.95vmin,40px)}
+#stage #zoomtools button{--sz:25px}
+#homeActions button{--sz:clamp(28px,4.8vmin,46px)}
+#homeTools button{--sz:26px}
+#panel footer button{--sz:23px}
+#lobby #enter{background:linear-gradient(#f97587,#cd3356 58%,#ad2149);color:white}
+@media(hover:hover){#panel #tabs button:not(.active):hover{background:#fffaf2;box-shadow:inset 0 0 0 1px #ebc59f}#panel #grid .tile .item:not(.pick):hover{box-shadow:inset 0 0 0 1.5px #ce9188,0 3px 6px #5a17241a}}
+@media(max-width:740px),(max-height:680px){#panel #tabs{border-radius:16px;padding:3px;gap:1px}#panel #tabs button{border-radius:13px}#panel #tabs button .coutureTab{height:clamp(28px,7.8vw,42px)}#panel footer button{--sz:17px}#stage .side .pill{--sz:25px}}
+@media(max-width:620px){#panel #colors button.utility::before{display:none}#panel #save{--sz:16px}#panel #tabs button span{font-size:12px}}
+
+#stage .side #fitting84{color:#782243;background:linear-gradient(#fffaf1,#ffdeb6)}
+#stage #zoomtools button::before,#homeTools button::before{margin:auto}
+#stage #zoomtools button{padding:0}
+#stage #zoomtools #hideUi::before{margin:auto}
+#panel #tabs button.active{background:radial-gradient(ellipse at 50% 34%,#fff9e9,#ffe1b9 94%);box-shadow:0 2px 5px #773c413b,inset 0 0 0 1px #995126,inset 0 0 0 2px #fbe29a,inset 0 0 0 3px #cc8c51}
+#panel #tabs button.active span{background:linear-gradient(#bd4263,#8e264c);color:white;border-radius:12px;padding:2px 10px;box-shadow:0 0 0 1px #fff1ce,0 1px 3px #77194029}
+#panel #tabs button.active .coutureTab{max-height:64%}
+#panel #tabs button:not(.active) span{text-shadow:0 1px 0 white}
+#panel #tabs button:not(.active){background:radial-gradient(ellipse,#fffdf5a6,transparent 73%)}
+#panel #grid .tile .item .tagName{font-size:clamp(12px,1.53vmin,16px)}
+#panel #grid .tile .item canvas:not(.worn84){transform:scale(1.075);transform-origin:center 58%}
+#panel #grid .tile .item.pick:after{border:1px solid #fff6d5}
+#panel #grid .fav:not([aria-pressed=true]){background:transparent;color:#ad6a71}
+#panel #colors .utility.moretone i{flex-shrink:0}
+#panel #colors{gap:5px}
+#panel #colors .utility[onclick="studio94()"]{background:linear-gradient(#fff5da,#ffdfc1);color:#7d3739}
+#panel #colors .utility[onclick="studio94()"]::before,#panel #colors .utility[onclick="studio()"]::before{margin-right:1px}
+#panel #save{position:relative}
+#panel #bar #clubBtn{background:#fff3e4;color:#84334e;border-color:#d6a979}
+#stage header #title{background:linear-gradient(#fffef9,#fff0dc);box-shadow:inset 0 0 0 1px #bf8e5b,inset 0 0 0 3px #fffaf2,inset 0 0 0 4px #efc690,0 3px 8px #5b243632}
+#panel #grid .tile.premiere .item:not(.pick):after{display:none}
+@media(max-width:560px){#panel #tabs button.active span{padding:2px 5px}#panel #tabs button span{font-size:11.5px}#panel #tabs button{gap:1px}#panel #grid .tile .item .tagName{font-size:11px}#panel #colors button.utility{padding-inline:5px}}

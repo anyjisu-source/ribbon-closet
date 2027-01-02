@@ -238,14 +238,6 @@ function drawEars94(o,t,amp){
  at(d*(71+(o.earX||0)),12+13*(o.earSize||100)/100,a,()=>jewelsAt(o,'earring'),d,1)
  }
 }
-function icon94(i){
- const paths=[
- 'M11 5h3q2 7 5 0h3l2 7-4 2 7 11q-10 5-21 0l7-11-4-2z M13 14h7',
- 'M4 11l5-5q9 15 16 12 5 2 3 6H16l-7-9-1 10H5z M16 18l4-4 2 5',
- 'M5 26Q1 4 16 4q14 0 11 22l-5-2-2-10-6-5Q13 17 5 18z M19 7q7 4 5 11',
- 'M4 16a12 12 0 1 1 24 0 12 12 0 1 1-24 0M10 15v2m11-2v2m-8 4q3 3 6 0',
- 'M3 16Q16 1 29 16Q16 31 3 16z M11 16a5 5 0 1 0 10 0 5 5 0 1 0-10 0M16 8V4M7 11 4 7M25 11l3-4',
- 'M10 16h12v12H10z M12 16V8l8-5v13z M10 21h12',
- 'M3 12l6-7h14l6 7-13 16z M3 12h26M9 5l7 23 7-23M11 12l5-7 5 7']
- return '<i class="fashionIcon gem94"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="'+['#ffb3bf','#f6c38b','#e8af89','#ffddbf','#b1e5da','#ef95b0','#d1baf7'][i]+'" stroke="#703952" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" d="'+paths[i]+'"/></svg></i>'
+function coutureTab(i){
+ return '<i aria-hidden="true" class="fashionIcon coutureTab" style="--ix:'+i%4+';--iy:'+Math.floor(i/4)+'"></i>'
 }
