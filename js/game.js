@@ -810,13 +810,13 @@ sprite(o,k,x,y,w,h);ctx.restore()}
 const bootStarts=[498,495,479,495,487,500,491,495,475,491,488,477,476,480,484,488,491,493,484,493]
 const bootWidths=[59,64,58,70,57,64,62,66,72,65,72,65,68,60,72,64,65,65,65,68]
 function bootTop(i){return bootStarts[i]||493}
-function bootsOn(o,overlay=false,covered=false){
+function bootsOn(o,covered=false,slim=false){
 let i=o.boots,t=bootTop(i),h=608-t,w=bootWidths[i]
 let a=styleFabric(o,'boots',i,fabricImage('boots',i))
-if(!overlay&&o.socks>=0&&[10,30,53,75][o.socks%4]>531-t+5){ctx.save();ctx.beginPath();ctx.rect(0,0,78,t+16);ctx.clip();sockTop(o,i);ctx.restore()}
+if(!covered&&o.socks>=0&&[10,30,53,75][o.socks%4]>531-t+5){ctx.save();ctx.beginPath();ctx.rect(0,0,78,t+16);ctx.clip();sockTop(o,i);ctx.restore()}
 let bottom=t+h*[.101,.104,.094,.13,.096,.111,.112,.096,.1,.1,.088,.106,.095,.108,.102,.104,.102,.097,.113,.087][i]
-if(overlay&&o.pants===5)bottom-=1.3
-let left=t<490?18.3:20,right=t<490?55:54
+
+let left=slim?24:t<490?18.3:20,right=slim?54:t<490?55:54
 ctx.save();ctx.beginPath();ctx.rect(-1,t-7,80,h+13);ctx.moveTo(left,t-5);ctx.lineTo(left+1,bottom-3);ctx.quadraticCurveTo(37,bottom+2,right-1,bottom-3);ctx.lineTo(right,t-5);ctx.closePath();if(!covered)ctx.clip('evenodd')
 ctx.shadowColor='#4a281836';ctx.shadowOffsetY=1.6;ctx.shadowBlur=2.5;ctx.drawImage(a,39-w/2,t,w,h);ctx.restore()
 if(covered)return
@@ -824,16 +824,21 @@ soft(37,bottom-1.6,19,3.8,'#743623',.23)
 path('M'+(left+1)+' '+(bottom-3)+'Q37 '+(bottom+2)+' '+(right-1)+' '+(bottom-3),null,'#75352070',.86)}
 function ankleTrim(o){
 if(!(o.socks>=0))soft(39,525,16,3.4,'#734031',.24)}
+// Keep both legs continuous beneath the trousers. Gathered hems end above the boot rim.
+const gathered99=i=>[4,5,8,10,16].includes(i)
 function leg(o,d,c){
 at(0,0,0,()=>{
-ctx.save();if(o.boots>=0){ctx.beginPath();ctx.rect(0,360,80,bootTop(o.boots)-340);ctx.clip()}if(o.suit||o.bottom!=='pants'||[2,7,11,13,18].includes(o.pants)){
-let contour='M14 387 C13 426 17 462 19 475 C18 486 17 498 21 510 Q25 525 28 533 L50 533 C52 515 57 504 54 488 C53 477 59 451 61 387Z'
+const longPants=!o.suit&&o.bottom==='pants'&&![2,7,11,13,18].includes(o.pants)
+const cuff=longPants&&gathered99(o.pants)
+ctx.save();if(o.boots>=0){ctx.beginPath();ctx.rect(0,360,80,bootTop(o.boots)-340);ctx.clip()}
+{
+let contour=longPants?'M24 387 Q23 437 23 463 C23 489 23 511 27 533 L51 533 C54 511 55 490 55 463 Q55 425 54 387Z':'M14 387 C13 426 17 462 19 475 C18 486 17 498 21 510 Q25 525 28 533 L50 533 C52 515 57 504 54 488 C53 477 59 451 61 387Z'
 let g=ctx.createLinearGradient(14,0,58,0)
 g.addColorStop(0,blend(c,deepOf(c),.55));g.addColorStop(.48,blend(c,glowOf(c),.3));g.addColorStop(.86,c);g.addColorStop(1,blend(c,deepOf(c),.4))
 path(contour,g,edgeOf(c),1.12);hose(o,d,contour)
 ctx.save();ctx.clip(new Path2D(contour));if(!(o.tights>=0))skinPaper(10,384,54,156);soft(35,480,20,15,blend(deepOf(c),'#e0705c',.25),.24);soft(38,488,14,4,deepOf(c),.15);soft(31,457,10,26,glowOf(c),.25);soft(32,477,12,6,glowOf(c),.44);soft(46,493,8,20,deepOf(c),.13);soft(38,406,49,50,deepOf(c),.5);soft(41,527,28,8,deepOf(c),.3);ctx.restore()
 }
-ctx.restore();if(o.boots>=0){if(o.suit||o.bottom!=='pants'||[2,7,11,13,18].includes(o.pants))bootsOn(o)}else{ankleTrim(o);shoeAndSock(o)}
+ctx.restore();if(o.boots>=0){bootsOn(o,longPants&&!cuff,cuff)}else{ankleTrim(o);shoeAndSock(o)}
 },d,1)}
 function handProps(o,k,i){
 if(k==='bag'){let a=inked(fabricImage('bag',i),k,i),f=Math.min(84/a.width,89/a.height);ctx.save();ctx.translate(0,2);ctx.shadowColor='#4e221b40';ctx.shadowBlur=3;ctx.shadowOffsetY=2;ctx.drawImage(a,-a.width*f/2,-4,a.width*f,a.height*f);ctx.restore()}
@@ -891,27 +896,9 @@ accessory(o,'wand',144,378,.5);accessory(o,'bag',-142,379,.08);accessory(o,'plus
 if(su)dressPart(o,su,0,218,b?317:r?237:254,b?327:r?234:274)
 else{
 if(o.bottom==='pants'){let shorts=[2,7,11,13,18].includes(o.pants);let trouserWidth=[175,174,164,172,172,178,168,166,176,169,174,166,170,164,174,172,177,170,164,171][o.pants]||159
-if(shorts||o.boots<0) dressPart(o,'pants',0,335,trouserWidth,shorts?117:239)
-else{
- const top=bootTop(o.boots),tucked=[4,5,8,10,16].includes(o.pants)
- const pair=()=>{for(let d of [-1,1])at(0,0,0,()=>bootsOn(o,true,!tucked),d,1)}
- if(!tucked)pair()
- ctx.save()
- if(tucked){
-  // Keep the gathered cuffs within each shaft, behind the front lip.
-  ctx.beginPath()
-  for(const d of [-1,1]){
-   ctx.moveTo(0,328);ctx.lineTo(d*104,328);ctx.lineTo(d*104,top-16)
-   ctx.lineTo(d*90,top-16);ctx.bezierCurveTo(d*83,top-1,d*70,top+3,d*55,top+4)
-   ctx.lineTo(d*54,top+18);ctx.lineTo(d*19,top+18);ctx.lineTo(d*18,top+5)
-   ctx.quadraticCurveTo(d*6,top+2,0,top-9);ctx.closePath()
-  }
-  ctx.clip()
- }
- dressPart(o,'pants',0,335,trouserWidth,top-335+(tucked?(o.pants===5?21:18):12))
- ctx.restore()
- if(tucked)pair()
-}}
+const cuff=gathered99(o.pants)
+const hem=shorts?452:o.boots>=0?bootTop(o.boots)+(cuff?-12:12):cuff?529:564
+dressPart(o,'pants',0,335,trouserWidth,hem-335)}
 else dressPart(o,'skirts',0,331,243,159)
 dressPart(o,'tops',0,219,fitTop(o),139)
 }
@@ -938,7 +925,7 @@ at(w/2,zoom?h*.20:h*.134,0,()=>doll(o),scale,scale);sceneProps(o,w,h,true)
 }
 let undoForward=[],prefs={},lens='auto',zoomK=1,panX=0,panY=0,hold=new Map(),gesture=null,lockSet=new Set()
 try{prefs=JSON.parse(localStorage[previewMode?'ribbonDevPrefs':'ribbonPrefs']||'{}')||{}}catch{}
-const VERSION='9.8.2'
+const VERSION='9.8.3'
 function savePrefs(){if(!wiping)try{localStorage[previewMode?'ribbonDevPrefs':'ribbonPrefs']=JSON.stringify(prefs)}catch{}}
 function preference(key){prefs[key]=!prefOn(key);if(key==='classicHair'||key==='classicDress'){draftCache={};layers.clear();layers.bytes=0;tabIcons={};refresh()}
 if(key==='light'){layers.clear();layers.bytes=0;dyed.clear();dyed.bytes=0}savePrefs();document.body.classList.toggle('quiet',!!prefs.quiet||!!prefs.light);settings();redraw()}
@@ -949,7 +936,7 @@ document.querySelector('main').append(ghost);ghost.animate([{opacity:1,transform
 modal.close();$('stage').inert=false;$('panel').inert=false;$('lobby').hidden=true;redraw();playSong()}
 function homeScreen(){
 $('front8').querySelectorAll('canvas').forEach((cv,i)=>{render(cv,looks[i])});if($('lobby').hidden&&!calm())$('lobby').animate([{opacity:0,transform:'scale(1.04)'},{opacity:1,transform:'none'}],{duration:320,easing:'ease-out'});profileIcon();modal.close();$('stage').inert=true;$('panel').inert=true;$('lobby').hidden=false;$('enter').textContent=existed||historyList.length?'이어서 꾸미기':'시작하기';playSong()}
-function updates(){pop('리본 옷장 '+VERSION,'<ul class="news"><li><b>9.8.2 부츠와 바지</b>조거 팬츠는 부츠 안으로 넣고 넓은 바짓단은 부츠 위로 내려오게 다듬었어요.</li><li><b>9.8.1 어깨와 바지 핏</b>망토와 후드 안으로 어깨가 들어가도록 팔 선을 다듬고, 겉옷과 바지의 폭을 옷마다 맞췄어요.</li><li><b>9.8 장밋빛 드레스룸</b>새로운 홈 화면에서 금빛 거울을 골라 보세요. 버튼을 누르면 살짝 들어가요.</li><li><b>9.7 리본 옷장 새 단장</b>첫 화면과 도구, 설정, 컬렉션의 버튼을 새로 그렸어요. 도움말에서 꾸미는 방법도 살펴보세요.</li><li><b>9.6.1 옷장 디자인</b>일곱 가지 탭과 코디 도구를 그림 아이콘으로 바꾸고, 옷을 더 잘 볼 수 있게 정리했어요.</li><li><b>9.6 새 원화 238종</b>의상 125벌, 신발과 부츠 39개, 모자 26개, 가방 28개, 헤어 장식 20개가 새로워졌어요. 피팅룸에서 종류별로 비교해 보세요.</li><li><b>9.5 새 원화 18종</b>피팅룸에서 새 의상 12벌, 구두와 모자, 가방을 이전 그림과 비교해 보세요.</li><li><b>9.4 리본 원단실</b>코디 도구에서 옷과 신발의 원단을 바꿔 보세요. 눈빛과 피부, 소품의 광택, 배경 조명과 옷자락의 움직임을 다듬고 옷장 탭을 새로 그렸어요.</li><li><b>8.6.2 손 모양</b>지팡이와 가방, 인형을 쥔 손에 엄지와 구부린 손끝이 보이도록 다듬었어요.</li><li><b>8.6.1 헤어라인과 손</b>이마와 잔머리 사이의 흰 점을 줄이고, 손잡이를 감싸는 손가락을 다시 그렸어요.</li><li><b>8.6 헤어와 표정</b>머리카락 가장자리의 흰색을 줄이고 감은 눈에 맞춰 화장을 바꿨어요. 편 손과 가방, 지팡이를 잡은 손도 새로 그렸어요.</li><li><b>8.5 의상과 소품</b>피팅룸에서 의상 세 벌, 구두 두 켤레, 모자 두 개, 머리핀과 왕관을 새 디자인으로 비교해 보세요.</li><li><b>8.4 리본 피팅룸</b>배경 아래 피팅룸에서 여섯 벌의 이전 디자인과 새 디자인을 비교해 보세요. 설정에서 이전 의상 원화로 돌아갈 수 있어요.</li><li><b>8.3 새 컬렉션</b>체리 파티시에, 별자리 무도회, 핑크 펄스를 입어 보세요. 모자 아래의 옆머리와 양말 색이 이어지는 부분을 다듬었어요.</li><li><b>8.2 리본 미용실</b>헤어 30종을 새로 그렸어요. 미용실에서 전후를 비교해 보세요. 눈동자 크기와 입의 폭, 높이도 조절할 수 있어요.</li><li><b>8.1 컬렉션 슈즈</b>새 구두와 운동화 세 켤레를 신어 보세요. 컬렉션에서 신발만 고를 수도 있어요.</li><li><b>8.0 리본 컬렉션</b>새 헤어와 의상을 만나 보세요. 컬렉션에서 세트로 입거나 헤어와 옷을 따로 고를 수 있어요.</li><li><b>7.0 머릿결과 표정</b>헤어 30종의 빛과 결을 다듬었어요. 바람을 켜고 머리끝과 눈빛을 살펴보세요.</li><li><b>옷감과 조명</b>배경 효과에서 아침과 저녁, 밤의 빛을 바꿔 보세요. 옷 주름과 보석에도 명암이 생겼어요.</li><li><b>코디 보관</b>저장본이 손상됐을 때 이전 기록도 확인해요.</li><li><b>리본 옷장 새 단장</b>돋보기로 아이템을 찾고, 옆 버튼으로 카드 크기를 바꿔 보세요.</li><li><b>한 번 더 입어 보기</b>이전 버튼을 누르면 배경 아래에 다시 버튼이 나타나요.</li><li><b>바람에 흔들리는 머릿결</b>헤어 화면에서 산들·강풍·바람 끔을 골라 보세요. 미용실에서는 앞머리를 확대할 수 있어요.</li><li><b>눈매에 속눈썹이 생겼어요</b>20가지 중 골라 길이도 조절해 보세요.</li><li><b>눈동자 위치를 고쳤어요</b>시선을 움직일 때도 눈동자가 눈꺼풀 안에 머물러요.</li><li><b>인형을 새로 그렸어요</b>눈동자와 얼굴선, 손, 다리를 다듬고 눈가 펄을 뺐어요.</li><li><b>배경마다 다른 움직임</b>물결과 분수, 등불, 무대 조명을 찾아보세요.</li><li><b>기기 성능 확인</b>설정에서 30분 동안 화면 갱신과 배터리 변화를 살펴볼 수 있어요.</li></ul><div class="line"><button onclick="help()">사용법 보기</button></div>')}
+function updates(){pop('리본 옷장 '+VERSION,'<ul class="news"><li><b>9.8.3 바지와 발목 연결</b>긴바지 안쪽에도 다리를 그려요. 조거 팬츠 끝과 부츠 사이에 발목이 이어지고 양말과 스타킹도 함께 보여요.</li><li><b>9.8.2 부츠와 바지</b>조거 팬츠는 부츠 안으로 넣고 넓은 바짓단은 부츠 위로 내려오게 다듬었어요.</li><li><b>9.8.1 어깨와 바지 핏</b>망토와 후드 안으로 어깨가 들어가도록 팔 선을 다듬고, 겉옷과 바지의 폭을 옷마다 맞췄어요.</li><li><b>9.8 장밋빛 드레스룸</b>새로운 홈 화면에서 금빛 거울을 골라 보세요. 버튼을 누르면 살짝 들어가요.</li><li><b>9.7 리본 옷장 새 단장</b>첫 화면과 도구, 설정, 컬렉션의 버튼을 새로 그렸어요. 도움말에서 꾸미는 방법도 살펴보세요.</li><li><b>9.6.1 옷장 디자인</b>일곱 가지 탭과 코디 도구를 그림 아이콘으로 바꾸고, 옷을 더 잘 볼 수 있게 정리했어요.</li><li><b>9.6 새 원화 238종</b>의상 125벌, 신발과 부츠 39개, 모자 26개, 가방 28개, 헤어 장식 20개가 새로워졌어요. 피팅룸에서 종류별로 비교해 보세요.</li><li><b>9.5 새 원화 18종</b>피팅룸에서 새 의상 12벌, 구두와 모자, 가방을 이전 그림과 비교해 보세요.</li><li><b>9.4 리본 원단실</b>코디 도구에서 옷과 신발의 원단을 바꿔 보세요. 눈빛과 피부, 소품의 광택, 배경 조명과 옷자락의 움직임을 다듬고 옷장 탭을 새로 그렸어요.</li><li><b>8.6.2 손 모양</b>지팡이와 가방, 인형을 쥔 손에 엄지와 구부린 손끝이 보이도록 다듬었어요.</li><li><b>8.6.1 헤어라인과 손</b>이마와 잔머리 사이의 흰 점을 줄이고, 손잡이를 감싸는 손가락을 다시 그렸어요.</li><li><b>8.6 헤어와 표정</b>머리카락 가장자리의 흰색을 줄이고 감은 눈에 맞춰 화장을 바꿨어요. 편 손과 가방, 지팡이를 잡은 손도 새로 그렸어요.</li><li><b>8.5 의상과 소품</b>피팅룸에서 의상 세 벌, 구두 두 켤레, 모자 두 개, 머리핀과 왕관을 새 디자인으로 비교해 보세요.</li><li><b>8.4 리본 피팅룸</b>배경 아래 피팅룸에서 여섯 벌의 이전 디자인과 새 디자인을 비교해 보세요. 설정에서 이전 의상 원화로 돌아갈 수 있어요.</li><li><b>8.3 새 컬렉션</b>체리 파티시에, 별자리 무도회, 핑크 펄스를 입어 보세요. 모자 아래의 옆머리와 양말 색이 이어지는 부분을 다듬었어요.</li><li><b>8.2 리본 미용실</b>헤어 30종을 새로 그렸어요. 미용실에서 전후를 비교해 보세요. 눈동자 크기와 입의 폭, 높이도 조절할 수 있어요.</li><li><b>8.1 컬렉션 슈즈</b>새 구두와 운동화 세 켤레를 신어 보세요. 컬렉션에서 신발만 고를 수도 있어요.</li><li><b>8.0 리본 컬렉션</b>새 헤어와 의상을 만나 보세요. 컬렉션에서 세트로 입거나 헤어와 옷을 따로 고를 수 있어요.</li><li><b>7.0 머릿결과 표정</b>헤어 30종의 빛과 결을 다듬었어요. 바람을 켜고 머리끝과 눈빛을 살펴보세요.</li><li><b>옷감과 조명</b>배경 효과에서 아침과 저녁, 밤의 빛을 바꿔 보세요. 옷 주름과 보석에도 명암이 생겼어요.</li><li><b>코디 보관</b>저장본이 손상됐을 때 이전 기록도 확인해요.</li><li><b>리본 옷장 새 단장</b>돋보기로 아이템을 찾고, 옆 버튼으로 카드 크기를 바꿔 보세요.</li><li><b>한 번 더 입어 보기</b>이전 버튼을 누르면 배경 아래에 다시 버튼이 나타나요.</li><li><b>바람에 흔들리는 머릿결</b>헤어 화면에서 산들·강풍·바람 끔을 골라 보세요. 미용실에서는 앞머리를 확대할 수 있어요.</li><li><b>눈매에 속눈썹이 생겼어요</b>20가지 중 골라 길이도 조절해 보세요.</li><li><b>눈동자 위치를 고쳤어요</b>시선을 움직일 때도 눈동자가 눈꺼풀 안에 머물러요.</li><li><b>인형을 새로 그렸어요</b>눈동자와 얼굴선, 손, 다리를 다듬고 눈가 펄을 뺐어요.</li><li><b>배경마다 다른 움직임</b>물결과 분수, 등불, 무대 조명을 찾아보세요.</li><li><b>기기 성능 확인</b>설정에서 30분 동안 화면 갱신과 배터리 변화를 살펴볼 수 있어요.</li></ul><div class="line"><button onclick="help()">사용법 보기</button></div>')}
 function profileCard(){
 let list=[...(s.suit?[s.suit]:['tops',s.bottom]),'coats','heads','hats','glass',s.boots>=0?'boots':'shoes','socks','tights',...jewelKeys].filter(k=>s[k]>=0)
 pop('내 캐릭터','<div class="profileCard"><canvas id="myImage" width="500" height="720"></canvas><div><strong>'+names[theme]+'</strong><p>착용한 아이템 '+list.length+'개</p><div class="profileList">'+list.map(k=>'<button data-part="'+k+'"><canvas></canvas><span>'+itemTitle(k,s[k])+'</span></button>').join('')+'</div></div></div><div class="line"><button onclick="play()">이어서 꾸미기</button><button onclick="play();photo()">사진 찍기</button><button onclick="play();saveLook()">코디 저장</button></div>')
@@ -1841,7 +1828,7 @@ else{path('M'+(cx-w)+' '+y+'q'+w+' 3 '+w*2+' 0',null,blend(color,'#784736',.22),
 at(cx,y+5,0,()=>gem(n,.7))
 ctx=prev
 })
-ctx.save();if(!o.suit&&o.bottom==='pants'&&![2,7,11,13,18].includes(o.pants)){ctx.beginPath();ctx.rect(0,530,80,35);ctx.clip()}ctx.drawImage(a,1,438,76,134);ctx.restore()
+ctx.save();if(!o.suit&&o.bottom==='pants'&&![2,7,11,13,18].includes(o.pants)){ctx.beginPath();ctx.rect(0,o.boots>=0?bootTop(o.boots)-30:530,80,80);ctx.clip()}ctx.drawImage(a,1,438,76,134);ctx.restore()
 }
 function shoeAndSock(o){
 let i=o.shoes,n=o.socks
